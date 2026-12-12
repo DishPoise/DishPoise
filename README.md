@@ -191,6 +191,17 @@ python -B scripts/dev_server.py
 
 接口也会自动识别 `q` 中的正则符号。调用时对 `q` 做 URL 编码，例如 `GET /api/v1/recipes?q=%5E%E8%91%B1%E6%B2%B9`。正则会逐项匹配菜名、食材名称和风味标签，表达式格式错误或匹配超时时返回 HTTP 400。调用方可以用 `regex=false` 按原样搜索包含正则符号的文字。[接口契约](backend/api_contract.json)
 
+## 版本管理
+
+以 `1.0.0` 为起点，当前版本以 [package.json](package.json) 的 `version` 为准。Android 打包时自动读取这个值作为 `versionName`。
+
+| 改动规模 | 递增规则 | 从 1.0.0 开始的示例 |
+| --- | --- | --- |
+| 小改动，如修复问题、微调界面 | +0.0.1 | 1.0.1 |
+| 中改动，如新增功能、调整一个模块 | +0.1.0 | 1.1.0 |
+
+发布新版本时同步更新 `package-lock.json` 中的项目版本，并将 [Android 构建配置](android/app/build.gradle) 的整数 `versionCode` 加 1。重复构建同一版本时保留原编号。
+
 ## 代码风格与功能自检
 
 每次向 `main` 推送或提出合并请求，[项目检查](https://github.com/Windy-Field/DishPoise/actions/workflows/checks.yml) 会运行代码风格与核心功能验证。移动浏览器测试和 Android 构建在本机运行。

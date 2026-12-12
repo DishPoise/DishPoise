@@ -1,5 +1,10 @@
 apply plugin: 'com.android.application'
 
+// 打包时直接读取项目版本，避免手机显示的版本号与源码不一致
+def packageFile = rootProject.file('../package.json')
+def jsonReader = new groovy.json.JsonSlurper()
+def packageInfo = jsonReader.parse(packageFile, 'UTF-8')
+
 android {
     namespace = "com.zaowei.recipe"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,7 +13,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
-        versionName "1.0"
+        versionName packageInfo.version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
