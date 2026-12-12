@@ -1,0 +1,15 @@
+Local OCR resources for 饭事有谱
+
+Tesseract.js 6.0.1
+https://github.com/naptha/tesseract.js
+Apache License 2.0, see LICENSE.md and the distribution license notices
+
+Tesseract.js Core
+https://github.com/naptha/tesseract.js-core
+Apache License 2.0, see LICENSE
+
+Simplified Chinese language data
+@tesseract.js-data/chi_sim 1.0.0, 4.0.0_best_int/chi_sim.traineddata.gz
+https://github.com/naptha/tessdata
+https://github.com/tesseract-ocr/tessdata_fast
+The npm packaging is marked MIT. Tesseract language data is distributed under Apache License 2.0.

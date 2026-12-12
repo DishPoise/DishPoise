@@ -1,0 +1,138 @@
+"""本地无缓存多线程前端预览静态服务器
+强制返回 Cache-Control: no-store，并以多线程并发响应浏览器资源请求，避免脚本漏加载
+"""
+
+import http.server
+import json
+import os
+import socket
+import sys
+import tempfile
+
+SERVER_HOST = "127.0.0.1"
+SERVER_PORT = 18080
+SERVER_QUEUE_SIZE = 64
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
+
+sys.path.insert(0, PROJECT_DIR)
+from backend import catalog_api, recipe_search
+
+
+class MultiThreadPreviewServer(http.server.ThreadingHTTPServer):
+    """多线程静态服务容器，扩大并发排队上限以应对浏览器多资源并发刷新"""
+
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = SERVER_QUEUE_SIZE
+
+
+class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
+    """继承标准静态文件处理器，固定根目录并禁用浏览器缓存"""
+
+    # 将预览服务的文件范围限制在前端目录
+    def __init__(self, request, client_address, server):
+        http.server.SimpleHTTPRequestHandler.__init__(
+            self,
+            request,
+            client_address,
+            server,
+            directory=FRONTEND_DIR
+        )
+
+    def end_headers(self):
+        """在每个响应末尾注入禁止缓存头，确保刷新即加载最新代码"""
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        http.server.SimpleHTTPRequestHandler.end_headers(self)
+
+    def send_json(self, status, data):
+        """用状态码与 UTF-8 JSON 返回搜谱结果"""
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        """提供菜谱和菜价接口，其余地址继续按静态文件处理"""
+        if not self.path.startswith("/api/"):
+            http.server.SimpleHTTPRequestHandler.do_GET(self)
+            return
+        api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+        try:
+            result = catalog_api.handle_catalog_get(self.path, bool(api_key))
+        except (OSError, ValueError, KeyError, TypeError):
+            self.send_json(500, {"error": "暂时无法读取菜谱数据"})
+            return
+        self.send_json(result[0], result[1])
+
+    def do_POST(self):
+        """处理搜谱请求，模型不可用时让前端继续在本地匹配"""
+        if self.path != recipe_search.AI_SEARCH_PATH:
+            self.send_error(404)
+            return
+        if self.headers.get_content_type() != "application/json":
+            self.send_json(415, {"error": "请使用 JSON 格式"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > recipe_search.MAX_REQUEST_BYTES:
+                raise ValueError("请求长度无效")
+            request_data = json.loads(self.rfile.read(length))
+            recipe_search.validate_recipe_search(request_data)
+        except ValueError:
+            self.send_json(400, {"error": "搜谱参数有误"})
+            return
+
+        api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+        if not api_key:
+            self.send_json(503, {"error": "尚未配置在线搜谱"})
+            return
+        try:
+            candidate_id = recipe_search.rank_recipe_candidates(request_data, api_key)
+        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+            self.send_json(502, {"error": "在线搜谱暂时不可用"})
+            return
+        self.send_json(200, {"candidate_id": candidate_id})
+
+
+def ensure_safe_output_streams():
+    """在 pythonw 无控制台模式下把空输出流重定向到临时日志文件，避免写入报错"""
+    log_path = os.path.join(tempfile.gettempdir(), "zaowei_dev_server.log")
+    if sys.stdout is None:
+        sys.stdout = open(log_path, "a", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(log_path, "a", encoding="utf-8")
+
+
+def is_port_already_serving(host, port):
+    """检测目标端口是否已有实例在监听，避免重复开机启动冲突"""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.settimeout(0.5)
+    try:
+        probe.connect((host, port))
+        return True
+    except OSError:
+        return False
+    finally:
+        probe.close()
+
+
+def start_preview_server():
+    """启动本地多线程预览服务并持续监听请求"""
+    ensure_safe_output_streams()
+    if is_port_already_serving(SERVER_HOST, SERVER_PORT):
+        print("Preview server already running at http://" + SERVER_HOST + ":" + str(SERVER_PORT) + "/")
+        sys.stdout.flush()
+        return
+    httpd = MultiThreadPreviewServer((SERVER_HOST, SERVER_PORT), NoCacheRequestHandler)
+    print("Serving frontend (multi-thread, no-cache) at http://" + SERVER_HOST + ":" + str(SERVER_PORT) + "/")
+    sys.stdout.flush()
+    httpd.serve_forever()
+
+
+if __name__ == "__main__":
+    start_preview_server()

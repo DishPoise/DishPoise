@@ -1,0 +1,27 @@
+# 本地依赖、缓存与开发环境
+node_modules/
+__pycache__/
+*.pyc
+*.log
+.venv/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 私有配置和签名材料
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pem
+*.p12
+*.key
+google-services.json
+keystore.properties
+
+# 保留源码与离线资源，排除本地备份和安装包
+/recipe.zip
+/android/.kotlin/
+*.apk
+*.aab

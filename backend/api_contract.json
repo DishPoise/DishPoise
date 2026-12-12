@@ -1,0 +1,117 @@
+{
+  "version": "1.1.0",
+  "description": "饭事有谱 端侧推理与后端服务统一接口契约",
+  "endpoints": {
+    "rank_recipes": {
+      "status": "planned",
+      "method": "POST",
+      "path": "/api/v1/taste/rank",
+      "purpose": "结合用户口味偏好向量、忌口列表与当日菜价，返回个性化推荐菜谱排序",
+      "request_schema": {
+        "user_taste_vector": {
+          "savory": "number (0-100)",
+          "spicy": "number (0-100)",
+          "sweet_sour": "number (0-100)",
+          "light": "number (0-100)",
+          "wok_aroma": "number (0-100)"
+        },
+        "avoid_ingredients": ["string"],
+        "preferred_max_difficulty": "number (1-3)",
+        "daily_prices_map": {
+          "ingredient_id": "number (yuan per 500g)"
+        }
+      },
+      "response_schema": {
+        "ranked_items": [
+          {
+            "recipe_id": "string",
+            "total_score": "number (0-100)",
+            "taste_match": "number (0-100)",
+            "estimated_cost_yuan": "number",
+            "cost_saving_ratio": "number"
+          }
+        ]
+      }
+    },
+    "submit_feedback": {
+      "status": "planned",
+      "method": "POST",
+      "path": "/api/v1/taste/feedback",
+      "purpose": "提交用户做完菜后的自评分数与口味偏差，更新用户偏好嵌入向量",
+      "request_schema": {
+        "recipe_id": "string",
+        "rating_stars": "number (1-5)",
+        "taste_tags": ["too_salty | too_bland | too_spicy | just_right | easy_to_cook"]
+      }
+    },
+    "health": {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "purpose": "检查服务是否在线、是否已配置 DeepSeek 密钥",
+      "response_schema": { "status": "ok", "ai_configured": "boolean" }
+    },
+    "list_recipes": {
+      "method": "GET",
+      "path": "/api/v1/recipes",
+      "purpose": "按菜名、食材名称或食材编号筛选内置菜谱",
+      "query_parameters": {
+        "q": "可选，关键词或正则表达式，最多 80 字符",
+        "regex": "可选，省略时根据 q 自动识别，true 使用正则，false 使用关键词",
+        "ingredient_id": "可选，食材编号",
+        "page": "1 到 10000，默认 1",
+        "page_size": "1 到 50，默认 10"
+      },
+      "response_schema": { "items": ["菜谱摘要"], "page": "integer", "page_size": "integer", "total": "integer" }
+    },
+    "recipe_detail": {
+      "method": "GET",
+      "path": "/api/v1/recipes/{recipe_id}",
+      "purpose": "读取单道菜的食材、步骤和参考图片或视频",
+      "response_schema": { "recipe": "完整菜谱", "base_servings": "integer", "guide": "参考做法对象或 null" }
+    },
+    "daily_market_prices": {
+      "method": "GET",
+      "path": "/api/v1/market/today",
+      "purpose": "读取应用内置的石家庄周报菜价及其数据日期",
+      "response_schema": { "date": "YYYY-MM-DD", "source": "sjz", "url": "周报链接", "unit": "CNY/500g", "items": ["零售报价"] }
+    },
+    "resolve_recipe_ai": {
+      "method": "POST",
+      "path": "/api/v1/ai/resolve-recipe",
+      "purpose": "按用户填写的菜名和食材，用 DeepSeek 从候选菜谱中挑选最相似的一道",
+      "request_schema": {
+        "mode": "可选，meal 表示按自然语言需求挑选",
+        "custom_name": "string",
+        "custom_materials": ["string"],
+        "candidates": [
+          {
+            "id": "string",
+            "name": "string",
+            "ingredients": ["string"],
+            "steps": ["string"]
+          }
+        ]
+      },
+      "response_schema": {
+        "candidate_id": "string | null"
+      }
+    },
+    "generate_dish_image_ai": {
+      "status": "planned",
+      "method": "POST",
+      "path": "/api/v1/ai/generate-dish-image",
+      "purpose": "根据菜品名称、风味标签与主料清单生成暖调食欲风格菜品配图，未传实拍图时兜底补图",
+      "request_schema": {
+        "dish_name": "string",
+        "flavor_tags": ["string"],
+        "main_ingredients": ["string"],
+        "style_preset": "warm_editorial_food"
+      },
+      "response_schema": {
+        "image_url": "string (https url or data url)",
+        "prompt_used": "string",
+        "provider": "string"
+      }
+    }
+  }
+}

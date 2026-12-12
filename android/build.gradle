@@ -1,0 +1,47 @@
+// Android 构建工具从 Google 获取，其余通用依赖优先使用 Maven Central
+buildscript {
+    repositories {
+        mavenCentral()
+        // 仅在指定构建参数时使用国内的 Google Maven 镜像
+        if (project.hasProperty('useGoogleMirror')) {
+            maven {
+                url = uri('https://maven.aliyun.com/repository/google')
+            }
+        }
+        google()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.13.0'
+    }
+}
+
+apply from: "variables.gradle"
+
+// 让原生插件的构建脚本也能使用相同的仓库顺序
+subprojects {
+    buildscript.repositories {
+        mavenCentral()
+        if (project.hasProperty('useGoogleMirror')) {
+            maven {
+                url = uri('https://maven.aliyun.com/repository/google')
+            }
+        }
+    }
+}
+
+allprojects {
+    repositories {
+        mavenCentral()
+        // 仅在指定构建参数时使用国内的 Google Maven 镜像
+        if (project.hasProperty('useGoogleMirror')) {
+            maven {
+                url = uri('https://maven.aliyun.com/repository/google')
+            }
+        }
+        google()
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

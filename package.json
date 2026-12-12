@@ -1,0 +1,33 @@
+{
+  "name": "zaowei-recipe",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "python scripts/dev_server.py",
+    "autostart:install": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 install",
+    "autostart:uninstall": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 uninstall",
+    "autostart:start": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 start",
+    "autostart:stop": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 stop",
+    "autostart:status": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 status",
+    "test": "node scripts/verify_logic.js",
+    "test:mobile": "node scripts/verify_mobile.js",
+    "android:sync": "cap sync android",
+    "prices": "python -B scripts/sync_prices.py",
+    "android:debug": "scripts\\build_android.bat",
+    "render:motions": "node scripts/animation/render.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "tesseract.js": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "@napi-rs/canvas": "^0.1.80",
+    "playwright-core": "^1.62.1"
+  }
+}

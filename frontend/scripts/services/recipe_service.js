@@ -1,0 +1,254 @@
+/* 食材目录、菜谱查找和列表筛选 */
+var FAST_RECIPE_MINUTES = 15;
+
+var BASE_INGREDIENT_CATALOG_OPTIONS = [
+  { id: "tomato", name: "番茄" },
+  { id: "egg", name: "鲜鸡蛋" },
+  { id: "broccoli", name: "西蓝花" },
+  { id: "shrimp", name: "青虾仁" },
+  { id: "sea_bass", name: "鲜鲈鱼" },
+  { id: "pork_loin", name: "猪里脊" },
+  { id: "green_pepper", name: "青椒" },
+  { id: "garlic", name: "紫皮蒜" },
+  { id: "scallion", name: "小葱" },
+  { id: "ginger", name: "生姜" },
+  { id: "salt", name: "食盐" },
+  { id: "sugar", name: "白糖" },
+  { id: "soy_sauce", name: "生抽" },
+  { id: "cooking_oil", name: "食用油" },
+  { id: "starch", name: "玉米淀粉" },
+  { id: "cooking_wine", name: "料酒" }
+];
+
+/* 构建供编辑弹层与目录使用的全量标准食材选项表 */
+function buildIngredientCatalogOptions() {
+  var list = BASE_INGREDIENT_CATALOG_OPTIONS.slice(0);
+  var seenIds = {};
+  var index = 0;
+  for (index = 0; index < list.length; index = index + 1) {
+    seenIds[list[index].id] = true;
+  }
+  if (typeof STANDARD_INGREDIENT_CATALOG !== "undefined" && Array.isArray(STANDARD_INGREDIENT_CATALOG)) {
+    for (index = 0; index < STANDARD_INGREDIENT_CATALOG.length; index = index + 1) {
+      var item = STANDARD_INGREDIENT_CATALOG[index];
+      if (!seenIds[item.id]) {
+        seenIds[item.id] = true;
+        list.push({ id: item.id, name: item.name });
+      }
+    }
+  }
+  return list;
+}
+
+var INGREDIENT_CATALOG_OPTIONS = buildIngredientCatalogOptions();
+
+/*
+ * 根据食材编号查找食材标准中文名
+ * 参数 ingredientId 为食材编号
+ * 返回中文名称
+ */
+function findIngredientDisplayName(ingredientId) {
+  var index = 0;
+  for (index = 0; index < INGREDIENT_CATALOG_OPTIONS.length; index = index + 1) {
+    if (INGREDIENT_CATALOG_OPTIONS[index].id === ingredientId) {
+      return INGREDIENT_CATALOG_OPTIONS[index].name;
+    }
+  }
+  return "食材";
+}
+
+/*
+ * 根据用户填写的材料名称反查标准食材编号，支持别名表与常见关键词匹配
+ * 参数 rawName 为材料中文名，fallbackIndex 为兜底序号
+ * 返回食材编号字符串
+ */
+function resolveIngredientIdByName(rawName, fallbackIndex) {
+  var cleanName = String(rawName || "").trim();
+  if (cleanName.length === 0) {
+    return "custom_ing_" + String(fallbackIndex);
+  }
+  if (typeof INGREDIENT_NAME_TO_ID === "object" && INGREDIENT_NAME_TO_ID[cleanName]) {
+    return INGREDIENT_NAME_TO_ID[cleanName];
+  }
+  if (typeof INGREDIENT_ALIAS_MAP === "object" && INGREDIENT_ALIAS_MAP[cleanName]) {
+    var aliasedName = INGREDIENT_ALIAS_MAP[cleanName];
+    if (typeof INGREDIENT_NAME_TO_ID === "object" && INGREDIENT_NAME_TO_ID[aliasedName]) {
+      return INGREDIENT_NAME_TO_ID[aliasedName];
+    }
+  }
+  var index = 0;
+  for (index = 0; index < INGREDIENT_CATALOG_OPTIONS.length; index = index + 1) {
+    var option = INGREDIENT_CATALOG_OPTIONS[index];
+    if (option.name === cleanName || cleanName.indexOf(option.name) >= 0) {
+      return option.id;
+    }
+  }
+  return "custom_ing_" + String(fallbackIndex);
+}
+
+/*
+ * 获取当天简短日期文本（MM-DD）
+ * 返回格式化的月日字符串
+ */
+function formatTodayShortDate() {
+  var now = new Date();
+  var month = now.getMonth() + 1;
+  var day = now.getDate();
+  var monthText = String(month);
+  var dayText = String(day);
+  if (month < 10) {
+    monthText = "0" + monthText;
+  }
+  if (day < 10) {
+    dayText = "0" + dayText;
+  }
+  return monthText + "-" + dayText;
+}
+
+/*
+ * 根据菜品编号在菜谱数组中查找完整菜谱对象
+ * 参数 recipeList 为菜谱数组，recipeId 为目标编号
+ * 返回匹配的菜谱对象，未命中时返回空值
+ */
+function findRecipeInList(recipeList, recipeId) {
+  if (!Array.isArray(recipeList)) {
+    return null;
+  }
+  var index = 0;
+  for (index = 0; index < recipeList.length; index = index + 1) {
+    if (recipeList[index].id === recipeId) {
+      return recipeList[index];
+    }
+  }
+  return null;
+}
+
+/*
+ * 将公开库菜谱包装为首页列表与详情页通用的卡片数据对象
+ * 参数 recipe 为源菜谱，userProfile 为口味画像，marketPrices 为菜价数组，servings 为当前人数
+ * 返回完整包装后的推荐条目对象
+ */
+function wrapLibraryRecipeEntry(recipe, userProfile, marketPrices, servings) {
+  var tasteMatch = computeTasteMatchScore(userProfile, recipe.tasteVector);
+  var costInfo = estimateRecipeCost(recipe, marketPrices, servings);
+  var nutritionInfo = calculateRecipeNutrition(recipe, servings);
+  return {
+    recipe: recipe,
+    tasteMatch: tasteMatch,
+    totalScore: tasteMatch,
+    estimatedYuan: costInfo.estimatedYuan,
+    hasPriceEstimate: costInfo.hasPriceEstimate,
+    averageDeltaPercent: costInfo.averageDeltaPercent,
+    perServingKcal: nutritionInfo.perServingKcal,
+    hasNutritionData: nutritionInfo.hasReliableData,
+    proteinGrams: nutritionInfo.proteinGrams
+  };
+}
+
+/* 将用户填写的风味文字拆成标签，编辑和封面匹配使用同一份结果 */
+function splitFlavorTags(text) {
+  var cleanText = String(text || "").trim();
+  if (cleanText.length === 0) {
+    return [];
+  }
+  return cleanText.split(/\s+/);
+}
+
+/*
+ * 格式化菜谱耗时短文案，缺失真实耗时时不编造时间
+ * 参数 recipe 为菜谱对象
+ * 返回清晰短文本
+ */
+function formatRecipeMinutesLabel(recipe) {
+  if (!recipe) {
+    return "";
+  }
+  if (recipe.cookMinutes !== null && recipe.cookMinutes !== undefined && recipe.cookMinutes > 0) {
+    return recipe.cookMinutes + " 分钟";
+  }
+  if (recipe.sourceType === "yunyoujun") {
+    return "视频教学";
+  }
+  if (recipe.sourceType === "historical") {
+    return "古籍档案";
+  }
+  if (Array.isArray(recipe.steps) && recipe.steps.length > 0) {
+    return recipe.steps.length + " 步做法";
+  }
+  return "参考做法";
+}
+
+/*
+ * 格式化菜谱预估菜价短文案，无可靠报价克重时不展示误导性 0 元
+ * 参数 entry 为包装后的菜谱条目
+ * 返回价格文本
+ */
+function formatRecipeCostLabel(entry) {
+  if (!entry || !entry.hasPriceEstimate || entry.estimatedYuan === null || entry.estimatedYuan === undefined) {
+    return "待估价";
+  }
+  return "¥" + Number(entry.estimatedYuan).toFixed(1);
+}
+
+/* 按食材和忌口筛选公开菜谱并追加到列表，古籍不传忌口列表 */
+function appendLibraryEntries(entries, recipes, avoidIds, ingredientId) {
+  for (var index = 0; index < recipes.length; index = index + 1) {
+    var recipe = recipes[index];
+    if (avoidIds && hasAvoidedIngredient(recipe, avoidIds)) {
+      continue;
+    }
+    if (matchesMarketIngredientFilter(recipe, ingredientId)) {
+      entries.push({ recipe: recipe });
+    }
+  }
+}
+
+/*
+ * 按搜索词、分类、来源层级和保存状态筛选菜谱条目
+ * 参数 rankedEntries 为包装后的菜谱数组，searchQuery 为关键字，quickFilter 为快捷筛选，savedIds 为收藏数组，category 为类目，sourceType 为来源，catalog 为可烹饪标记
+ * 返回符合条件的条目数组
+ */
+function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedIds, category, sourceType, catalog) {
+  var keyword = normalizeSearchWords(String(searchQuery || "").trim());
+  var result = [];
+  var index = 0;
+
+  for (index = 0; index < rankedEntries.length; index = index + 1) {
+    var entry = rankedEntries[index];
+    var recipe = entry.recipe;
+    if (catalog === "cookable" && !recipe.cookable) {
+      continue;
+    }
+    if (catalog === "historical" && recipe.sourceType !== "historical") {
+      continue;
+    }
+    if (sourceType && recipe.sourceType !== sourceType) {
+      continue;
+    }
+    if (category && category !== "全部" && recipe.category !== category) {
+      continue;
+    }
+
+    if (quickFilter === "beginner" && recipe.difficulty !== 1) {
+      continue;
+    }
+    if (quickFilter === "saved" && savedIds.indexOf(recipe.id) < 0) {
+      continue;
+    }
+    if (quickFilter === "fast") {
+      var minutes = recipe.cookMinutes;
+      if (minutes === null || minutes === undefined || minutes <= 0 || minutes > FAST_RECIPE_MINUTES) {
+        continue;
+      }
+    }
+    if (quickFilter === "custom" && !recipe.isCustom) {
+      continue;
+    }
+
+    if (keyword && !getRecipeSearchText(recipe).includes(keyword)) {
+      continue;
+    }
+    result.push(entry);
+  }
+  return result;
+}

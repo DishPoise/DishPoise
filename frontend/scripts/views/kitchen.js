@@ -1,0 +1,307 @@
+/* 管理冰箱、一周菜单和购物清单，共用同一份食材和菜谱编号 */
+function createKitchenView() {
+  var maxGrams = 100000;
+  var defaultGrams = 500;
+  var suggestionLimit = 8;
+  var defaultDinnerTime = "18:30";
+
+  /* 重新打开应用时恢复用户的库存和未来七天安排 */
+  function kitchenState() {
+    var days = buildMealDays();
+    return {
+      kitchenOpen: false,
+      kitchenTab: "stock",
+      stock: readStoredJson(KITCHEN_KEYS.stock) || [],
+      plan: readStoredJson(KITCHEN_KEYS.plan) || [],
+      checks: readStoredJson(KITCHEN_KEYS.checks) || {},
+      foodName: "",
+      foodGrams: defaultGrams,
+      days: days,
+      selectedDay: days[0].key,
+      dinnerTime: defaultDinnerTime,
+      pendingDish: null,
+      fridgeOnly: false,
+      weekShopping: true
+    };
+  }
+
+  /* 仅在库存发生变化时更新查找表 */
+  function computeStockIndex() {
+    return indexStock(this.stock);
+  }
+
+  /* 按名称提供标准食材和常用食材供点选 */
+  function ingredientSuggestions() {
+    var result = [];
+    var keyword = this.foodName.trim();
+    for (var index = 0; index < this.ingredientCatalog.length; index = index + 1) {
+      var item = this.ingredientCatalog[index];
+      if (item.name.includes(keyword)) {
+        result.push(item);
+      }
+      if (result.length === suggestionLimit) {
+        break;
+      }
+    }
+    return result;
+  }
+
+  /* 点选常用食材时带回已有数量，防止误用默认克重覆盖库存 */
+  function selectFood(food) {
+    this.foodName = food.name;
+    this.foodGrams = this.stockIndex[food.id] || defaultGrams;
+  }
+
+  /* 结束冰箱反查，恢复完整推荐列表 */
+  function clearStockSearch() {
+    this.fridgeOnly = false;
+  }
+
+  /* 切换菜单日期时也更新单日购物清单 */
+  function selectDay(day) {
+    this.selectedDay = day.key;
+    if (this.kitchenTab === "shop") {
+      this.weekShopping = false;
+    }
+  }
+
+  /* 在单日采购和整周采购之间切换 */
+  function toggleShoppingScope() {
+    this.weekShopping = !this.weekShopping;
+  }
+
+  /* 同一食材再次录入时更新当前总量 */
+  function saveStock() {
+    var name = this.foodName.trim();
+    var grams = Number(this.foodGrams);
+    if (!name || !Number.isFinite(grams) || grams <= 0 || grams > maxGrams) {
+      vant.showToast("请填写食材和有效克重");
+      return;
+    }
+    var id = kitchenIngredientId(name);
+    var found = null;
+    for (var index = 0; index < this.stock.length; index = index + 1) {
+      if (this.stock[index].id === id) {
+        found = this.stock[index];
+        break;
+      }
+    }
+    if (found) {
+      found.grams = grams;
+      found.name = name;
+    } else {
+      this.stock.push({ id: id, name: name, grams: grams });
+    }
+    writeStoredJson(KITCHEN_KEYS.stock, this.stock);
+    this.foodName = "";
+    this.foodGrams = defaultGrams;
+  }
+
+  /* 选择现有食材后可直接修改余量 */
+  function editStock(item) {
+    this.foodName = item.name;
+    this.foodGrams = item.grams;
+  }
+
+  /* 删除库存时同步刷新推荐和购物清单 */
+  function removeStock(index) {
+    this.stock.splice(index, 1);
+    writeStoredJson(KITCHEN_KEYS.stock, this.stock);
+    if (!this.stock.length) {
+      this.fridgeOnly = false;
+    }
+  }
+
+  /* 每次打开工具时刷新跨午夜的日期，保留仍在本周的选择 */
+  function openKitchen(tab, recipe) {
+    this.days = buildMealDays();
+    if (this.selectedDay !== this.days[0].key && !this.weekDates.includes(this.selectedDay)) {
+      this.selectedDay = this.days[0].key;
+    }
+    this.pendingDish = recipe || null;
+    this.kitchenTab = tab;
+    this.kitchenOpen = true;
+  }
+
+  /* 冰箱反查显示至少含一种已有食材的菜谱 */
+  function searchStock() {
+    this.handleResetHomeFilters();
+    this.homeLibraryMode = "recommended";
+    this.activeTab = "home";
+    this.fridgeOnly = true;
+    this.kitchenOpen = false;
+  }
+
+  /* 提供菜单日期集合，跨周时不把旧清单算入本周 */
+  function weekDates() {
+    var dates = [];
+    for (var index = 0; index < this.days.length; index = index + 1) {
+      dates.push(this.days[index].key);
+    }
+    return dates;
+  }
+
+  /* 恢复菜单关联的菜谱，暂未载入和已经删除的菜谱仍可移出菜单 */
+  function weekMeals() {
+    var meals = [];
+    for (var index = 0; index < this.plan.length; index = index + 1) {
+      var item = this.plan[index];
+      if (!this.weekDates.includes(item.date)) {
+        continue;
+      }
+      var recipe = this.dishIndex[item.recipeId];
+      var name = item.name;
+      if (recipe) {
+        name = recipe.name;
+      }
+      meals.push({
+        date: item.date, name: name, servings: item.servings,
+        recipe: recipe, index: index, recipeId: item.recipeId
+      });
+    }
+    return meals;
+  }
+
+  /* 标出已经删除的菜谱，避免用户把部分清单当作整周用量 */
+  function missingMealCount() {
+    var missing = 0;
+    for (var index = 0; index < this.weekMeals.length; index = index + 1) {
+      if (!this.weekMeals[index].recipe) {
+        missing = missing + 1;
+      }
+    }
+    return missing;
+  }
+
+  /* 只展示所选日期的菜品 */
+  function dayMeals() {
+    var result = [];
+    for (var index = 0; index < this.weekMeals.length; index = index + 1) {
+      var meal = this.weekMeals[index];
+      if (meal.date === this.selectedDay) {
+        result.push(meal);
+      }
+    }
+    return result;
+  }
+
+  /* 不覆盖已有安排，同一天的同一道菜只加一次 */
+  function addMeal() {
+    var dish = this.pendingDish;
+    if (!dish) {
+      return;
+    }
+    for (var index = 0; index < this.dayMeals.length; index = index + 1) {
+      if (this.dayMeals[index].recipeId === dish.id) {
+        vant.showToast("当天已安排这道菜");
+        return;
+      }
+    }
+    this.plan.push({
+      date: this.selectedDay, recipeId: dish.id, name: dish.name, servings: this.currentServings
+    });
+    this.pendingDish = null;
+    writeStoredJson(KITCHEN_KEYS.plan, this.plan);
+    vant.showToast("已加入菜单");
+  }
+
+  /* 移除一道菜或修改该菜的份数后，购物清单会自动重算 */
+  function changeMeal(meal, difference) {
+    var item = this.plan[meal.index];
+    if (difference === 0) {
+      this.plan.splice(meal.index, 1);
+    } else {
+      var servings = item.servings + difference;
+      if (servings < PROFILE_LIMITS.minServings || servings > PROFILE_LIMITS.maxServings) {
+        return;
+      }
+      item.servings = servings;
+    }
+    writeStoredJson(KITCHEN_KEYS.plan, this.plan);
+  }
+
+  /* 使用全库推荐，只给没有安排的日期补一道菜 */
+  function fillWeek() {
+    var additions = suggestWeek(
+      this.rankedEntries, this.days, this.weekMeals,
+      this.currentServings, this.accountState.dailyBudgetYuan
+    );
+    this.plan = this.plan.concat(additions);
+    writeStoredJson(KITCHEN_KEYS.plan, this.plan);
+    vant.showToast("已补充 " + additions.length + " 天的菜单");
+  }
+
+  /* 查找下一次采购需要的食材 */
+  function shoppingRows() {
+    var meals = this.dayMeals;
+    if (this.weekShopping) {
+      meals = this.weekMeals;
+    }
+    return buildShoppingList(meals, this.stockIndex);
+  }
+
+  /* 清单范围不同，勾选记录也分开保存 */
+  function shoppingKey() {
+    if (this.weekShopping) {
+      return "week/" + this.weekDates[0];
+    }
+    return "day/" + this.selectedDay;
+  }
+
+  /* 勾选已购买的食材，需求量变化后自动恢复待买状态 */
+  function togglePurchase(row) {
+    var key = this.shoppingKey + row.checkKey;
+    this.checks[key] = !this.checks[key];
+    writeStoredJson(KITCHEN_KEYS.checks, this.checks);
+  }
+
+  /* 可并行准备的菜按开始时间排序 */
+  function schedule() {
+    var available = [];
+    for (var index = 0; index < this.dayMeals.length; index = index + 1) {
+      var meal = this.dayMeals[index];
+      if (meal.recipe) {
+        available.push(meal);
+      }
+    }
+    return buildParallelSchedule(available, this.dinnerTime);
+  }
+
+  /* 从菜单开做时采用该菜保存的人数 */
+  function cookMeal(meal) {
+    this.kitchenOpen = false;
+    this.currentServings = meal.servings;
+    this.handleOpenRecipe(meal.recipeId);
+  }
+
+  return {
+    data: kitchenState,
+    computed: {
+      stockIndex: computeStockIndex,
+      ingredientSuggestions: ingredientSuggestions,
+      weekDates: weekDates,
+      weekMeals: weekMeals,
+      dayMeals: dayMeals,
+      missingMealCount: missingMealCount,
+      shoppingRows: shoppingRows,
+      shoppingKey: shoppingKey,
+      schedule: schedule
+    },
+    methods: {
+      selectFood: selectFood,
+      selectDay: selectDay,
+      toggleShoppingScope: toggleShoppingScope,
+      clearStockSearch: clearStockSearch,
+      openKitchen: openKitchen,
+      saveStock: saveStock,
+      editStock: editStock,
+      removeStock: removeStock,
+      searchStock: searchStock,
+      addMeal: addMeal,
+      fillWeek: fillWeek,
+      changeMeal: changeMeal,
+      togglePurchase: togglePurchase,
+      cookMeal: cookMeal
+    }
+  };
+}

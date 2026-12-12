@@ -1,0 +1,120 @@
+/* 自动核对短片资源、火力变化、用量和全库匹配情况 */
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const motionFolder = path.resolve(__dirname, "../frontend/assets/motions");
+
+/* 每种动作应有两个不同的视角和对应的静态封面 */
+function checkAssets(context) {
+  const names = Object.keys(context.MOTION_GUIDES);
+  for (const name of names) {
+    const file = path.join(motionFolder, name);
+    const front = fs.readFileSync(file + ".mp4");
+    const top = fs.readFileSync(file + "_top.mp4");
+    assert.equal(front.toString("ascii", 4, 8), "ftyp", name);
+    assert.equal(top.toString("ascii", 4, 8), "ftyp", name);
+    assert.ok(!front.equals(top), "两个视角应展示不同画面 " + name);
+    assert.ok(fs.existsSync(file + ".webp"));
+    assert.ok(fs.existsSync(file + "_top.webp"));
+  }
+  console.log("双视角动作数", names.length);
+}
+
+/* 备料、转火、关火和家电档位应当分开处理 */
+function checkHeat(context) {
+  const text = "大火烧开后转小火炖十分钟，关火焖五分钟";
+  const clips = context.buildCookingSequence({ title: "炖煮", action: text, heat: "大火" });
+  assert.equal(clips.length, 3);
+  assert.equal(clips[0].heat.level, 6);
+  assert.equal(clips[1].heat.level, 2);
+  assert.equal(clips[2].heat.level, 0);
+  assert.equal(clips[2].heat.label, "关火");
+  const custom = context.buildCookingSequence({ title: "煮汤", action: "煮开", heat: "大火转小火" });
+  assert.equal(custom[0].heat.label, "大火");
+  assert.equal(custom[1].heat.label, "小火");
+  assert.ok(clips[0].heat.rhyme.source);
+  const appliance = context.buildCookingSequence({ title: "预热", action: "烤箱预热至180℃", heat: "中火" });
+  assert.equal(appliance[0].heat.label, "烤箱 180℃");
+  assert.equal(appliance[0].heat.level, 0);
+  const cold = context.buildCookingSequence({ title: "切块", action: "将番茄切块", heat: "中火" });
+  assert.equal(cold[0].heat.onStove, false);
+  const unspecified = context.buildCookingSequence({ title: "翻炒", action: "翻炒均匀" });
+  assert.equal(unspecified[0].heat.level, 0);
+  assert.equal(unspecified[0].heat.label, "火力未注明");
+  assert.equal(context.buildCookingSequence({ title: "提醒", action: "不要开大火" }).length, 0);
+  assert.equal(context.buildCookingSequence(null).length, 0);
+}
+
+/* 无克数、无对应量具或编辑菜谱时都不能凭空补出数字 */
+function checkAmounts(context) {
+  const salt = context.buildMeasuredIngredient({ id: "salt", name: "食盐", grams: 4 }, 2, 2);
+  assert.equal(salt.unitCount, 0.8);
+  const tomato = context.buildMeasuredIngredient({ id: "tomato", name: "番茄", grams: 300 }, 3, 2);
+  assert.equal(tomato.unitCount, 3);
+  assert.equal(tomato.grams, 450);
+  const unknown = context.buildMeasuredIngredient({ id: "unknown", name: "测试", grams: 40 }, 2, 2);
+  assert.equal(unknown.unitCount, null);
+  const raw = { id: "garlic", name: "大蒜", grams: null, amountText: "3 瓣" };
+  const rows = context.copyEditorIngredients({ ingredients: [raw] });
+  const result = context.normalizeEditorIngredients(rows);
+  assert.equal(result[0].grams, null);
+  assert.equal(result[0].amountText, "3 瓣");
+  const steps = context.normalizeEditorSteps([{ title: "加水", action: "加入清水" }]);
+  assert.equal(steps[0].heat, "");
+}
+
+/* 只统计有文字步骤的现代菜谱，自动匹配和手动选片分开计算 */
+function checkCoverage(context) {
+  let recipes = context.RECIPES_DATA.concat(context.RECIPE_CURATED_LIBRARY);
+  recipes = recipes.concat(context.RECIPE_SEARCH_POOL);
+  let dishCount = 0;
+  let stepCount = 0;
+  let matchedDishes = 0;
+  let matchedSteps = 0;
+  let completeDishes = 0;
+  for (const recipe of recipes) {
+    if (!recipe.steps.length) {
+      continue;
+    }
+    dishCount = dishCount + 1;
+    let matched = 0;
+    for (const step of recipe.steps) {
+      stepCount = stepCount + 1;
+      const clips = context.buildCookingSequence(step);
+      if (clips.length > 0) {
+        matched = matched + 1;
+        matchedSteps = matchedSteps + 1;
+      }
+      for (const clip of clips) {
+        assert.ok(context.MOTION_GUIDES[clip.name], recipe.id);
+        assert.ok(clip.heat.level >= 0 && clip.heat.level <= 6);
+        if (clip.heat.rhyme) {
+          assert.ok(context.HEAT_REFERENCES[clip.heat.rhyme.source]);
+        }
+      }
+    }
+    if (matched > 0) {
+      matchedDishes = matchedDishes + 1;
+    }
+    if (matched === recipe.steps.length) {
+      completeDishes = completeDishes + 1;
+    }
+  }
+  console.log("自动匹配菜谱", matchedDishes, "/", dishCount, "全部步骤匹配", completeDishes);
+  console.log("自动匹配步骤", matchedSteps, "/", stepCount);
+  for (const dish of context.RECIPES_DATA) {
+    for (const step of dish.steps) {
+      assert.ok(context.buildCookingSequence(step).length > 0, "招牌菜缺少演示 " + step.title);
+    }
+  }
+}
+
+/* 使用主测试已载入的正式数据，避免维护另一份菜谱副本 */
+function verifyMotion(context) {
+  checkAssets(context);
+  checkHeat(context);
+  checkAmounts(context);
+  checkCoverage(context);
+}
+
+module.exports = verifyMotion;

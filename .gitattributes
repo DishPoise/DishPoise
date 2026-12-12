@@ -1,0 +1,14 @@
+# 固定脚本的换行格式，保证 Windows 和 Linux 都能直接运行
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+android/gradlew text eol=lf
+
+# 离线资源按原始字节保存
+*.jar binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.mp4 binary
+*.woff binary
+*.traineddata binary

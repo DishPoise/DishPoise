@@ -1,0 +1,357 @@
+/* 用本机浏览器在隔离环境中检查移动端交互和离线中文识别 */
+const playwright = require("playwright-core");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const folder = path.resolve(__dirname, "../frontend");
+const browserChannel = process.env.RECIPE_BROWSER || "msedge";
+const timeoutMs = 15000;
+const errors = [];
+
+/* 在浏览器内拦截本机请求，只提供项目文件，不会发起付费模型调用 */
+async function serveLocal(route) {
+  const url = new URL(route.request().url());
+  if (url.hostname !== "localhost" || url.pathname.startsWith("/api/")) {
+    await route.fulfill({ status: 503, json: { error: "离线测试" } });
+    return;
+  }
+  const file = path.join(folder, url.pathname);
+  await route.fulfill({ path: file });
+}
+
+/* 保存页面异常，测试结束时一起报告 */
+function collectError(error) {
+  errors.push(error.message);
+}
+
+/* 等候 Vue 和公开库都已就绪 */
+function loaded() {
+  const root = document.querySelector("#app");
+  return root._vnode && root._vnode.component.proxy.loadedLibraries === 2;
+}
+
+/* 在当前视口检查首页没有超出手机屏幕 */
+async function checkWidth(page, width) {
+  await page.setViewportSize({ width: width, height: 844 });
+  const card = await page.locator(".daily-dish").boundingBox();
+  assert.ok(card.x >= 0 && card.x + card.width <= width, "推荐卡超出屏幕");
+  const photo = await page.locator(".daily-photo").boundingBox();
+  const caption = await page.locator(".daily-reasons").boundingBox();
+  const change = await page.getByLabel("换一道推荐").boundingBox();
+  const start = await page.locator(".start-dish").boundingBox();
+  assert.ok(change.y + change.height <= photo.y, "换一道应在菜图上方的标题旁");
+  assert.ok(start.y >= photo.y + photo.height, "看做法应在菜图下方");
+  assert.ok(start.y + start.height <= caption.y, "看做法应在口味说明上方");
+  assert.ok(change.height >= 42 && start.height >= 42, "首页按钮需要保留原来的触摸范围");
+}
+
+/* 页面两侧的文字长度不同时，检查页名是否仍居中且没有碰到按钮 */
+async function checkPageHeading(page) {
+  const header = await page.locator(".van-nav-bar__content").boundingBox();
+  const title = await page.locator(".van-nav-bar__title").boundingBox();
+  const left = await page.locator(".van-nav-bar__left button").boundingBox();
+  const right = await page.locator(".van-nav-bar__right button").boundingBox();
+  const center = header.x + header.width / 2;
+  const titleCenter = title.x + title.width / 2;
+  assert.ok(Math.abs(center - titleCenter) < 1, "页面标题应居中");
+  assert.ok(left.x + left.width < title.x, "左侧按钮遮挡了标题");
+  assert.ok(title.x + title.width < right.x, "右侧按钮遮挡了标题");
+}
+
+/* 在宽屏和窄屏上依次检查菜价、个人页和设置页，并返回首页 */
+async function checkHeaderNavigation(page, width) {
+  await page.setViewportSize({ width: width, height: 956 });
+  const tabs = page.locator(".van-tabbar-item");
+  await tabs.nth(1).click();
+  await checkPageHeading(page);
+  await page.locator(".user-pill-trigger").click();
+  await checkPageHeading(page);
+  await page.getByLabel("个人信息设置", { exact: true }).click();
+  await checkPageHeading(page);
+  await page.getByText("返回我的", { exact: true }).click();
+  await tabs.first().click();
+}
+
+/* 确认滑条文字也能表达完整的选区，读屏时可以逐项确认 */
+async function checkSpiceLabels(row, expected) {
+  const selected = row.locator('.range-labels button[aria-pressed="true"]');
+  assert.deepEqual(await selected.allTextContents(), expected);
+}
+
+/* 拖动左端点到中辣，右端点的重辣应该保持选中 */
+async function dragSpiceHandle(page, row) {
+  const track = row.locator(".range-track");
+  await track.scrollIntoViewIfNeeded();
+  const bounds = await track.boundingBox();
+  const step = bounds.width / 3;
+  const center = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + step, center);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 2 * step, center, { steps: 5 });
+  await page.mouse.up();
+  await checkSpiceLabels(row, ["中辣", "重辣"]);
+}
+
+/* 用触屏从右向左划，检查松手后能立即点击保存 */
+async function swipeAndSaveTaste(page, spice, save) {
+  const track = spice.locator(".range-track");
+  await track.scrollIntoViewIfNeeded();
+  const bounds = await track.boundingBox();
+  const session = await page.context().newCDPSession(page);
+  try {
+    for (const index of [3, 2, 1]) {
+      var type = "touchMove";
+      if (index === 3) {
+        type = "touchStart";
+      }
+      const point = {
+        x: bounds.x + bounds.width * index / 3,
+        y: bounds.y + bounds.height / 2
+      };
+      await session.send("Input.dispatchTouchEvent", { type: type, touchPoints: [point] });
+    }
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await checkSpiceLabels(spice, ["微辣", "中辣", "重辣"]);
+    await save.tap();
+    await save.waitFor({ state: "hidden" });
+  } finally {
+    await session.detach();
+  }
+}
+
+/* 在手机宽度下验证点按、拖动、取消和重启后的真实选择 */
+async function checkTasteControls(page) {
+  const profile = page.locator(".van-tabbar-item").nth(3);
+  await profile.click();
+  const panel = page.locator(".taste-panel");
+  const spice = panel.locator('[data-group="spiceLevel"]');
+  const stops = spice.locator(".range-labels button");
+  const cancel = panel.getByText("取消", { exact: true });
+  const save = panel.locator(".taste-save");
+  await stops.nth(1).tap();
+  await stops.nth(3).tap();
+  await checkSpiceLabels(spice, ["微辣", "中辣", "重辣"]);
+  await dragSpiceHandle(page, spice);
+  await cancel.click();
+  await checkSpiceLabels(spice, []);
+
+  /* 叠选搭配、取消其中一个，再手动选取不同范围 */
+  const presets = panel.locator(".taste-presets button");
+  await presets.nth(1).click();
+  await presets.nth(2).click();
+  await checkSpiceLabels(spice, ["微辣", "中辣", "重辣"]);
+  await presets.nth(2).click();
+  await checkSpiceLabels(spice, ["微辣"]);
+  await presets.nth(1).click();
+  await checkSpiceLabels(spice, []);
+  await swipeAndSaveTaste(page, spice, save);
+  await page.reload();
+  await page.waitForFunction(loaded);
+  await profile.click();
+  await checkSpiceLabels(spice, ["微辣", "中辣", "重辣"]);
+  await spice.getByText("清除", { exact: true }).click();
+  await checkSpiceLabels(spice, []);
+  await cancel.click();
+  await checkSpiceLabels(spice, ["微辣", "中辣", "重辣"]);
+  const heading = panel.locator(".taste-heading");
+  await heading.getByText("都喜欢").click();
+  assert.equal(await panel.locator('.range-labels button[aria-pressed="true"]').count(), 16);
+  await heading.getByText("清空").click();
+  await save.click();
+  await page.reload();
+  await page.waitForFunction(loaded);
+  await profile.click();
+  assert.equal(await panel.locator('.range-labels button[aria-pressed="true"]').count(), 0);
+  await page.locator(".van-tabbar-item").first().click();
+}
+
+/* 模拟从冰箱反查到加入菜单，验证日常操作入口 */
+async function checkKitchen(page) {
+  await page.getByText("我的冰箱", { exact: true }).click();
+  for (const food of ["西红柿", "鸡蛋"]) {
+    await page.getByPlaceholder("食材名称").fill(food);
+    await page.getByText("存入", { exact: true }).click();
+  }
+  await page.getByText("用现有食材找菜").click();
+  await page.locator("#home-recipe-search").fill("我有番茄和鸡蛋，20分钟内，不吃辣");
+  await page.locator(".daily-content h2").filter({ hasText: /番茄|西红柿/ }).waitFor();
+  await page.locator(".start-dish").click();
+  await page.getByText("＋ 加菜单").click();
+  await page.getByText("到所选日期").click();
+  await page.getByText("为每个空白日推荐一道菜").click();
+  await page.locator(".kitchen-panel .van-tab").nth(2).click();
+  await page.locator(".purchase input").first().check();
+  await page.locator(".kitchen-panel .van-popup__close-icon").first().click();
+  await page.getByText("专注跟做").click();
+  await checkMotionControls(page);
+  await page.getByText("‹ 返回菜谱").click();
+}
+
+/* 确认视频已解码并进入播放，避免只检查到封面图 */
+function filmPlaying() {
+  const movie = document.querySelector(".focus-screen video");
+  return movie && movie.videoWidth > 0 && !movie.paused && movie.currentTime > 0.1;
+}
+
+/* 检查暂停状态下的切镜头、半速播放以及和实际灶台计时的隔离 */
+async function checkMotionControls(page) {
+  const focus = page.locator(".focus-screen");
+  await page.waitForFunction(filmPlaying);
+  const film = focus.locator(".film-controls");
+  await film.getByText("暂停", { exact: true }).click();
+  await focus.getByText("俯视", { exact: true }).click();
+  await page.waitForFunction(topFrameReady);
+  await film.getByText("半速看").click();
+  await film.getByText("播放", { exact: true }).click();
+  await page.waitForFunction(filmPlaying);
+  const video = focus.locator("video");
+  const speed = await video.evaluate(readSpeed);
+  assert.equal(speed, 0.5);
+  await film.getByText("重播").click();
+  assert.equal(await focus.locator(".focus-timer").count(), 0);
+  await focus.locator(".focus-footer .van-button").last().click();
+  await focus.locator(".film-fire").waitFor();
+  await focus.getByText("火候口诀", { exact: true }).waitFor();
+  await focus.locator(".focus-footer .van-button").last().click();
+  await focus.locator(".focus-timer").waitFor();
+  await focus.locator(".film-controls").getByText("暂停", { exact: true }).click();
+  const timer = focus.locator(".focus-timer");
+  await timer.getByText("暂停", { exact: true }).waitFor();
+  await timer.getByText("重置", { exact: true }).click();
+}
+
+/* 俯视视频必须定位到暂停时刻，不能在切换后从头播放 */
+function topFrameReady() {
+  const movie = document.querySelector(".focus-screen video");
+  if (!movie || !movie.poster.endsWith("_top.webp")) {
+    return false;
+  }
+  return movie.paused && movie.readyState >= 2 && movie.currentTime > 0;
+}
+
+/* 读取浏览器视频元素的真实播放速度 */
+function readSpeed(movie) {
+  return movie.playbackRate;
+}
+
+/* 在实际菜谱页检查中文标题、备料勾选、笔记和返回操作 */
+async function checkRecipeBook(page) {
+  const widthList = [320, 390, 440];
+  for (const width of widthList) {
+    await page.setViewportSize({ width: width, height: 956 });
+    const photo = await page.locator(".dish-photo").boundingBox();
+    assert.ok(photo.x >= 0 && photo.x + photo.width <= width + 1, "成品照片超出手机屏幕");
+  }
+
+  await page.locator(".pencil-note").click();
+  await page.getByLabel("我的下厨笔记").fill("下次留点汤拌饭");
+  await page.getByText("记下了").click();
+  await page.locator(".utensil-row .van-checkbox").first().click();
+  await page.locator(".utensil-row.is-checked").first().waitFor();
+  await page.locator(".prep-hint button").click();
+  await page.locator(".step-picker").waitFor();
+
+  /* 重新打开页面后，只有对应的菜谱能读到这条笔记 */
+  await page.reload();
+  await page.waitForFunction(loaded);
+  await page.locator("#home-recipe-search").fill("我有番茄和鸡蛋，20分钟内，不吃辣");
+  await page.locator(".start-dish").click();
+  const note = await page.locator(".pencil-note").innerText();
+  assert.equal(note.trim(), "下次留点汤拌饭");
+  await page.getByLabel("返回上一页").click();
+  await page.locator("#home-recipe-search").waitFor();
+}
+
+/* 为两道菜分别建立任务，暂停第一道，验证刷新后可恢复 */
+function startCooking() {
+  const page = document.querySelector("#app")._vnode.component.proxy;
+  for (const recipe of page.recipes.slice(0, 2)) {
+    page.handleOpenRecipe(recipe.id);
+    for (let index = 0; index < recipe.steps.length; index = index + 1) {
+      if (recipe.steps[index].timerSeconds > 0) {
+        page.handleJumpToStep(index);
+        page.handlePrimaryStepAction();
+        break;
+      }
+    }
+  }
+  page.togglePause(page.timers[0]);
+  return page.timers.length;
+}
+
+/* 让第二道菜的计时到点，检查是否影响暂停中的第一道菜 */
+function checkSavedState() {
+  const page = document.querySelector("#app")._vnode.component.proxy;
+  page.timers[1].endsAt = Date.now() - 100;
+  page.refreshTimers();
+  const statuses = [page.timers[0].status, page.timers[1].status];
+  return {
+    timers: statuses,
+    planned: page.weekMeals.length,
+    checked: Object.keys(page.checks).length,
+    stock: page.stock.length
+  };
+}
+
+/* 生成固定的黑白文字测试样本，实际运行打包后的中文模型 */
+async function checkOcr() {
+  const page = document.querySelector("#app")._vnode.component.proxy;
+  page.activeTab = "market";
+  page.handleOpenScanPopup();
+  const canvas = document.createElement("canvas");
+  canvas.width = 800;
+  canvas.height = 360;
+  const drawing = canvas.getContext("2d");
+  drawing.fillStyle = "white";
+  drawing.fillRect(0, 0, 800, 360);
+  drawing.fillStyle = "black";
+  drawing.font = "60px Microsoft YaHei";
+  drawing.fillText("西红柿", 50, 85);
+  drawing.fillText("总价  12.50 元", 50, 185);
+  drawing.fillText("净重  500 g", 50, 285);
+  const response = await fetch(canvas.toDataURL());
+  const picture = await response.blob();
+  await page.handleScanFileChange({ target: { files: [picture] } });
+  return [page.scanForm.priceYuan, page.scanForm.weightGrams, page.scanForm.ingredientId];
+}
+
+/* 使用临时浏览器配置，避免读写实际用户的厨房数据 */
+async function verifyMobile() {
+  const browser = await playwright.chromium.launch({ channel: browserChannel, headless: true });
+  try {
+    const page = await browser.newPage({ hasTouch: true, isMobile: true });
+    page.on("pageerror", collectError);
+    page.setDefaultTimeout(timeoutMs);
+    await page.route("**/*", serveLocal);
+    await page.goto("http://localhost/index.html");
+    await page.waitForFunction(loaded);
+    for (const width of [320, 360, 390, 430, 440]) {
+      await checkWidth(page, width);
+    }
+    await checkHeaderNavigation(page, 320);
+    await checkHeaderNavigation(page, 440);
+    await checkTasteControls(page);
+    await checkKitchen(page);
+    await checkRecipeBook(page);
+    assert.equal(await page.evaluate(startCooking), 2);
+    await page.reload();
+    await page.waitForFunction(loaded);
+    const state = await page.evaluate(checkSavedState);
+    assert.deepEqual(state.timers, ["paused", "finished"]);
+    assert.equal(state.planned, 7);
+    assert.equal(state.checked, 1);
+    assert.equal(state.stock, 2);
+    assert.deepEqual(await page.evaluate(checkOcr), [12.5, 500, "tomato"]);
+    assert.deepEqual(errors, []);
+    console.log("MOBILE_TESTS_PASSED");
+  } finally {
+    await browser.close();
+  }
+}
+
+/* 报告失败步骤并返回非零退出码 */
+function reportFailure(error) {
+  console.error(error, errors);
+  process.exitCode = 1;
+}
+
+verifyMobile().catch(reportFailure);

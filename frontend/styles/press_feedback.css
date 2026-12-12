@@ -1,0 +1,27 @@
+/* 频繁点击只用短促的缩放和明暗变化，松手时顺滑恢复 */
+:root {
+  --press-duration: 120ms;
+  --press-easing: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.is-pressed {
+  scale: 0.97;
+  opacity: 0.84;
+}
+
+/* 减少动态效果时用明暗提示，保持按钮位置不动 */
+@media (prefers-reduced-motion: reduce) {
+  .is-pressed {
+    scale: none;
+  }
+}
+
+/* Vant 的进出场仍使用 transform，按钮反馈只改变独立的 scale 属性 */
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, [data-press-feedback], [role='button'], [role='tab'], [role='checkbox'], [role='radio'], .van-haptics-feedback, .van-tabbar-item, .van-popup__close-icon, .van-field__clear, .van-rate__item) {
+    transition: scale var(--press-duration) var(--press-easing), opacity var(--press-duration) var(--press-easing);
+  }
+  .is-pressed.is-pressed {
+    transition-duration: 0ms;
+  }
+}

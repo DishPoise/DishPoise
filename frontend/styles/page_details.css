@@ -1,0 +1,268 @@
+/* 首页卡片和菜价 */
+.field-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--zw-ink);
+}
+
+.recipe-summary {
+  min-width: 0;
+}
+
+.recipe-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.scan-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--zw-ink);
+}
+
+.scan-description {
+  font-size: 12px;
+  color: var(--zw-ink-sub);
+  margin-top: 3px;
+}
+
+.detail-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--zw-ink);
+}
+
+.price-change {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 烹饪步骤、营养和量具 */
+.cook-label {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--zw-ink);
+}
+
+.field-hint {
+  font-size: 11px;
+  color: var(--zw-ink-muted);
+  margin-top: 2px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nutrition-caption {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--zw-ink-muted);
+  margin-top: 4px;
+}
+
+.nutrition-grid {
+  margin-top: 8px;
+}
+
+.cook-action {
+  font-size: 14px;
+  color: var(--zw-ink-sub);
+  line-height: 1.6;
+  margin-top: 4px;
+}
+
+.grow-content {
+  flex: 1;
+}
+
+.timer-hint {
+  font-size: 12px;
+  color: var(--zw-ink-sub);
+  margin-top: 2px;
+}
+
+.timer-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.guide-paragraph {
+  font-size: 13px;
+  color: var(--zw-ink-sub);
+  line-height: 1.6;
+}
+
+.guide-caption {
+  font-size: 12px;
+  color: var(--zw-terra-text);
+  font-weight: 700;
+}
+
+.utensil-link {
+  cursor: pointer;
+}
+
+.secondary-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--zw-ink-sub);
+}
+
+/* 口味反馈和个人资料 */
+.profile-summary {
+  flex: 1;
+  min-width: 0;
+}
+
+.radar-layout {
+  display: flex;
+  justify-content: center;
+}
+
+.group-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--zw-ink);
+}
+
+.feedback-form {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feedback-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.feedback-cover {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.feedback-score {
+  font-size: 12px;
+  color: var(--zw-ink-sub);
+}
+
+.history-group {
+  margin-bottom: 14px;
+}
+
+.settings-group {
+  margin: 0 0 12px;
+}
+
+.region-search {
+  padding: 0 0 8px;
+}
+
+.city-heading {
+  margin-top: 10px;
+}
+
+.privacy-setting {
+  flex: 1;
+  padding-right: 10px;
+}
+
+.privacy-note {
+  margin-top: 4px;
+}
+
+.account-card {
+  margin-bottom: 18px;
+}
+
+.login-fields {
+  margin: 10px 0 12px;
+}
+
+.login-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.secondary-text {
+  font-size: 13px;
+  color: var(--zw-ink-sub);
+}
+
+/* 菜谱编辑和价签弹层 */
+.popup-fields {
+  margin: 0;
+}
+
+.difficulty-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.cover-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.file-picker {
+  display: none;
+}
+
+.editor-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.timer-input {
+  width: 92px;
+  flex: 0 0 92px;
+}
+
+.editor-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.scan-instruction {
+  margin-top: 4px;
+}
+
+.scan-ingredient-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--zw-ink);
+  margin-bottom: 6px;
+}
+
+.popup-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--zw-terra-text);
+}
+
+.utensil-detail {
+  align-items: center;
+  text-align: center;
+}

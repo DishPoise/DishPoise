@@ -1,0 +1,84 @@
+/* 正文保留手机系统字体，手写体只用于短标题 */
+@font-face {
+  font-family: KitchenBrush;
+  src: url("../assets/fonts/KitchenBrush.woff") format("woff");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: KitchenSerif;
+  src: url("../assets/fonts/KitchenSerif.woff") format("woff");
+  font-weight: 760;
+  font-display: swap;
+}
+
+:root:root {
+  --book: KitchenSerif, "Songti SC", "Noto Serif CJK SC", serif;
+  --brush: KitchenBrush, "Kaiti SC", "KaiTi", var(--book);
+  --leaf: #335d47;
+  --leaf-wash: #ecf1e9;
+  /* 主按钮单独配色，导航和口味标记仍用绿色 */
+  --action-orange: #c4510c;
+  --tomato: #b84930;
+  --gutter: clamp(16px, 5vw, 23px);
+  --zw-paper: #fffefa;
+  --zw-surface: #fffefa;
+  --zw-warm-tint: #f5f3ec;
+  --zw-terra-text: var(--leaf);
+  --zw-terra-soft: var(--leaf-wash);
+  --zw-terra-border: #b6cbb9;
+  --zw-moss-text: var(--leaf);
+  --zw-moss-soft: var(--leaf-wash);
+  --zw-amber-text: #88572d;
+  --zw-amber-soft: #f8efd6;
+  --zw-ink: #252921;
+  --zw-ink-sub: #585e54;
+  --zw-ink-muted: #707569;
+  --zw-border: #e6e6dc;
+
+  --van-primary-color: var(--leaf);
+  --van-success-color: var(--leaf);
+  --van-warning-color: #925f26;
+  --van-danger-color: var(--tomato);
+  --van-background: var(--zw-paper);
+  --van-background-2: var(--zw-surface);
+  --van-background-3: var(--zw-warm-tint);
+  --van-border-color: var(--zw-border);
+  --van-text-color: var(--zw-ink);
+  --van-text-color-2: var(--zw-ink-sub);
+  --van-text-color-3: var(--zw-ink-muted);
+
+  --van-nav-bar-height: 54px;
+  --van-nav-bar-background: var(--zw-paper);
+  --van-nav-bar-title-text-color: var(--zw-ink);
+  --van-nav-bar-icon-color: var(--leaf);
+  --van-nav-bar-text-color: var(--leaf);
+  --van-tabbar-background: var(--zw-paper);
+  --van-tabbar-height: 58px;
+  --van-tabbar-item-active-color: var(--leaf);
+  --van-tabbar-item-text-color: var(--zw-ink-muted);
+  --van-tabbar-item-active-background: transparent;
+  --van-tabs-nav-background: transparent;
+  --van-tabs-bottom-bar-color: var(--leaf);
+  --van-tab-active-text-color: var(--zw-ink);
+  --van-tab-text-color: var(--zw-ink-muted);
+  --van-search-background: transparent;
+  --van-search-content-background: var(--zw-warm-tint);
+  --van-cell-background: var(--zw-paper);
+  --van-cell-group-background: var(--zw-paper);
+  --van-cell-group-title-color: var(--zw-ink);
+  --van-cell-group-title-font-size: 16px;
+  --van-popup-background: var(--zw-paper);
+  --van-stepper-background: var(--leaf-wash);
+  --van-stepper-button-icon-color: var(--leaf);
+  --van-stepper-input-text-color: var(--zw-ink);
+  --van-stepper-radius: 6px;
+  --van-button-primary-background: var(--action-orange);
+  --van-button-primary-border-color: var(--action-orange);
+  --van-button-success-background: var(--leaf);
+  --van-button-success-border-color: var(--leaf);
+  --van-toast-background: #253a2e;
+  --van-toast-text-color: white;
+  --van-radius-md: 6px;
+  --van-radius-lg: 12px;
+}

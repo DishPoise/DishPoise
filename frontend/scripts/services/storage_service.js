@@ -1,0 +1,405 @@
+/* 本地持久化与菜谱增删改/账号配置管理服务 */
+
+var TASTE_PROFILE_SCHEMA_VERSION = 5;
+
+/* 个人资料表单和本地存储使用相同的字段长度与人数范围 */
+var PROFILE_LIMITS = {
+  nickname: 12,
+  biography: 30,
+  minPhoneLength: 5,
+  maxPhoneLength: 11,
+  minPasswordLength: 4,
+  minServings: 1,
+  maxServings: 12,
+  minBudget: 10,
+  maxBudget: 200
+};
+
+var STORAGE_KEYS = {
+  recipes: "zaowei_recipes_store_v2",
+  profile: "zaowei_user_taste_profile_v2",
+  account: "zaowei_user_account_v2",
+  savedIds: "zaowei_saved_recipes_v2",
+  cookHistory: "zaowei_cook_history_v2"
+};
+
+/* 用户头像可选的 4 种暖意宣纸色板 */
+var PROFILE_AVATAR_THEMES = [
+  { id: "terracotta", label: "灶陶红", bgColor: "#FCECE4", borderColor: "#E6B49D", textColor: "#B44A28" },
+  { id: "sage", label: "竹叶青", bgColor: "#EAF3EA", borderColor: "#B5D2B8", textColor: "#2E7852" },
+  { id: "amber", label: "焦糖杏", bgColor: "#FCF2DF", borderColor: "#E7C591", textColor: "#A66316" },
+  { id: "celadon", label: "月白青", bgColor: "#EAF2F3", borderColor: "#B2CFD3", textColor: "#336B73" }
+];
+
+/* 用于统计画像与个性推荐的结构化个人属性选项表 */
+var PROFILE_GENDER_OPTIONS = [
+  { value: "unspecified", label: "保密" },
+  { value: "female", label: "女" },
+  { value: "male", label: "男" }
+];
+
+var PROFILE_AGE_GROUP_OPTIONS = [
+  { value: "unspecified", label: "不填写" },
+  { value: "under_25", label: "25岁以下" },
+  { value: "25_34", label: "25-34岁" },
+  { value: "35_44", label: "35-44岁" },
+  { value: "45_59", label: "45-59岁" },
+  { value: "60_plus", label: "60岁以上" }
+];
+
+var PROFILE_HOUSEHOLD_OPTIONS = [
+  { value: "solo", label: "一人食" },
+  { value: "couple", label: "二人世界" },
+  { value: "family_three", label: "三口之家" },
+  { value: "family_multi", label: "多代同堂" },
+  { value: "shared", label: "合租拼餐" }
+];
+
+var PROFILE_SKILL_OPTIONS = [
+  { value: "beginner", label: "厨房新手" },
+  { value: "intermediate", label: "家常熟手" },
+  { value: "expert", label: "料理达人" }
+];
+
+var PROFILE_DIETARY_GOAL_OPTIONS = [
+  { value: "balanced", label: "均衡家常" },
+  { value: "fat_loss", label: "控卡减脂" },
+  { value: "muscle_gain", label: "高蛋白增肌" },
+  { value: "low_sugar", label: "控糖清淡" },
+  { value: "budget_first", label: "省钱实惠" }
+];
+
+var DEFAULT_ACCOUNT_STATE = {
+  isLoggedIn: false,
+  nickname: "厨房体验官",
+  phone: "",
+  avatarColor: "terracotta",
+  bio: "",
+  regionProvince: "北京市",
+  regionCity: "北京市",
+  regionCode: "110100",
+  regionSource: "default",
+  gender: "unspecified",
+  ageGroup: "unspecified",
+  householdType: "couple",
+  cookingSkillLevel: "beginner",
+  dietaryGoal: "balanced",
+  allowAnonymousStats: true,
+  defaultServings: 2,
+  dailyBudgetYuan: 35,
+  updatedAtText: ""
+};
+
+var DEFAULT_COOK_HISTORY_LIST = [
+  {
+    recipeId: "tomato_egg",
+    recipeName: "鲜汁番茄炒蛋",
+    dateText: "11-28",
+    stars: 5,
+    feedbackLabel: "合胃口"
+  },
+  {
+    recipeId: "garlic_broccoli",
+    recipeName: "蒜蓉虾仁西蓝花",
+    dateText: "11-26",
+    stars: 4,
+    feedbackLabel: "偏淡了"
+  }
+];
+
+/*
+ * 安全读取本地存储 JSON 数据
+ * 参数 key 为存储键名
+ * 返回解析后的对象，失败返回 null
+ */
+function readStoredJson(key) {
+  try {
+    var rawText = window.localStorage.getItem(key);
+    if (rawText) {
+      return JSON.parse(rawText);
+    }
+  } catch (err) {
+    /* 无痕或受限浏览器静默降级 */
+  }
+  return null;
+}
+
+/*
+ * 安全写入本地存储 JSON 数据
+ * 参数 key 为存储键名，value 为待存储对象，写入成功返回 true
+ */
+function writeStoredJson(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+/*
+ * 深拷贝数组或纯数据对象，避免修改初始常量
+ * 参数 sourceData 为源对象
+ * 返回独立拷贝副本
+ */
+function clonePlainData(sourceData) {
+  return JSON.parse(JSON.stringify(sourceData));
+}
+
+/*
+ * 自动升级本地缓存菜谱中的旧版 SVG 封面为新版水彩品类封面
+ * 参数 recipeList 为待检查的菜谱数组
+ * 返回是否发生了旧图迁移的布尔值
+ */
+function migrateLegacyRecipeCovers(recipeList) {
+  if (!Array.isArray(recipeList) || typeof isLegacySvgCoverUrl !== "function") {
+    return false;
+  }
+  var hasChanged = false;
+  var idx = 0;
+  for (idx = 0; idx < recipeList.length; idx = idx + 1) {
+    var recipeItem = recipeList[idx];
+    if (recipeItem && isLegacySvgCoverUrl(recipeItem.image)) {
+      recipeItem.image = "";
+      recipeItem.image = resolveRecipeDisplayImage(recipeItem);
+      hasChanged = true;
+    }
+  }
+  return hasChanged;
+}
+
+/*
+ * 加载当前菜谱主库（支持用户增删改后的持久化结果，并自动迁移旧版 SVG 封面）
+ * 返回菜谱数组
+ */
+function loadUserRecipesList() {
+  var stored = readStoredJson(STORAGE_KEYS.recipes);
+  if (Array.isArray(stored) && stored.length > 0) {
+    var migrated = migrateLegacyRecipeCovers(stored);
+    if (migrated) {
+      saveUserRecipesList(stored);
+    }
+    return stored;
+  }
+  return clonePlainData(RECIPES_DATA);
+}
+
+/*
+ * 保存菜谱主库到本地存储
+ * 参数 recipeList 为最新菜谱数组
+ */
+function saveUserRecipesList(recipeList) {
+  writeStoredJson(STORAGE_KEYS.recipes, recipeList);
+}
+
+/*
+ * 把历史或半完整的账号配置补全为最新版本结构，避免老缓存字段缺失
+ * 参数 rawAccount 为本地读取到的原始账号对象
+ * 返回完整规范的账号配置对象
+ */
+function normalizeUserAccountState(rawAccount) {
+  var result = clonePlainData(DEFAULT_ACCOUNT_STATE);
+  if (!rawAccount || typeof rawAccount !== "object") {
+    return result;
+  }
+  if (typeof rawAccount.isLoggedIn === "boolean") {
+    result.isLoggedIn = rawAccount.isLoggedIn;
+  }
+  if (rawAccount.nickname && String(rawAccount.nickname).trim().length > 0) {
+    var nickname = String(rawAccount.nickname).trim();
+    result.nickname = nickname.slice(0, PROFILE_LIMITS.nickname);
+  }
+  if (rawAccount.phone) {
+    result.phone = String(rawAccount.phone).trim();
+  }
+  if (rawAccount.avatarColor) {
+    result.avatarColor = String(rawAccount.avatarColor);
+  }
+  if (typeof rawAccount.bio === "string") {
+    result.bio = rawAccount.bio.slice(0, PROFILE_LIMITS.biography);
+  }
+  if (rawAccount.regionProvince) {
+    result.regionProvince = String(rawAccount.regionProvince);
+  }
+  if (rawAccount.regionCity) {
+    result.regionCity = String(rawAccount.regionCity);
+  }
+  if (rawAccount.regionCode) {
+    result.regionCode = String(rawAccount.regionCode);
+  }
+  if (rawAccount.regionSource) {
+    result.regionSource = String(rawAccount.regionSource);
+  }
+  if (rawAccount.gender) {
+    result.gender = String(rawAccount.gender);
+  }
+  if (rawAccount.ageGroup) {
+    result.ageGroup = String(rawAccount.ageGroup);
+  }
+  if (rawAccount.householdType) {
+    result.householdType = String(rawAccount.householdType);
+  }
+  if (rawAccount.cookingSkillLevel) {
+    result.cookingSkillLevel = String(rawAccount.cookingSkillLevel);
+  }
+  if (rawAccount.dietaryGoal) {
+    result.dietaryGoal = String(rawAccount.dietaryGoal);
+  }
+  if (typeof rawAccount.allowAnonymousStats === "boolean") {
+    result.allowAnonymousStats = rawAccount.allowAnonymousStats;
+  }
+  if (typeof rawAccount.defaultServings === "number" && rawAccount.defaultServings >= PROFILE_LIMITS.minServings) {
+    result.defaultServings = rawAccount.defaultServings;
+  }
+  if (typeof rawAccount.dailyBudgetYuan === "number" && rawAccount.dailyBudgetYuan >= PROFILE_LIMITS.minBudget) {
+    result.dailyBudgetYuan = rawAccount.dailyBudgetYuan;
+  }
+  if (typeof rawAccount.updatedAtText === "string") {
+    result.updatedAtText = rawAccount.updatedAtText;
+  }
+  return result;
+}
+
+/*
+ * 根据选项值和字典数组查找展示用中文标签
+ * 参数 optionList 为选项数组，value 为目标值，fallbackLabel 为兜底文案
+ * 返回中文标签字符串
+ */
+function findProfileOptionLabel(optionList, value, fallbackLabel) {
+  if (!Array.isArray(optionList)) {
+    return fallbackLabel;
+  }
+  var idx = 0;
+  for (idx = 0; idx < optionList.length; idx = idx + 1) {
+    if (optionList[idx].value === value) {
+      return optionList[idx].label;
+    }
+  }
+  return fallbackLabel;
+}
+
+/*
+ * 构造脱敏后的统计分析负载（严格剔除手机号、昵称与签名，仅在开启授权时输出）
+ * 参数 account 为账号设置对象，tasteProfile 为口味偏好，summaryCounts 为计数对象
+ * 返回用于统计上报或预览的匿名结构化对象
+ */
+function buildUserStatsProfilePayload(account, tasteProfile, summaryCounts) {
+  var safeAccount = normalizeUserAccountState(account);
+  if (!safeAccount.allowAnonymousStats) {
+    return {
+      enabled: false,
+      regionCode: "",
+      regionProvince: "",
+      regionCity: ""
+    };
+  }
+  var counts = summaryCounts || {};
+  var payload = {
+    enabled: true,
+    regionCode: safeAccount.regionCode,
+    regionProvince: safeAccount.regionProvince,
+    regionCity: safeAccount.regionCity,
+    regionSource: safeAccount.regionSource,
+    gender: safeAccount.gender,
+    ageGroup: safeAccount.ageGroup,
+    householdType: safeAccount.householdType,
+    cookingSkillLevel: safeAccount.cookingSkillLevel,
+    dietaryGoal: safeAccount.dietaryGoal,
+    defaultServings: safeAccount.defaultServings,
+    dailyBudgetYuan: safeAccount.dailyBudgetYuan,
+    savedCount: Number(counts.savedCount) || 0,
+    customRecipeCount: Number(counts.customRecipeCount) || 0,
+    cookHistoryCount: Number(counts.cookHistoryCount) || 0
+  };
+  if (tasteProfile) {
+    payload.tasteRanges = clonePlainData(activeTasteRanges(tasteProfile));
+  }
+  return payload;
+}
+
+/*
+ * 加载用户账号与个人配置信息
+ * 返回账号配置对象
+ */
+function loadUserAccountState() {
+  var stored = readStoredJson(STORAGE_KEYS.account);
+  if (stored && typeof stored.defaultServings === "number") {
+    return normalizeUserAccountState(stored);
+  }
+  return clonePlainData(DEFAULT_ACCOUNT_STATE);
+}
+
+/*
+ * 保存用户账号与个人配置信息
+ * 参数 account 为账号对象
+ */
+function saveUserAccountState(account) {
+  writeStoredJson(STORAGE_KEYS.account, account);
+}
+
+/*
+ * 加载用户的口味区间，旧版只在第一次读取时迁移
+ * 返回口味偏好对象
+ */
+function loadUserTasteProfile() {
+  var stored = readStoredJson(STORAGE_KEYS.profile);
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) {
+    return clonePlainData(DEFAULT_USER_TASTE_PROFILE);
+  }
+  if (stored.schemaVersion === TASTE_PROFILE_SCHEMA_VERSION) {
+    normalizeTasteChoices(stored);
+  } else {
+    normalizeLegacyTasteProfile(stored);
+    saveUserTasteProfile(stored);
+  }
+  return stored;
+}
+
+/*
+ * 保存口味和忌口，返回是否写入成功
+ * 参数 profile 为口味对象
+ */
+function saveUserTasteProfile(profile) {
+  profile.schemaVersion = TASTE_PROFILE_SCHEMA_VERSION;
+  return writeStoredJson(STORAGE_KEYS.profile, profile);
+}
+
+/*
+ * 加载用户收藏的想做菜谱编号列表
+ * 返回编号数组
+ */
+function loadBookmarkedIds() {
+  var stored = readStoredJson(STORAGE_KEYS.savedIds);
+  if (Array.isArray(stored)) {
+    return stored;
+  }
+  return ["steamed_bass"];
+}
+
+/*
+ * 保存用户收藏编号列表
+ * 参数 ids 为编号数组
+ */
+function saveBookmarkedIds(ids) {
+  writeStoredJson(STORAGE_KEYS.savedIds, ids);
+}
+
+/*
+ * 加载最近下厨自评记录
+ * 返回历史记录数组
+ */
+function loadCookHistoryRecords() {
+  var stored = readStoredJson(STORAGE_KEYS.cookHistory);
+  if (Array.isArray(stored)) {
+    return stored;
+  }
+  return clonePlainData(DEFAULT_COOK_HISTORY_LIST);
+}
+
+/*
+ * 保存最近下厨自评记录
+ * 参数 records 为历史数组
+ */
+function saveCookHistoryRecords(records) {
+  writeStoredJson(STORAGE_KEYS.cookHistory, records);
+}

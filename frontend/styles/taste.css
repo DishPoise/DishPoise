@@ -1,0 +1,186 @@
+/* 口味面板沿用厨房页的标题和纸张配色 */
+.taste-panel {
+  margin: 16px var(--gutter);
+  padding-top: 12px;
+  border-top: 1px solid var(--zw-border);
+}
+
+.taste-panel button {
+  background: transparent;
+  border: 0;
+  color: var(--zw-ink-sub);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  min-height: 36px;
+}
+
+.taste-panel button:disabled {
+  color: #aaa99f;
+  cursor: default;
+}
+
+.taste-panel [aria-pressed="true"] {
+  color: var(--leaf);
+  font-weight: 700;
+}
+
+.taste-line {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+
+.taste-line button {
+  min-width: 46px;
+  padding: 0 6px;
+}
+
+.taste-line button:first-of-type {
+  color: var(--leaf);
+}
+
+.taste-line button[aria-pressed="true"]::before,
+.taste-presets button[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.taste-heading h2 {
+  margin: 0 auto 0 0;
+  font: 760 20px/1.5 var(--book);
+}
+
+.taste-help {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--zw-ink-muted);
+  margin: 4px 0 10px;
+}
+
+.taste-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 8px;
+  font-size: 13px;
+}
+
+.taste-presets button,
+.taste-actions button {
+  background: var(--zw-paper);
+  border: 1px solid var(--zw-border);
+  border-radius: 8px;
+}
+
+.taste-presets button[aria-pressed="true"] {
+  background: var(--leaf-wash);
+  border-color: var(--leaf);
+}
+
+/* 每行的端点与文字按钮中心对齐，轨道上下也可以按住拖动 */
+.taste-range {
+  padding: 5px 0 7px;
+  border-top: 1px solid var(--zw-border);
+}
+
+.taste-line strong {
+  font: 760 16px/1.5 var(--book);
+}
+
+.taste-value {
+  margin: 0 auto 0 12px;
+  color: var(--leaf);
+}
+
+.range-touch {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: ew-resize;
+}
+
+.range-track {
+  flex: 1;
+  position: relative;
+  height: 4px;
+  pointer-events: none;
+  background: #e2e3da;
+  border-radius: 4px;
+}
+
+.range-fill {
+  position: absolute;
+  height: 100%;
+  background: var(--leaf);
+}
+
+.range-track i {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #c3c6b9;
+}
+
+.range-track .is-in {
+  background: var(--leaf);
+}
+
+.range-track .is-edge {
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  background: var(--zw-paper);
+  border: 3px solid var(--leaf);
+  box-shadow: 0 2px 4px #335d4726;
+}
+
+.range-labels {
+  display: flex;
+  font-size: 14px;
+}
+
+.range-labels button {
+  flex: 1;
+}
+
+.taste-graph {
+  text-align: center;
+  font-size: 14px;
+}
+
+.taste-graph summary {
+  padding: 12px 0;
+  border-top: 1px solid var(--zw-border);
+  color: var(--leaf);
+  cursor: pointer;
+}
+
+/* 编辑时让取消和保存留在底栏上方，最后一组也能完整滚出 */
+.taste-actions {
+  position: sticky;
+  bottom: calc(var(--van-tabbar-height) + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+  padding: 10px 0;
+  background: var(--zw-paper);
+  border-top: 1px solid var(--zw-border);
+  font-size: 15px;
+}
+
+.taste-actions button {
+  min-height: 42px;
+}
+
+.taste-actions .taste-save {
+  color: white;
+  font-weight: 700;
+  background: var(--action-orange);
+  border-color: var(--action-orange);
+}

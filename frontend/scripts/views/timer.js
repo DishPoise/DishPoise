@@ -1,0 +1,361 @@
+/* 计时和全屏跟做共用烹饪页的当前步骤 */
+function createTimerView() {
+  var interval = null;
+  var wakeLock = null;
+
+  /* 应用重开后保留未完成、已暂停和到点的任务 */
+  function createTimerState() {
+    return { timers: restoreTimers(), focusCooking: false, timerListOpen: false };
+  }
+
+  /* 阅读当前步骤时可以在专注模式和完整菜谱间切换 */
+  function setCookingFocus(enabled) {
+    this.focusCooking = enabled;
+  }
+
+  /* 打开所有灶台任务，包括暂停和已经到点的任务 */
+  function showTimers() {
+    this.refreshTimers();
+    this.timerListOpen = true;
+  }
+
+  /* 用空状态表示尚未开始的步骤 */
+  function timerSnapshot() {
+    var found = findStepTimer(this.timers, this.activeRecipeId, this.currentStepIndex);
+    return found || { status: "idle" };
+  }
+
+  /* 找出最近到点的一项，跨页面提示可快速返回 */
+  function nextTimer() {
+    var first = null;
+    for (var index = 0; index < this.timers.length; index = index + 1) {
+      var timer = this.timers[index];
+      if (timer.status === "running" && (!first || timer.endsAt < first.endsAt)) {
+        first = timer;
+      }
+    }
+    return first;
+  }
+
+  /* 在底栏提示正在计时的任务 */
+  function computeIsAnyTimerRunning() {
+    return Boolean(this.nextTimer);
+  }
+
+  /* 当前在其他页面时也保留倒计时入口 */
+  function computeShowFloatingTimerBar() {
+    return this.isAnyTimerRunning && this.activeTab !== "cook";
+  }
+
+  /*
+   * 格式化全局倒计时剩余时间
+   */
+  function computeFormattedRemainingTime() {
+    if (!this.nextTimer) {
+      return "";
+    }
+    return formatClockSeconds(this.nextTimer.remainingSeconds);
+  }
+
+  /*
+   * 获取跨页计时提示条标题
+   */
+  function computeTimerDisplayLabel() {
+    if (!this.nextTimer) {
+      return "";
+    }
+    return this.nextTimer.label;
+  }
+
+  /* 同一时刻可以有多个任务，只显示当前步骤的进度 */
+  function computeCurrentStepTimerStatus() {
+    return this.timerSnapshot.status;
+  }
+
+  /* 当前步骤正在计时时允许提前完成 */
+  function computeIsCurrentStepTimerRunning() {
+    return this.currentStepTimerStatus === "running";
+  }
+
+  /* 当前步骤已经计时结束时允许进入下一步 */
+  function computeIsCurrentStepTimerFinished() {
+    return this.currentStepTimerStatus === "finished";
+  }
+
+  /*
+   * 计算当前步骤倒计时环进度百分比（0-100）
+   */
+  function computeCookStepRingPercent() {
+    if (!this.activeStep || this.activeStep.timerSeconds <= 0) {
+      return 0;
+    }
+    if (this.currentStepTimerStatus === "paused" || this.isCurrentStepTimerRunning) {
+      var elapsed = this.timerSnapshot.totalSeconds - this.timerSnapshot.remainingSeconds;
+      return Math.round((elapsed / this.timerSnapshot.totalSeconds) * 100);
+    }
+    if (this.isCurrentStepTimerFinished) {
+      return 100;
+    }
+    return 0;
+  }
+
+  /*
+   * 计算倒计时环中心的分秒文本
+   */
+  function computeActiveStepClockText() {
+    if (!this.activeStep) {
+      return "00:00";
+    }
+    if (this.currentStepTimerStatus !== "idle") {
+      return formatClockSeconds(this.timerSnapshot.remainingSeconds);
+    }
+    return formatClockSeconds(this.activeStep.timerSeconds);
+  }
+
+  /*
+   * 计算计时区主标题
+   */
+  function computeActiveStepTimerStatusTitle() {
+    if (this.isCurrentStepTimerRunning) {
+      return "灶台计时进行中";
+    }
+    if (this.isCurrentStepTimerFinished) {
+      return "本步倒计时已到";
+    }
+    if (this.currentStepTimerStatus === "paused") {
+      return "计时已暂停";
+    }
+    return "准备好再开始计时";
+  }
+
+  /*
+   * 计算计时区副提示
+   */
+  function computeActiveStepTimerStatusSub() {
+    if (this.isCurrentStepTimerRunning) {
+      return "可先去查看备料，到点会有柔和提示音";
+    }
+    if (this.isCurrentStepTimerFinished) {
+      return "确认状态后即可进入下一步";
+    }
+    return "点击下方主按钮即刻开始倒计时";
+  }
+
+  /*
+   * 计算当前步骤主按钮文案
+   */
+  function computePrimaryStepButtonText() {
+    if (!this.activeRecipe || !this.activeStep) {
+      return "下一步";
+    }
+    var isLast = this.currentStepIndex >= this.activeRecipe.steps.length - 1;
+    if (this.currentStepTimerStatus === "paused") {
+      return "继续计时";
+    }
+    if (this.activeStep.timerSeconds > 0 && !this.isCurrentStepTimerRunning && !this.isCurrentStepTimerFinished) {
+      if (this.activeStep.confirmLabel) {
+        return this.activeStep.confirmLabel;
+      }
+      return "开始计时 · " + formatClockSeconds(this.activeStep.timerSeconds);
+    }
+    if (this.isCurrentStepTimerRunning) {
+      return "提前完成 · 进入下一步";
+    }
+    if (isLast) {
+      return "完成出锅 · 去口味自评";
+    }
+    return "完成本步 · 下一步";
+  }
+
+  /*
+   * 根据是否当前步骤返回 Vant 按钮类型
+   * 参数 stepIndex 为步骤下标
+   * 返回按钮类型字符串
+   */
+  function methodGetStepButtonType(stepIndex) {
+    if (stepIndex === this.currentStepIndex) {
+      return "primary";
+    }
+    return "default";
+  }
+
+  /*
+   * 跳转到指定烹饪步骤
+   * 参数 stepIndex 为目标下标
+   */
+  function methodJumpToStep(stepIndex) {
+    this.currentStepIndex = stepIndex;
+  }
+
+  /*
+   * 返回上一个烹饪步骤
+   */
+  function methodPrevStep() {
+    if (this.currentStepIndex > 0) {
+      this.currentStepIndex = this.currentStepIndex - 1;
+    }
+  }
+
+  /* 保存操作后的快照，每秒更新界面时无需重复写入 */
+  function saveTimers() {
+    writeStoredJson(KITCHEN_KEYS.timers, this.timers);
+  }
+
+  /* 逐个检查结束时间，多个任务到点时通过列表查看 */
+  function refreshTimers() {
+    var now = Date.now();
+    for (var index = 0; index < this.timers.length; index = index + 1) {
+      var timer = this.timers[index];
+      if (advanceTimer(timer, now)) {
+        this.saveTimers();
+        if (!document.hidden) {
+          playTimerFinishChime();
+          vant.showToast(timer.label + " 时间到");
+        }
+      }
+    }
+  }
+
+  /* 暂停时记住剩余秒数，继续时从当前时刻重新计算 */
+  function togglePause(timer) {
+    this.refreshTimers();
+    if (timer.status === "running") {
+      timer.status = "paused";
+      cancelReminder(timer);
+    } else if (timer.status === "paused") {
+      timer.status = "running";
+      timer.endsAt = Date.now() + timer.remainingSeconds * TIMER_TICK_MS;
+      scheduleReminder(timer);
+    }
+    this.saveTimers();
+  }
+
+  /* 移除所选任务，不影响其他锅的计时 */
+  function removeTimer(timer) {
+    var index = this.timers.indexOf(timer);
+    if (index >= 0) {
+      timer.status = "removed";
+      cancelReminder(timer);
+      this.timers.splice(index, 1);
+      this.saveTimers();
+    }
+  }
+
+  /* 根据步骤状态决定启动、继续、进入下一步或完成做菜 */
+  function methodPrimaryStepAction() {
+    if (!this.activeStep) {
+      return;
+    }
+    if (this.currentStepTimerStatus === "paused") {
+      this.togglePause(this.timerSnapshot);
+      return;
+    }
+    if (this.activeStep.timerSeconds > 0 && this.currentStepTimerStatus === "idle") {
+      if (this.timers.length >= MAX_ACTIVE_TIMERS) {
+        this.timerListOpen = true;
+        vant.showToast("请先清理已完成的计时");
+        return;
+      }
+      var task = createStepTimer(this.activeRecipe, this.currentStepIndex, this.timers);
+      this.timers.push(task);
+      this.saveTimers();
+      scheduleReminder(task);
+      return;
+    }
+    this.removeTimer(this.timerSnapshot);
+    if (this.currentStepIndex < this.activeRecipe.steps.length - 1) {
+      this.currentStepIndex = this.currentStepIndex + 1;
+      return;
+    }
+    this.focusCooking = false;
+    this.activeTab = "profile";
+    this.profileSubPage = "main";
+    vant.showToast("出锅啦，记一笔自评吧");
+  }
+
+  /* 回到对应菜谱和步骤，已删除的菜谱只允许清理任务 */
+  function jumpTimer(timer) {
+    if (!timer || !this.dishIndex[timer.recipeId]) {
+      vant.showToast("菜谱未加载或已移除");
+      return;
+    }
+    this.timerListOpen = false;
+    this.handleOpenRecipe(timer.recipeId);
+    this.currentStepIndex = timer.stepIndex;
+  }
+
+  /* 进入专注模式时尝试保持屏幕点亮，退出时释放 */
+  async function updateWakeLock() {
+    if (wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+    if (this.focusCooking && navigator.wakeLock && !document.hidden) {
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+      } catch (error) {
+        vant.showToast("屏幕常亮不可用");
+      }
+    }
+  }
+
+  /* Android 回到前台时立即校时并重新申请常亮 */
+  function resumeCooking() {
+    this.refreshTimers();
+    this.updateWakeLock();
+  }
+
+  /* 页面只需要一个定时回调来更新所有任务 */
+  function startClock() {
+    interval = window.setInterval(this.refreshTimers, TIMER_TICK_MS);
+    document.addEventListener("visibilitychange", this.resumeCooking);
+  }
+
+  /* 保留系统提醒和保存的任务，只清理当前页面的监听 */
+  function stopClock() {
+    window.clearInterval(interval);
+    document.removeEventListener("visibilitychange", this.resumeCooking);
+    if (wakeLock) {
+      wakeLock.release();
+    }
+  }
+
+  return {
+    data: createTimerState,
+    mounted: startClock,
+    beforeUnmount: stopClock,
+    watch: { focusCooking: updateWakeLock },
+    computed: {
+      timerSnapshot: timerSnapshot,
+      nextTimer: nextTimer,
+      isAnyTimerRunning: computeIsAnyTimerRunning,
+      showFloatingTimerBar: computeShowFloatingTimerBar,
+      formattedRemainingTime: computeFormattedRemainingTime,
+      timerDisplayLabel: computeTimerDisplayLabel,
+      isCurrentStepTimerRunning: computeIsCurrentStepTimerRunning,
+      isCurrentStepTimerFinished: computeIsCurrentStepTimerFinished,
+      cookStepRingPercent: computeCookStepRingPercent,
+      activeStepClockText: computeActiveStepClockText,
+      activeStepTimerStatusTitle: computeActiveStepTimerStatusTitle,
+      activeStepTimerStatusSub: computeActiveStepTimerStatusSub,
+      primaryStepButtonText: computePrimaryStepButtonText,
+      currentStepTimerStatus: computeCurrentStepTimerStatus
+    },
+    methods: {
+      getStepButtonType: methodGetStepButtonType,
+      handleJumpToStep: methodJumpToStep,
+      handlePrevStep: methodPrevStep,
+      handlePrimaryStepAction: methodPrimaryStepAction,
+      showTimers: showTimers,
+      setCookingFocus: setCookingFocus,
+      saveTimers: saveTimers,
+      togglePause: togglePause,
+      removeTimer: removeTimer,
+      jumpTimer: jumpTimer,
+      formatClock: formatClockSeconds,
+      refreshTimers: refreshTimers,
+      resumeCooking: resumeCooking,
+      updateWakeLock: updateWakeLock
+    }
+  };
+}

@@ -1,0 +1,452 @@
+/* 组装菜谱编辑和参考做法的 Vue 配置，供主页面组合使用 */
+function createEditorView() {
+  var coverMaxWidth = 640;
+  var coverQuality = 0.82;
+  var editLabels = { title: "编辑菜谱", action: "编辑", detail: "编辑菜谱" };
+  var adaptLabels = { title: "改编为私房菜", action: "改编", detail: "改编私房菜" };
+
+  /* 初次打开时创建菜谱编辑和参考做法的页面状态 */
+  function createEditorState() {
+    return {
+      showEditorPopup: false,
+      editorMode: "create",
+      editorForm: createBlankEditorForm(),
+      coverStatusText: "",
+      aiAssist: createRecipeSearchState(""),
+      recipeSearchLimit: AI_RESOLVER_CONFIG.maxInputLength,
+      difficultyOptions: DIFFICULTY_CHOICES
+    };
+  }
+
+  /* 返回编辑中的教程，供用户检查或移除当前参考素材 */
+  function computeEditorRecipeGuide() {
+    return findRecipeGuide(this.editorForm);
+  }
+
+  /*
+   * 计算编辑器弹窗标题
+   */
+  function computeEditorPopupTitle() {
+    if (this.editorMode === "edit") {
+      return "编辑菜谱";
+    }
+    return "新建私房菜谱";
+  }
+
+  /*
+   * 判断一道菜是否属于用户可编辑删除的本地菜谱（招牌或自建私房菜）
+   * 参数 recipe 为菜谱对象
+   * 返回布尔值
+   */
+  function methodIsUserEditableRecipe(recipe) {
+    if (!recipe || !recipe.id) {
+      return false;
+    }
+    return findRecipeInList(this.recipes, recipe.id) !== null;
+  }
+
+  /* 根据菜谱是否属于个人菜谱库，决定编辑入口的三个文案 */
+  function getEditLabels(recipe) {
+    if (this.isUserEditableRecipe(recipe)) {
+      return editLabels;
+    }
+    return adaptLabels;
+  }
+
+  /* 创建空的搜谱状态，dishName 是默认用于搜谱的菜名 */
+  function createRecipeSearchState(dishName) {
+    return {
+      dishName: dishName,
+      materialsText: "",
+      loading: false,
+      requestNumber: 0,
+      result: null
+    };
+  }
+
+  /*
+   * 打开新建私房菜弹层
+   */
+  function methodOpenCreateRecipe() {
+    this.editorMode = "create";
+    this.editorForm = createBlankEditorForm();
+    this.coverStatusText = "";
+    this.aiAssist = createRecipeSearchState("");
+    this.showEditorPopup = true;
+  }
+
+  /*
+   * 打开编辑已有菜谱弹层
+   * 参数 recipe 为源菜谱对象
+   */
+  function methodOpenEditRecipe(recipe) {
+    this.editorMode = "edit";
+    this.editorForm = createEditorFormFromRecipe(recipe);
+    this.coverStatusText = "";
+    this.aiAssist = createRecipeSearchState(recipe.name);
+    this.showEditorPopup = true;
+  }
+
+  /*
+   * 搜索相似菜谱，搜索结果由用户确认后再填入编辑器
+   */
+  function methodRunAiRecipeResolve() {
+    if (this.loadedLibraries < 2 && !this.libraryError) {
+      this.requestAll();
+      vant.showToast("正在加载完整菜谱，请稍后搜索");
+      return;
+    }
+    var search = this.aiAssist;
+    var name = search.dishName.trim();
+    if (!name) {
+      name = this.editorForm.name.trim();
+    }
+    var materials = search.materialsText.trim();
+    if (!name && !materials) {
+      vant.showToast("请输入菜名或手头食材");
+      return;
+    }
+
+    search.result = null;
+    search.loading = true;
+    search.requestNumber = search.requestNumber + 1;
+    var requestNumber = search.requestNumber;
+    var app = this;
+    var recipeList = [];
+    var editingId = this.editorForm.editingId;
+    /* 编辑已有菜谱时，避免把这道菜本身当成新的搜索结果 */
+    for (var index = 0; index < this.recipes.length; index = index + 1) {
+      var recipe = this.recipes[index];
+      if (recipe.id !== editingId) {
+        recipeList.push(recipe);
+      }
+    }
+
+    /* 仅显示本次编辑中最新的结果，避免旧请求覆盖后来填写的内容 */
+    function showRecipeSearchResult(result) {
+      var isCurrentSearch = app.aiAssist === search && search.requestNumber === requestNumber;
+      if (!app.showEditorPopup || !isCurrentSearch) {
+        return;
+      }
+      search.loading = false;
+      search.result = result;
+    }
+
+    requestSimilarRecipe(name, materials, recipeList, showRecipeSearchResult);
+  }
+
+  /* 菜名或食材有改动时清除旧结果，等待用户用新内容搜索 */
+  function methodClearRecipeSearch() {
+    this.aiAssist.requestNumber = this.aiAssist.requestNumber + 1;
+    this.aiAssist.loading = false;
+    this.aiAssist.result = null;
+  }
+
+  /* 将确认使用的草稿填入表单并保留已上传的封面 */
+  function methodApplyRecipeSearch() {
+    var result = this.aiAssist.result;
+    if (!result || !result.ok) {
+      return;
+    }
+    var currentForm = this.editorForm;
+    var form = createEditorFormFromAiDraft(result.recipeDraft, currentForm.editingId);
+    if (currentForm.image) {
+      form.image = currentForm.image;
+    }
+    this.editorForm = form;
+    this.aiAssist.result = null;
+    vant.showToast("已填入做法，可以调整后保存");
+  }
+
+  /* 移除正在编辑的参考素材，保留已填写的食材和步骤 */
+  function methodRemoveRecipeGuide() {
+    this.editorForm.guideKey = "";
+  }
+
+  /*
+   * 压缩用户上传的本地菜品照片到合适分辨率后写入表单（避免超出本地存储容量）
+   * page 是当前页面，form 是上传时的表单，rawDataUrl 是图片内容
+   */
+  function compressAndApplyUploadedCover(page, form, rawDataUrl) {
+    var img = new window.Image();
+
+    /* 图片加载期间可能已经打开了其他表单，只更新原来的表单 */
+    function onCoverImageLoaded() {
+      if (page.editorForm !== form) {
+        return;
+      }
+      var maxWidth = coverMaxWidth;
+      var targetWidth = img.width;
+      var targetHeight = img.height;
+      if (targetWidth > maxWidth) {
+        targetHeight = Math.round((targetHeight * maxWidth) / targetWidth);
+        targetWidth = maxWidth;
+      }
+      var canvas = window.document.createElement("canvas");
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      var ctx2d = canvas.getContext("2d");
+      ctx2d.drawImage(img, 0, 0, targetWidth, targetHeight);
+      page.editorForm.image = canvas.toDataURL("image/jpeg", coverQuality);
+      page.coverStatusText = "已上传本地实拍图";
+      vant.showToast("已上传菜品实拍图");
+    }
+
+    /* 无法压缩时保留原图 */
+    function onCoverImageError() {
+      if (page.editorForm === form) {
+        page.editorForm.image = rawDataUrl;
+        page.coverStatusText = "已上传本地图片";
+      }
+    }
+
+    img.onload = onCoverImageLoaded;
+    img.onerror = onCoverImageError;
+    img.src = rawDataUrl;
+  }
+
+  /*
+   * 处理菜谱编辑页中的本地菜品实拍图上传
+   * 参数 event 为文件选择变更事件
+   */
+  function methodHandleEditorCoverUpload(event) {
+    var files = event.target.files;
+    if (!files || files.length === 0) {
+      return;
+    }
+    var reader = new window.FileReader();
+
+    var page = this;
+    var form = this.editorForm;
+
+    /* 读取成功后再压缩封面 */
+    function onFileReadComplete(loadEvt) {
+      var resultDataUrl = loadEvt.target.result;
+      if (resultDataUrl) {
+        compressAndApplyUploadedCover(page, form, resultDataUrl);
+      }
+    }
+
+    reader.onload = onFileReadComplete;
+    reader.readAsDataURL(files[0]);
+  }
+
+  /*
+   * 根据当前菜名、风味标签和食材清单匹配对应的暖意水彩品类封面
+   */
+  function methodAiGenerateDishCover() {
+    var targetName = String(this.editorForm.name || "").trim();
+    if (targetName.length === 0) {
+      targetName = String(this.aiAssist.dishName || "").trim();
+    }
+    if (targetName.length === 0) {
+      vant.showToast("请先输入菜品名称，方便匹配封面");
+      return;
+    }
+    this.editorForm.image = selectCoverImageForDraft(
+      targetName,
+      this.editorForm.flavorTagsText,
+      this.editorForm.ingredients
+    );
+    this.coverStatusText = "已按菜名与风味匹配水彩封面";
+    vant.showToast("已为「" + targetName + "」匹配水彩封面");
+  }
+
+  /*
+   * 获取编辑弹层难度按钮类型
+   * 参数 diffVal 为难度等级
+   * 返回按钮类型字符串
+   */
+  function methodGetDifficultyBtnType(diffVal) {
+    if (this.editorForm.difficulty === diffVal) {
+      return "primary";
+    }
+    return "default";
+  }
+
+  /*
+   * 设置编辑弹层菜谱难度
+   * 参数 diffVal 为难度数字，diffLabel 为难度中文名
+   */
+  function methodSelectEditorDifficulty(diffVal, diffLabel) {
+    this.editorForm.difficulty = diffVal;
+    this.editorForm.difficultyLabel = diffLabel;
+  }
+
+  /*
+   * 在编辑器中追加一行食材
+   */
+  function methodAddEditorIngredient() {
+    this.editorForm.ingredients.push({
+      id: "salt",
+      name: "食盐",
+      grams: 5,
+      isMain: false
+    });
+  }
+
+  /*
+   * 移除编辑器中指定食材行
+   * 参数 rowIndex 为行下标
+   */
+  function methodRemoveEditorIngredient(rowIndex) {
+    if (this.editorForm.ingredients.length <= 1) {
+      vant.showToast("至少保留一项食材");
+      return;
+    }
+    this.editorForm.ingredients.splice(rowIndex, 1);
+  }
+
+  /*
+   * 在编辑器中追加一个步骤
+   */
+  function methodAddEditorStep() {
+    this.editorForm.steps.push({
+      title: "新步骤",
+      heat: "",
+      action: "补充这一步的烹调操作。",
+      timerSeconds: 0
+    });
+  }
+
+  /*
+   * 移除编辑器中指定步骤行
+   * 参数 rowIndex 为步骤下标
+   */
+  function methodRemoveEditorStep(rowIndex) {
+    if (this.editorForm.steps.length <= 1) {
+      vant.showToast("至少保留一个烹饪步骤");
+      return;
+    }
+    this.editorForm.steps.splice(rowIndex, 1);
+  }
+
+  /* 查找已有菜谱，找不到时将公开菜谱的改编作为私房菜保存 */
+  function methodSaveRecipeEditor() {
+    var checked = normalizeRecipeEditorForm(this.editorForm);
+    if (!checked.valid) {
+      vant.showToast(checked.errorMessage);
+      return;
+    }
+
+    var recipe = null;
+    if (this.editorMode === "edit") {
+      recipe = findRecipeInList(this.recipes, this.editorForm.editingId);
+    }
+    var isNew = !recipe;
+    if (isNew) {
+      recipe = {
+        id: "custom_" + String(Date.now()),
+        isCustom: true,
+        tasteVector: checked.data.tasteVector
+      };
+    }
+
+    /* 只写入表单中可修改的内容，保留原菜谱的编号和口味向量 */
+    applyRecipeFields(recipe, checked.data);
+    if (isNew) {
+      this.recipes.unshift(recipe);
+    }
+    saveUserRecipesList(this.recipes);
+    this.showEditorPopup = false;
+    if (isNew) {
+      this.handleOpenRecipe(recipe.id);
+      vant.showToast("已保存私房菜「" + recipe.name + "」");
+      return;
+    }
+    vant.showToast("已保存「" + recipe.name + "」的修改");
+  }
+
+  /* 删除指定菜谱后，如果用户正在查看它，就切回第一道菜 */
+  function executeRecipeDeletionById(page, recipeId) {
+    if (page.recipes.length <= 1) {
+      vant.showToast("请至少保留一道菜谱");
+      return;
+    }
+    var nextList = [];
+    var index = 0;
+    for (index = 0; index < page.recipes.length; index = index + 1) {
+      if (page.recipes[index].id !== recipeId) {
+        nextList.push(page.recipes[index]);
+      }
+    }
+    page.recipes = nextList;
+    saveUserRecipesList(page.recipes);
+
+    if (page.activeRecipeId === recipeId && page.recipes.length > 0) {
+      page.activeRecipeId = page.recipes[0].id;
+      page.currentStepIndex = 0;
+    }
+    page.showEditorPopup = false;
+    vant.showToast("已删除该菜谱");
+  }
+
+  /* 先确认再删除，避免误触时丢失私房菜 */
+  function methodRequestDeleteRecipe(recipe) {
+    var page = this;
+    var targetId = recipe.id;
+    var message = "确认要从菜谱库中移除「" + recipe.name + "」吗？";
+    confirmChange("删除菜谱", message, "确认删除", confirmDeleteCurrentRecipe);
+
+    /* 等待确认期间即使切换了菜谱，仍按原来的编号删除 */
+    function confirmDeleteCurrentRecipe() {
+      executeRecipeDeletionById(page, targetId);
+    }
+  }
+
+  /*
+   * 在编辑弹窗内触发删除当前菜谱
+   */
+  function methodDeleteFromEditor() {
+    var target = findRecipeInList(this.recipes, this.editorForm.editingId);
+    if (target) {
+      this.handleRequestDeleteRecipe(target);
+    }
+  }
+
+  /* 恢复操作会覆盖个人菜谱，因此先询问用户 */
+  function methodRestoreDefaultRecipes() {
+    var page = this;
+    var message = "将重置菜谱列表为初始 " + RECIPES_DATA.length + " 道精选菜，是否继续？";
+    confirmChange("恢复内置菜谱", message, "确认恢复", confirmRestoreBuiltin);
+
+    /* 复制一份默认菜谱，后续编辑不会修改原始数据 */
+    function confirmRestoreBuiltin() {
+      page.recipes = clonePlainData(RECIPES_DATA);
+      saveUserRecipesList(page.recipes);
+      page.activeRecipeId = page.recipes[0].id;
+      page.currentStepIndex = 0;
+      vant.showToast("已恢复内置精选菜谱");
+    }
+  }
+
+  return {
+    data: createEditorState,
+    computed: {
+      editorRecipeGuide: computeEditorRecipeGuide,
+      editorPopupTitle: computeEditorPopupTitle
+    },
+    methods: {
+      isUserEditableRecipe: methodIsUserEditableRecipe,
+      handleOpenCreateRecipe: methodOpenCreateRecipe,
+      handleOpenEditRecipe: methodOpenEditRecipe,
+      handleRunAiRecipeResolve: methodRunAiRecipeResolve,
+      handleClearRecipeSearch: methodClearRecipeSearch,
+      handleApplyRecipeSearch: methodApplyRecipeSearch,
+      handleRemoveRecipeGuide: methodRemoveRecipeGuide,
+      handleEditorCoverUpload: methodHandleEditorCoverUpload,
+      handleAiGenerateDishCover: methodAiGenerateDishCover,
+      getDifficultyBtnType: methodGetDifficultyBtnType,
+      handleSelectEditorDifficulty: methodSelectEditorDifficulty,
+      handleAddEditorIngredient: methodAddEditorIngredient,
+      handleRemoveEditorIngredient: methodRemoveEditorIngredient,
+      handleAddEditorStep: methodAddEditorStep,
+      handleRemoveEditorStep: methodRemoveEditorStep,
+      handleSaveRecipeEditor: methodSaveRecipeEditor,
+      handleRequestDeleteRecipe: methodRequestDeleteRecipe,
+      handleDeleteFromEditor: methodDeleteFromEditor,
+      handleRestoreDefaultRecipes: methodRestoreDefaultRecipes,
+      getEditLabels: getEditLabels
+    }
+  };
+}

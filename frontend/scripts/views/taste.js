@@ -1,0 +1,327 @@
+/* 组装口味、忌口和下厨反馈的 Vue 配置，供主页面组合使用 */
+function createTasteView() {
+  var historyLimit = 10;
+  var oppositeFeedback = {
+    too_salty: "too_bland",
+    too_bland: "too_salty",
+    too_spicy: "want_spicier",
+    want_spicier: "too_spicy"
+  };
+  var radar = {
+    radarCenterX: 106,
+    radarCenterY: 98,
+    radarMaxRadius: 64
+  };
+
+  /* 初次打开时创建口味、忌口和下厨反馈的页面状态 */
+  function createTasteState() {
+    return {
+      userTasteProfile: loadUserTasteProfile(),
+      cookHistory: loadCookHistoryRecords(),
+      draftRatingStars: 5,
+      draftFeedbackTags: [],
+      tasteDraft: null,
+      tasteLevelGroups: TASTE_LEVEL_GROUPS,
+      tastePresets: TASTE_STYLE_PRESETS,
+      avoidOptions: AVOID_INGREDIENT_OPTIONS,
+      feedbackTagOptions: FEEDBACK_TAG_OPTIONS,
+      radarAxisLines: buildRadarAxisLines(
+        radar.radarCenterX,
+        radar.radarCenterY,
+        radar.radarMaxRadius
+      ),
+      radarOuterGrid: buildRadarGridPoints(1, radar.radarCenterX, radar.radarCenterY, radar.radarMaxRadius),
+      radarMidGrid: buildRadarGridPoints(0.63, radar.radarCenterX, radar.radarCenterY, radar.radarMaxRadius),
+      radarInnerGrid: buildRadarGridPoints(0.25, radar.radarCenterX, radar.radarCenterY, radar.radarMaxRadius)
+    };
+  }
+
+  /*
+   * 获取当前已勾选忌口食材的中文名称数组
+   * 返回忌口中文名列表
+   */
+  function computeAvoidedIngredientLabels() {
+    var avoidIds = this.userTasteProfile.avoidIngredientIds;
+    var labels = [];
+    var index = 0;
+    for (index = 0; index < AVOID_INGREDIENT_OPTIONS.length; index = index + 1) {
+      var option = AVOID_INGREDIENT_OPTIONS[index];
+      if (avoidIds.indexOf(option.id) >= 0) {
+        labels.push(option.label);
+      }
+    }
+    return labels;
+  }
+
+  /*
+   * 拼接当前忌口提示文案，便于在首页和口味页直观展示被屏蔽的原因
+   * 返回顿号分隔的忌口文本
+   */
+  function computeAvoidedSummaryText() {
+    return this.avoidedIngredientLabels.join("、");
+  }
+
+  /* 滑条只修改草稿，首页和菜价仍然使用已经保存的偏好 */
+  function shownTasteProfile() {
+    return this.tasteDraft || this.userTasteProfile;
+  }
+
+  /* 从选择的快捷搭配或自定范围生成各行的显示值 */
+  function tasteRanges() {
+    return activeTasteRanges(this.shownTasteProfile);
+  }
+
+  /* 区分全部喜欢、部分选择和还没有选择 */
+  function tasteState() {
+    return tasteSelectionState(this.tasteRanges);
+  }
+
+  /* 第一次修改才复制原有数据，取消后直接丢弃 */
+  function prepareTasteDraft() {
+    if (!this.tasteDraft) {
+      this.tasteDraft = clonePlainData(this.userTasteProfile);
+    }
+    return this.tasteDraft;
+  }
+
+  /* 保存时只合并口味选择，避免覆盖编辑期间新加的忌口和自评 */
+  function saveTasteDraft() {
+    if (!this.tasteDraft) {
+      return;
+    }
+    var next = clonePlainData(this.userTasteProfile);
+    next.ranges = this.tasteDraft.ranges;
+    next.presetIds = this.tasteDraft.presetIds;
+    if (!saveUserTasteProfile(next)) {
+      vant.showToast("保存失败，请检查本机存储空间");
+      return;
+    }
+    this.userTasteProfile = next;
+    this.tasteDraft = null;
+    vant.showToast("口味已保存");
+  }
+
+  /* 取消会同时还原档位、搭配和预览图 */
+  function cancelTasteDraft() {
+    this.tasteDraft = null;
+  }
+
+  /* 一键全选和清空都不会修改单独保存的忌口 */
+  function setEveryTaste(selected) {
+    var draft = this.prepareTasteDraft();
+    draft.presetIds = [];
+    draft.ranges = {};
+    if (selected) {
+      draft.ranges = allTasteRanges();
+    }
+  }
+
+  /*
+   * 计算自然语言口味总结文本
+   */
+  function computeTasteSummaryText() {
+    return buildTasteSummaryText(this.shownTasteProfile);
+  }
+
+  /*
+   * 计算五维风味雷达多边形坐标字符串
+   */
+  function computeRadarPolygonPoints() {
+    return buildRadarPolygonPoints(
+      this.shownTasteProfile,
+      radar.radarCenterX,
+      radar.radarCenterY,
+      radar.radarMaxRadius
+    );
+  }
+
+  /*
+   * 计算雷达图中每个已选档位的坐标
+   * 返回带坐标信息的顶点数组
+   */
+  function computeRadarDataPoints() {
+    return buildRadarDataPoints(
+      this.shownTasteProfile,
+      radar.radarCenterX,
+      radar.radarCenterY,
+      radar.radarMaxRadius
+    );
+  }
+
+  /* 拖动端点或清除一行时更新该组范围 */
+  function changeTasteRange(groupKey, range) {
+    var draft = this.prepareTasteDraft();
+    setTasteRange(draft, groupKey, range);
+  }
+
+  /* 点文字也能选档和取消，不需要精确拖动 */
+  function methodSelectTasteLevel(groupKey, levelIndex) {
+    var draft = this.prepareTasteDraft();
+    applyTasteLevelSelection(draft, groupKey, levelIndex);
+  }
+
+  /* 搭配可以叠选，移除最后一个搭配会回到之前的手动选择 */
+  function methodApplyTastePreset(presetId) {
+    var draft = this.prepareTasteDraft();
+    var position = draft.presetIds.indexOf(presetId);
+    if (position >= 0) {
+      draft.presetIds.splice(position, 1);
+    } else {
+      draft.presetIds.push(presetId);
+    }
+  }
+
+  /*
+   * 判断忌口食材是否已选中
+   * 参数 ingredientId 为食材编号
+   * 返回布尔值
+   */
+  function methodIsAvoidIngredientSelected(ingredientId) {
+    return this.userTasteProfile.avoidIngredientIds.indexOf(ingredientId) >= 0;
+  }
+
+  /*
+   * 获取忌口按钮类型
+   * 参数 ingredientId 为食材编号
+   * 返回按钮类型字符串
+   */
+  function methodGetAvoidButtonType(ingredientId) {
+    if (this.isAvoidIngredientSelected(ingredientId)) {
+      return "danger";
+    }
+    return "default";
+  }
+
+  /*
+   * 切换某项忌口食材并保存
+   * 参数 ingredientId 为食材编号
+   */
+  function methodToggleAvoidIngredient(ingredientId) {
+    var list = this.userTasteProfile.avoidIngredientIds;
+    var pos = list.indexOf(ingredientId);
+    if (pos >= 0) {
+      list.splice(pos, 1);
+    } else {
+      list.push(ingredientId);
+    }
+    saveUserTasteProfile(this.userTasteProfile);
+  }
+
+  /*
+   * 一键清空全部已选忌口，立即恢复首页与菜价页的全部推荐菜谱
+   */
+  function methodClearAllAvoidances() {
+    this.userTasteProfile.avoidIngredientIds = [];
+    saveUserTasteProfile(this.userTasteProfile);
+    vant.showToast("已清空全部忌口，菜谱已恢复展示");
+  }
+
+  /*
+   * 获取自评反馈标签按钮类型
+   * 参数 tagId 为反馈编号
+   * 返回按钮类型字符串
+   */
+  function methodGetFeedbackButtonType(tagId) {
+    if (this.draftFeedbackTags.includes(tagId)) {
+      return "primary";
+    }
+    return "default";
+  }
+
+  /* 再点取消，咸淡和辣度可以一起评价，同一维度保留最后一次选择 */
+  function methodSelectFeedbackTag(tagId) {
+    var tags = this.draftFeedbackTags;
+    var current = tags.indexOf(tagId);
+    if (current >= 0) {
+      tags.splice(current, 1);
+      return;
+    }
+    if (tagId === "just_right") {
+      this.draftFeedbackTags = [tagId];
+      return;
+    }
+    var next = [];
+    for (var tag of tags) {
+      if (tag !== "just_right" && tag !== oppositeFeedback[tagId]) {
+        next.push(tag);
+      }
+    }
+    next.push(tagId);
+    this.draftFeedbackTags = next;
+  }
+
+  /* 换一道菜或保存后不沿用上一道菜的评价 */
+  function resetFeedback() {
+    this.draftFeedbackTags = [];
+    this.draftRatingStars = 5;
+  }
+
+  /*
+   * 提交做菜自评，微调偏好向量并写入最近下厨历史
+   */
+  function methodSubmitCookingFeedback() {
+    if (!this.activeRecipe) {
+      return;
+    }
+    var nextProfile = applyCookingFeedbackToProfile(
+      this.userTasteProfile,
+      this.activeRecipe,
+      this.draftRatingStars,
+      this.draftFeedbackTags
+    );
+    this.userTasteProfile = nextProfile;
+    saveUserTasteProfile(this.userTasteProfile);
+
+    var labels = [];
+    for (var tag of this.draftFeedbackTags) {
+      labels.push(getFeedbackLabelById(tag));
+    }
+    if (!labels.length) {
+      labels.push("只评星级");
+    }
+    this.cookHistory.unshift({
+      recipeId: this.activeRecipe.id,
+      recipeName: this.activeRecipe.name,
+      dateText: formatTodayShortDate(),
+      stars: this.draftRatingStars,
+      feedbackLabel: labels.join("、")
+    });
+    if (this.cookHistory.length > historyLimit) {
+      this.cookHistory.pop();
+    }
+    saveCookHistoryRecords(this.cookHistory);
+    resetFeedback.call(this);
+    vant.showToast("已记下这次评价");
+  }
+
+  return {
+    data: createTasteState,
+    watch: { activeRecipeId: resetFeedback },
+    computed: {
+      avoidedIngredientLabels: computeAvoidedIngredientLabels,
+      avoidedSummaryText: computeAvoidedSummaryText,
+      shownTasteProfile: shownTasteProfile,
+      tasteRanges: tasteRanges,
+      tasteState: tasteState,
+      tasteSummaryText: computeTasteSummaryText,
+      radarPolygonPoints: computeRadarPolygonPoints,
+      radarDataPoints: computeRadarDataPoints
+    },
+    methods: {
+      prepareTasteDraft: prepareTasteDraft,
+      setEveryTaste: setEveryTaste,
+      changeTasteRange: changeTasteRange,
+      saveTasteDraft: saveTasteDraft,
+      cancelTasteDraft: cancelTasteDraft,
+      handleSelectTasteLevel: methodSelectTasteLevel,
+      handleApplyTastePreset: methodApplyTastePreset,
+      isAvoidIngredientSelected: methodIsAvoidIngredientSelected,
+      getAvoidButtonType: methodGetAvoidButtonType,
+      handleToggleAvoidIngredient: methodToggleAvoidIngredient,
+      handleClearAllAvoidances: methodClearAllAvoidances,
+      getFeedbackButtonType: methodGetFeedbackButtonType,
+      handleSelectFeedbackTag: methodSelectFeedbackTag,
+      handleSubmitCookingFeedback: methodSubmitCookingFeedback
+    }
+  };
+}

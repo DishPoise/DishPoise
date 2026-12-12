@@ -1,0 +1,226 @@
+# 饭事有谱 · DishPoise
+
+面向 OPPO Android 终端的暖调家常食谱与烹饪伴侣，基于开源移动组件库 **Vant 4 + Vue 3**（离线零构建引入），聚焦「醒目口味契合度、自由配置人数与菜谱增删改、周报菜价与个人价签、冰箱管理、七天菜单、实物量具、并行计时和营养估算」真实厨房体验。
+
+## 界面预览
+
+[首页](docs/screenshots/home.png) · [菜谱](docs/screenshots/cook.png) · [下厨笔记](docs/screenshots/cook_note.png) · [做法](docs/screenshots/directions.png) · [菜价](docs/screenshots/market.png) · [我的](docs/screenshots/profile.png)
+
+菜谱里的「写点自己的做法」可保存最多 100 字的个人笔记。按菜谱编号保存在当前设备，清空后再保存即可删除。用料表下方的营养参考可以展开查看。
+
+品牌短标题使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，菜谱标题使用 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)。本地版本分别为 KitchenBrush 和 KitchenSerif，保留所需字形和原始 OFL 文件。未收录的字使用系统字体显示。
+
+## 口味偏好
+
+[连续范围选择](docs/screenshots/taste.png) · [保存后的首页推荐](docs/screenshots/taste_result.png)
+
+在「我的」里点两个档位，或者在滑条上拖出一段。比如从微辣拖到重辣，中辣也会选中。拖动任一端能调范围，点已选端点会收回一档，最后一档再点一次就取消。每行可以单独清除，也可以整行选「都喜欢」。
+
+快捷搭配可以多选，取消最后一个搭配会恢复先前的自选范围。手动调整搭配中的任意一行，会将当前结果转为自选。点「保存偏好」后首页更新，点「取消」恢复上一次保存的选择。忌口食材独立保存。
+
+## 动作短片和火候对照
+
+[查看操作录屏](docs/cooking_demo.mp4) · [俯视切配](docs/screenshots/motion_top.png) · [滑炒鸡蛋](docs/screenshots/motion_egg.png) · [转火示例](docs/screenshots/motion_simmer.png)
+
+在做法页和专注模式都能看本步动作。侧面看炉火和锅身，俯视看锅内轨迹，家电可切换近景。暂停、重播和半速播放只控制视频，实际计时要点击烹饪按钮启动。多段转火示范由用户点选，转火时机以菜谱为准。
+
+有些步骤没有可识别的动作，也有些菜谱只提供视频索引。可以展开「火力对照 · 选动作看示范」手动选择。动画演示常用手法，食材外形可能与当前菜谱不同，不能根据动画判定食物是否熟透。古籍原文不自动生成现代烹饪指导。
+
+用量首先展示步骤里提到的食材。克重表示整道菜合计，分次投放请按步骤说明。圆点和勺形标记代表估算份数，点击可看换算依据。未给克数时沿用原文，缺少可靠换算的食材只显示克重。
+
+火候口诀是根据以下资料改写的记忆提示。
+
+- [加州大学推广资料 · 沸腾与微沸](https://ucanr.edu/sites/default/files/2023-09/388651.pdf#page=3)
+- [湖北省卫健委 · 冷水与热水](https://wjw.hubei.gov.cn/bmdt/jkhb/jkkp/201910/t20191030_153071.shtml)
+- [湖北省卫健委 · 炒菜油温](https://wjw.hubei.gov.cn/bmdt/jkhb/spyy/201910/t20191030_153190.shtml)
+- [新东方烹饪学校 · 火候掌握](https://www.hbxdf.com/news/pengrenfood/2207.html)
+- [EagerCook · 收汁的判断](https://eagercook.com/zh/techniques/reduction/)
+
+开发时，动作匹配和火力判断位于 frontend/scripts/services/cooking_motion.js 和 heat_guide.js，播放器与样式分别位于 frontend/scripts/views/cooking_film.js 和 frontend/styles/cooking_film.css。成片在 frontend/assets/motions 中，日常打包不必重新生成。修改原画后，在装有 FFmpeg 和 libx264 的电脑上运行 `npm run render:motions`，或用 `npm run render:motions -- egg simmer` 只生成指定动作。运行 `npm test` 可检查所有现代文字步骤的匹配情况，两组视角和海报文件也会一起核对。
+
+## 项目目录规划
+
+```text
+Recipe/
+├── docs/
+│   └── architecture.md          # 整体系统架构、端云分工与数据结构说明
+├── frontend/                    # 移动端 App 主工程（可浏览器直接预览，支持 Capacitor 打包 APK）
+│   ├── index.html               # Vue 3 + Vant 4 移动应用主模板（含 4 大标签页与 4 个交互弹层）
+│   ├── assets/images/           # 菜谱照片和分类插画
+│   ├── assets/icons/            # 厨房工具与食材图标
+│   ├── assets/fonts/            # 两款本地字体及其授权说明
+│   ├── libs/                    # 离线开源运行时（Vue 3.5 + 有赞 Vant 4.9，免 CDN 离线可用）
+│   │   ├── vue.global.prod.js
+│   │   ├── vant.min.js
+│   │   └── vant.min.css
+│   ├── styles/                  # 样式与动效层（与业务逻辑完全解耦）
+│   │   ├── vant_theme.css       # 主题色、字体和 Vant 组件样式
+│   │   ├── cookbook.css         # 烹饪页照片、笔记、用料与步骤
+│   │   ├── kitchen.css          # 首页、厨房工具和专注模式
+│   │   ├── app_custom.css       # 页面布局、推荐卡片和开屏动效
+│   │   ├── taste.css            # 口味滑条与保存按钮
+│   │   ├── page_details.css     # 卡片、表单和弹层复用的静态样式
+│   │   └── press_feedback.css   # 按压反馈
+│   ├── data/                    # 离线结构化数据底座（后续可替换为完整数据集导出）
+│   │   ├── recipes.js           # 食谱主库（含步骤计时动作与食材克重）
+│   │   ├── recipe_curated_library.js       # 现代精选菜谱
+│   │   ├── recipe_search_pool.js          # 扩展检索池
+│   │   ├── recipe_historical_archive.json  # 按需加载的古籍原文
+│   │   ├── market_prices.js     # 石家庄零售周报快照
+│   │   ├── kitchen_units.js     # 食材密度与实物量具换算基准（g -> 勺/汤匙/掌心）
+│   │   └── nutrition_table.js   # 中国食物成分表子集（每100g热量/蛋白/脂肪/碳水）
+│   └── scripts/
+│       ├── services/            # 纯业务逻辑与持久化层
+│       │   ├── taste_engine.js      # 五维口味排序、分档、雷达图与自评
+│       │   ├── taste_preferences.js # 连续区间、快捷搭配、旧数据迁移与匹配分
+│       │   ├── recipe_service.js    # 食材目录、查找和筛选
+│       │   ├── editor_service.js    # 菜谱草稿、校验和字段更新
+│       │   ├── cover_service.js     # 选择实拍图或匹配分类封面
+│       │   ├── kitchen_service.js   # 冰箱、菜单、购物清单和开饭时间
+│       │   ├── search_intent.js     # 解析中文需求并缓存检索文本
+│       │   ├── tag_reader.js        # 本地中文 OCR 和单位换算
+│       │   ├── market_service.js    # 价签折算、报价和涨跌幅更新
+│       │   ├── ai_recipe_resolver.js # AI 自定义识菜搜谱与无命中技法兜底生成服务
+│       │   ├── measure_service.js   # 克数实物模拟与 1-12 人份动态换算
+│       │   ├── nutrition_service.js # 基于食物成分表的营养素累加计算
+│       │   ├── cook_timer.js        # 分步烹饪状态机与倒计时提醒服务
+│       │   └── storage_service.js   # 菜谱增删改、账号配置、收藏与下厨历史本地持久化
+│       ├── views/
+│       │   ├── navigation.js       # 导航标题与开屏
+│       │   ├── library.js          # 菜谱分批加载与编号索引
+│       │   ├── kitchen.js          # 厨房工具与本地记录
+│       │   ├── home.js             # 推荐、搜索、分页与收藏
+│       │   ├── market.js           # 行情展示与价签录入
+│       │   ├── cooking.js          # 做法、备料与用量展示
+│       │   ├── timer.js            # 步骤切换与倒计时展示
+│       │   ├── step_marquee.js     # 测量步骤标题的滚动距离
+│       │   ├── editor.js           # 菜谱编辑、参考做法和上传封面
+│       │   ├── taste.js            # 口味偏好、忌口与下厨反馈
+│       │   ├── taste_range.js      # 单行滑条的点按、拖动与取消
+│       │   ├── profile.js          # 个人信息和本地账号
+│       │   ├── region.js           # 手动选择城市和定位
+│       │   ├── press_feedback.js   # 按压和振动事件
+│       │   └── icons.js            # 开屏和量具插画
+│       └── app.js               # 初始化共享数据、组合各模块并挂载 Vue
+├── backend/
+│   └── api_contract.json        # 前后端与端侧模型推理统一数据协议
+├── ml_cluster/
+│   └── README.md                # GPU 集群数据清洗、口味双塔网络训练与端侧量化路线
+└── scripts/
+    ├── dev_server.py            # 本地无缓存预览服务器（防止旧脚本缓存错配）
+    ├── check_code_style.py      # 代码可读性与风格规范自动巡检脚本
+    ├── import_howtocook.py      # HowToCook 固定版本食谱与离线图片导入工具
+    ├── import_recipe_libraries.py # 统一转换各来源食谱并保留许可记录
+    ├── sync_prices.py           # 导入石家庄零售监测周报
+    ├── verify_mobile.js         # 浏览器移动尺寸交互与离线识别测试
+    └── verify_logic.js          # 核心业务与持久化逻辑自动化验收脚本
+```
+
+## 前端代码怎么读
+
+从 `frontend/index.html` 的按钮事件找到对应的 `views/` 文件。每个模块末尾的 `methods` 列出按钮事件，`computed` 列出随数据变化的显示内容，`watch` 指定状态变化时要执行的操作。Vue 通过 `app.js` 的 `mixins` 把这些配置合到同一个页面实例上。
+
+例如，保存菜谱时，`views/editor.js` 处理点击和页面跳转，`services/editor_service.js` 校验表单并更新菜谱字段，`services/storage_service.js` 把结果保存到浏览器。新增模块时，在 `index.html` 中先加载依赖，再加载模块，最后加载 `app.js`。
+
+## 快速预览
+
+首次获取项目时请使用支持 SHA-256 仓库的 Git。仓库已包含网页运行所需的库、菜谱和离线资源。
+
+```powershell
+git clone https://github.com/Windy-Field/DishPoise.git
+cd DishPoise
+```
+
+在项目根目录启动无缓存本地静态服务后，用浏览器手机模式（推荐 `390×844`）访问 `http://127.0.0.1:18080/`：
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts/dev_server.py
+```
+
+在「今日」页直接输入菜名、食材或风味。搜索框会自动识别正则符号，例如输入 `番茄|鸡蛋` 可以匹配任一词，输入 `^葱油` 可以匹配以「葱油」开头的内容。表达式最多 80 个字符。
+
+## 厨房工具
+
+1. 在「我的冰箱」输入现有食材和克数，重复录入会更新总量。选择「用现有食材找菜」按库存反查，盐和食用油等常备品不参与匹配分。
+2. 在菜谱详情点「加菜单」，再选日期和人数。「七天菜单」可以给空白日期各推荐一道有步骤的菜，已经安排的日期保持不变。
+3. 在「买菜清单」查看整周或单日缺口。合并同种食材后只扣一次库存，缺少克重时显示原用量，勾选不自动修改库存。
+4. 在「开饭时间」设定目标时刻，按总耗时倒推每道菜开始时间。共用锅具和人手冲突需要自行调整。
+5. 在「专注跟做」中启动多个步骤计时。Android 首次使用会请求通知权限，手机后台策略可能延迟提醒。
+6. 搜索框可以输入「西红柿 鸡蛋 20分钟内 不辣」。本地支持常见食材、别名、排除、时间、预算、辣度和烤箱限制。点「AI 帮选」才会把当前需求和候选摘要交给在线接口。
+
+## 价格数据和离线识别
+
+安装包内置[石家庄市价格监测栏目](https://www.sjz.gov.cn/columns/794a9172-e807-4fa3-8cc5-b4d321544b31/index.html)的零售周报快照，切换个人地区不会改变数据来源。运行 `npm run prices` 从该栏目重新导入周报，校验成功后才会更新数据文件。Android 端再次执行同步并重新安装，或使用联网后端读取新快照。
+
+价签由手机本地的 [Tesseract.js](https://github.com/naptha/tesseract.js) 和[简体中文预训练模型](https://github.com/naptha/tessdata)识别。拍照后核对商品、标价和重量再保存。模型和引擎随应用分发，首次使用才载入内存。食材的自录价格在本机保存，可逐项清除。
+
+新增成品参考图的原作者、Wikimedia Commons 原图和许可链接保存在 [photo_credits.js](frontend/data/photo_credits.js)。其他菜谱优先使用原库图片，缺图时用分类插画。
+
+## 自定义菜谱与参考做法
+
+打开「今日 → 新建菜谱」，在「找相似菜谱」输入菜名和手头食材。可以用「黑椒可乐焖鸡翅」试搜。点击「采用参考做法」后，可以继续修改用量和步骤。保存后进入烹饪页，在「参考做法」查看图片或展开视频。清蒸鲈鱼的做法图片可离线查看，哔哩哔哩视频需要联网。
+
+在线搜谱使用 DeepSeek 从本地初筛过的候选菜谱中选择一道。配置密钥后，点击搜索会将本次菜名、食材和候选摘要发送给 DeepSeek。服务端从环境变量读取密钥，搜索结果只包含所选菜谱的编号，教程来自项目维护的素材表。缺少密钥或在线服务无法使用时，页面会按菜名、别名和主料在本地匹配。找不到合适的参考时，可以选用待核对的做法草稿。
+
+## 统一食谱数据
+
+首页先显示个人菜谱，随后分批加载 695 道精选和 2,141 道扩展菜谱，按同一套规则重排。默认精选隐藏没有文字步骤的菜谱，并合并同名做法。「全部菜谱」可查看不同版本和视频索引。「古籍档案」在首次切换时单独加载 4,923 条资料。古籍保留原料与做法原文，不直接用于分步跟做。
+
+菜谱数量、下载网址和文件位置集中在 `scripts/import_recipe_libraries.py` 开头。运行导入工具会从固定提交下载缺失来源文件，并重建统一目录与许可记录。重复运行会得到相同编号。
+
+在启动预览服务的同一个 PowerShell 窗口设置密钥。若预览服务已经运行，先在原窗口按 Ctrl+C 停止，再用以下命令启动。
+
+```powershell
+$env:DEEPSEEK_API_KEY = Read-Host '请输入 DeepSeek API Key' -MaskInput
+python -B scripts/dev_server.py
+```
+
+默认模型为 `deepseek-v4-flash`，可以用环境变量 `ZAOWEI_RECIPE_MODEL` 指定其他支持 JSON 输出和关闭思考的 DeepSeek 模型。素材映射放在 `frontend/data/recipe_guides.js`。
+
+## 常用接口
+
+启动预览服务后可直接调用以下接口。菜谱接口读取项目内置菜谱，菜价页会读取有日期和来源的石家庄零售周报。服务断开时，页面继续使用安装包或网页内置的数据。
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /api/v1/recipes?q=番茄&page=1&page_size=10` | 按菜名或食材关键词分页查询，也支持 `ingredient_id` |
+| `GET /api/v1/recipes/steamed_bass` | 获取完整菜谱、基准人数和参考做法 |
+| `GET /api/v1/market/today` | 获取石家庄周报的零售价格、链接、日期和单位 |
+| `GET /api/v1/health` | 检查服务是否在线、是否已配置 DeepSeek 密钥 |
+
+接口也会自动识别 `q` 中的正则符号。调用时对 `q` 做 URL 编码，例如 `GET /api/v1/recipes?q=%5E%E8%91%B1%E6%B2%B9`。正则会逐项匹配菜名、食材名称和风味标签，表达式格式错误或匹配超时时返回 HTTP 400。调用方可以用 `regex=false` 按原样搜索包含正则符号的文字。[接口契约](backend/api_contract.json)
+
+## 代码风格与功能自检
+
+每次向 `main` 推送或提出合并请求，[项目检查](https://github.com/Windy-Field/DishPoise/actions/workflows/checks.yml) 会运行代码风格与核心功能验证。移动浏览器测试和 Android 构建在本机运行。
+
+```powershell
+python scripts/check_code_style.py
+node scripts/verify_logic.js
+npm run test:mobile
+```
+
+移动回归测试使用本机 Edge 和独立临时浏览器配置，需先执行 `npm ci`。可通过环境变量 `RECIPE_BROWSER` 指定 `chrome`。参见 [Android 验收清单](docs/android_testing.md)。
+
+## 打包到 OPPO 等 Android 手机
+
+项目已包含 Android 工程。使用 Node.js 22 或更新版本、JDK 21、Android Studio，并在 SDK Manager 中安装 Android SDK Platform 36 和配套 Build Tools。
+
+```powershell
+npm ci
+npx cap sync android
+npx cap open android
+```
+
+修改前端后运行 `npx cap sync android`，再通过 Android Studio 安装到手机。点按按钮会显示按压反馈，Android 安装包通过 Capacitor Haptics 请求轻振，实际振感取决于手机。网页预览在浏览器支持时也可短振。
+
+如需在 Android 包中使用在线搜谱和菜价接口，在 `frontend/scripts/services/api_client.js` 的 `androidBaseUrl` 填写手机可访问的 HTTPS 服务地址。DeepSeek 密钥由服务端环境变量提供。
+
+## 许可与素材来源
+
+项目采用 [GNU AGPL v3](LICENSE)。第三方库和素材各自的来源与许可记录如下。
+
+- [菜谱与营养数据来源](frontend/data/recipe_source_licenses.txt) · [实拍图片署名](frontend/data/photo_credits.js)
+- [Vue](frontend/libs/vue-LICENSE.txt) · [Vant](frontend/libs/vant-LICENSE.txt) · [离线文字识别](frontend/libs/ocr/NOTICE.txt)
+- [标题字体](frontend/assets/fonts/KitchenBrush-OFL.txt) · [正文字体](frontend/assets/fonts/KitchenSerif-OFL.txt)
