@@ -7,7 +7,7 @@ const browserChannel = process.env.RECIPE_BROWSER || "msedge";
 const timeoutMs = 15000;
 const errors = [];
 
-/* 在浏览器内拦截本机请求，只提供项目文件，不会发起付费模型调用 */
+/* 浏览器测试从项目目录读取文件，在线接口返回离线状态 */
 async function serveLocal(route) {
   const url = new URL(route.request().url());
   if (url.hostname !== "localhost" || url.pathname.startsWith("/api/")) {

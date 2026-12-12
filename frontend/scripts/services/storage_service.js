@@ -262,7 +262,7 @@ function normalizeUserAccountState(rawAccount) {
 
 /*
  * 根据选项值和字典数组查找展示用中文标签
- * 参数 optionList 为选项数组，value 为目标值，fallbackLabel 为兜底文案
+ * 参数 optionList 为选项数组，value 为目标值，fallbackLabel 为默认文案
  * 返回中文标签字符串
  */
 function findProfileOptionLabel(optionList, value, fallbackLabel) {
@@ -279,7 +279,7 @@ function findProfileOptionLabel(optionList, value, fallbackLabel) {
 }
 
 /*
- * 构造脱敏后的统计分析负载（严格剔除手机号、昵称与签名，仅在开启授权时输出）
+ * 根据统计授权生成匿名资料，逐项选取参与统计的字段
  * 参数 account 为账号设置对象，tasteProfile 为口味偏好，summaryCounts 为计数对象
  * 返回用于统计上报或预览的匿名结构化对象
  */

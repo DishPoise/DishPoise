@@ -197,8 +197,7 @@ EXTRA_CSV_ITEM_LIST = CSV_NUTRITION_ITEMS[:-1] + [
     ("chili_oil", "辣椒油", "192010")
 ]
 
-# 没有在成分表第6版数据子集中出现、但菜谱极常用的基础调料仍保留保守说明而不虚构营养
-# 注意：不在 NUTRITION_PER_100G 中虚构，只用于识别与量具换算
+# 以下调料用于食材识别和量具换算，营养数据取自成分表
 EXTRA_CULINARY_INGREDIENTS = [
     ("vinegar", "香醋", "调味"),
     ("dark_soy", "老抽", "调味"),
@@ -220,7 +219,7 @@ EXTRA_CULINARY_INGREDIENTS = [
     ("rice_cake", "年糕", "主食")
 ]
 
-# 保留原有 16 项量具换算原值不动，仅追加常用食材的保守量具规则
+# 常用食材与家用量具的换算关系
 BASE_KITCHEN_UNITS = {
     "salt": {"utensilType": "teaspoon", "unitName": "调料平勺", "gramsPerUnit": 5, "referenceNote": "约 5ml 限盐小勺"},
     "sugar": {"utensilType": "teaspoon", "unitName": "调料平勺", "gramsPerUnit": 4.5, "referenceNote": "约 5ml 小勺"},
@@ -296,7 +295,7 @@ EXTRA_KITCHEN_UNITS = {
     "rock_sugar": {"utensilType": "teaspoon", "unitName": "小块冰糖", "gramsPerUnit": 6, "referenceNote": "约拇指甲大小冰糖"}
 }
 
-# 将精准的食材 ID 映射到界面已有的 6 个忌口大类，避免误改自身成分编号
+# 把食材编号映射到界面的六类忌口选项
 INGREDIENT_AVOID_GROUPS = {
     "pork_loin": "pork_loin",
     "pork_lean": "pork_loin",
@@ -351,7 +350,7 @@ INGREDIENT_AVOID_GROUPS = {
     "quail_egg": "egg"
 }
 
-# 高频关键词精准匹配表：先长词后短词，准确识别常见菜谱食材而不混淆大类
+# 优先匹配较长的关键词，区分具体食材和食材大类
 INGREDIENT_MATCH_KEYWORDS = [
     ("西红柿", "tomato"),
     ("圣女果", "cherry_tomato"),

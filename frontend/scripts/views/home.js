@@ -6,7 +6,7 @@ function createHomeView() {
     recipeRegexMaxLength: 80,
     recipeRegexTimeoutMs: 1200,
     homeRecipePageSize: 24,
-    historicalArchiveUrl: "data/recipe_historical_archive.json?v=20261201a",
+    historicalArchiveUrl: "data/recipe_historical_archive.json?v=1.0.1",
     archiveTimeoutMs: 15000
   };
   var featureRange = 48;
@@ -156,7 +156,7 @@ function createHomeView() {
       entries = this.rankedEntries;
     }
     if (!entries.length) {
-      this.aiMessage = "没有满足条件的菜谱，可以放宽时间或预算";
+      this.aiMessage = "试试放宽时间或预算";
       return;
     }
     var page = this;
@@ -171,7 +171,7 @@ function createHomeView() {
         return;
       }
       page.aiWaiting = false;
-      page.aiMessage = "在线推荐不可用，保留本地匹配";
+      page.aiMessage = "已切换到本地推荐";
       if (!response || !response.candidate_id) {
         return;
       }
@@ -215,7 +215,7 @@ function createHomeView() {
     }
   }
 
-  /* 古籍只按原文和选中的食材查找，不套用现代菜谱的忌口和难度规则 */
+  /* 古籍按原文和选中的食材检索 */
   function searchArchive(page, query) {
     var entries = [];
     appendLibraryEntries(entries, page.historicalRecipes, null, page.selectedMarketIngredientId);

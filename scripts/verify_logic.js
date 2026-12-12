@@ -291,7 +291,7 @@ function verifyTasteRanges(context) {
     assertTrue(match(profile, { spicy: spicy }) === 100, "范围内任何辣度都同样合适");
   }
   assertTrue(match(profile, { spicy: 25 }) < match(profile, { spicy: 40 }), "越远离范围扣分越多");
-  assertTrue(match(profile, { savory: 90 }) === null, "菜谱缺少所选维度时不猜分");
+  assertTrue(match(profile, { savory: 90 }) === null, "缺少所选维度时，匹配分应为空");
   profile.avoidIngredientIds = ["shrimp"];
   var feedback = ["too_spicy", "too_salty"];
   var updated = context.applyCookingFeedbackToProfile(profile, context.RECIPES_DATA[0], 3, feedback);
@@ -328,7 +328,7 @@ function verifyTastePresets(context) {
   assertTrue(original.length === unrestricted.length, "全选不减少菜谱数量");
   for (var index = 0; index < original.length; index = index + 1) {
     var entry = unrestricted[index];
-    assertTrue(entry.tasteMatch === null, "都喜欢时不显示虚假的匹配分");
+    assertTrue(entry.tasteMatch === null, "选择都喜欢时，匹配分应为空");
     assertTrue(entry.recipe.id === original[index].recipe.id, "全选和未选的推荐顺序应相同");
     assertTrue(entry.totalScore === original[index].totalScore, "全选和未选的得分应相同");
   }
@@ -346,7 +346,7 @@ function runAllVerifications() {
   verifyMotion(ctx);
   console.log("KITCHEN_TESTS_PASSED: shopping, search, ranking, planning, timers, OCR and photos");
 
-  /* 1. 验证菜品图片与离线 Vant 4 运行时文件真实存在 */
+  /* 1. 检查菜品图片与离线 Vant 4 运行时文件 */
   var recipeIndex = 0;
   for (recipeIndex = 0; recipeIndex < ctx.RECIPES_DATA.length; recipeIndex = recipeIndex + 1) {
     var recipeItem = ctx.RECIPES_DATA[recipeIndex];
@@ -510,12 +510,12 @@ function runAllVerifications() {
   assertTrue(indexHtml.indexOf("radarPolygonPoints") >= 0, "index.html 缺少五维风味雷达图绑定");
   assertTrue(indexHtml.indexOf("handleClearAllAvoidances") >= 0, "index.html 缺少一键清空忌口入口");
   assertTrue(indexHtml.indexOf("handleRunAiRecipeResolve") >= 0, "index.html 缺少 AI 识菜搜谱入口");
-  assertTrue(indexHtml.indexOf("<select") < 0, "index.html 不应保留丑陋的原生 select 下拉框");
+  assertTrue(indexHtml.indexOf("<select") < 0, "选择框应使用 Vant 组件");
   assertTrue(indexHtml.indexOf("handleAiGenerateDishCover") >= 0, "index.html 缺少 AI 生成菜品配图按钮");
   assertTrue(indexHtml.indexOf("visibleHomeEntries") >= 0, "index.html 首页列表应使用分页后的 visibleHomeEntries");
-  assertTrue(indexHtml.indexOf("recipe_libraries.js") < 0, "index.html 不应再加载旧版 recipe_libraries.js");
+  assertTrue(indexHtml.indexOf("recipe_libraries.js") < 0, "发现旧版菜谱入口 recipe_libraries.js");
 
-  /* 8. 验证 AI 自定义识菜、搜谱命中、仅材料反推、水彩配图及未知菜品兜底生成链路 */
+  /* 8. 验证菜名和食材搜索、配图以及做法草稿生成 */
   var aiCoverUrl = ctx.selectCoverImageForDraft("黑椒芝士焗红薯", "焦香 微甜", [{ name: "红薯" }]);
   assertTrue(aiCoverUrl.indexOf("assets/images/covers/cover_") === 0, "草稿自动配图应返回暖意宣纸水彩封面路径");
   var aliasHit = ctx.resolveRecipeWithAiPipeline("西红柿炒蛋", "", ctx.RECIPES_DATA);
@@ -533,7 +533,7 @@ function runAllVerifications() {
     fallbackRes.matchSource === "ai_fallback_synthesis" &&
     fallbackRes.recipeDraft.ingredients[0].name === "红心火龙果" &&
     fallbackRes.recipeDraft.steps.length >= 3,
-    "未知自定义菜品应触发技法兜底生成并保留用户材料"
+    "新菜的做法草稿应采用匹配的技法并保留用户食材"
   );
 
   var customForm = ctx.createEditorFormFromAiDraft(fallbackRes.recipeDraft, "");
@@ -574,7 +574,7 @@ function runAllVerifications() {
     ingredients: [{ id: "pork_belly", avoidGroup: "pork_loin", name: "五花肉", grams: 300, isMain: true }]
   };
   assertTrue(ctx.hasAvoidedIngredient(bellyTestRecipe, ["pork_loin"]) === true, "忌口猪肉类应精准拦截五花肉");
-  assertTrue(ctx.resolveIngredientIdByName("五花肉", 1) === "pork_belly", "五花肉应精准识别为 pork_belly 而非猪里脊");
+  assertTrue(ctx.resolveIngredientIdByName("五花肉", 1) === "pork_belly", "五花肉应匹配食材编号 pork_belly");
 
   var noGramsMeasured = ctx.buildMeasuredIngredient({ id: "garlic", name: "大蒜", grams: null, amountText: "3 瓣", isMain: false }, 2);
   assertTrue(noGramsMeasured.hasExactGrams === false && noGramsMeasured.summaryText === "3 瓣" && noGramsMeasured.grams === null, "无精确克重食材应原样展示原文用量且不出 NaN");
@@ -667,11 +667,11 @@ function runAllVerifications() {
   /* 12. 验证口味并入我的、设置齿轮子页、地区离线坐标匹配与匿名统计脱敏过滤 */
   assertTrue(indexHtml.indexOf("activeTab === 'profile'") >= 0, "index.html 应包含「我的」主页面");
   assertTrue(indexHtml.indexOf('name="profile"') >= 0, "底部导航栏应保留「我的」入口");
-  assertTrue(indexHtml.indexOf('name="taste"') < 0, "底部导航栏不应再单独保留旧版「口味」标签");
+  assertTrue(indexHtml.indexOf('name="taste"') < 0, "口味设置应位于「我的」页");
   assertTrue(indexHtml.indexOf("profileSubPage === 'main'") >= 0, "我的页面应包含主视图容器");
   assertTrue(indexHtml.indexOf("profileSubPage === 'settings'") >= 0, "我的页面应包含设置子页容器");
   assertTrue(indexHtml.indexOf("setting-o") >= 0, "应提供设置齿轮图标入口");
-  assertTrue(indexHtml.indexOf("showAccountPopup") < 0, "用户信息设置不应再使用弹窗 showAccountPopup");
+  assertTrue(indexHtml.indexOf("showAccountPopup") < 0, "用户信息设置应使用独立页面");
 
   var bjMatch = ctx.findNearestChinaRegion(39.90, 116.40);
   var gzMatch = ctx.findNearestChinaRegion(23.13, 113.26);

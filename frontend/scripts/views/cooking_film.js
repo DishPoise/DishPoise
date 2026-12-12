@@ -1,4 +1,4 @@
-/* 普通做法页和专注模式共用播放器。影片不读取或修改实际烹饪计时 */
+/* 做法页和专注模式共用播放器，烹饪计时器独立运行 */
 function createCookingFilm() {
   var clipFolder = "assets/motions/";
   var visibleFoodLimit = 2;
@@ -11,7 +11,7 @@ function createCookingFilm() {
     { title: "关火焖制", motion: "rest", heat: "关火" }
   ];
 
-  /* 每个步骤独立创建状态，手动选片不会改写原菜谱 */
+  /* 每个步骤分别记录用户选中的短片和播放状态 */
   function createFilmState() {
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     return {
@@ -42,7 +42,7 @@ function createCookingFilm() {
     return buildCookingSequence(this.step);
   }
 
-  /* 手选的动作只是技法参考，不给它套上原菜谱的火候 */
+  /* 手动选片时按所选动作和火力生成示范 */
   function currentClip() {
     if (this.manual) {
       return makeCookingClip(this.manual, this.manualHeat, "");
@@ -62,7 +62,7 @@ function createCookingFilm() {
     return name;
   }
 
-  /* 顶部保留火力变化的完整顺序，避免把演示时长误认为转火时机 */
+  /* 在播放器顶部按顺序列出每次转火 */
   function heatOrder() {
     var labels = [];
     for (var index = 0; index < this.sequence.length; index = index + 1) {
@@ -208,7 +208,7 @@ function createCookingFilm() {
     this.angleTop = top;
   }
 
-  /* 把速度实际应用到视频，真实计时仍以手机时钟为准 */
+  /* 将选中的倍速应用到视频 */
   function applySpeed() {
     if (this.$refs.movie) {
       var rate = 1;
@@ -241,7 +241,7 @@ function createCookingFilm() {
     }
   }
 
-  /* 切到本步骤指定动作，手动选择时不推进真实步骤 */
+  /* 切换当前烹饪步骤内的动作短片 */
   function choosePart(index) {
     this.manual = "";
     this.manualHeat = "";
@@ -251,7 +251,7 @@ function createCookingFilm() {
     this.$nextTick(this.replay);
   }
 
-  /* 同一步中有多段动作时依次播放，不会启动炉灶计时 */
+  /* 按顺序播放同一步里的多段动作 */
   function finishSegment() {
     if (this.paused || !this.onScreen || document.hidden) {
       return;

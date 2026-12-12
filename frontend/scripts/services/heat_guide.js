@@ -1,4 +1,4 @@
-/* 数值只用于绘制相对火力，不能换算成温度或电磁炉瓦数 */
+/* 火力等级决定画面中火苗的相对大小 */
 var HEAT_LEVELS = {
   "微火": 1, "小火": 2, "文火": 2, "慢火": 2, "中小火": 3, "小中火": 3,
   "中火": 4, "文武火": 4, "中大火": 5, "大中火": 5,
@@ -17,7 +17,7 @@ var HEAT_REFERENCES = {
   stove: { name: "新东方烹饪学校 · 火候掌握", url: "https://www.hbxdf.com/news/pengrenfood/2207.html" }
 };
 
-/* 口诀根据公开资料改写，描述观察线索，不能用来判定食物是否熟透 */
+/* 根据公开资料整理辨别火力的口诀和出处 */
 var HEAT_RHYMES = {
   reduce: { text: "汤汁渐少勤翻动，薄薄挂勺留点汁。", source: "reduce" },
   general: { text: "快炒勤翻动，慢炖看汤面。", source: "stove" },
@@ -42,7 +42,7 @@ function readHeat(text) {
   return match[0];
 }
 
-/* 只有火力动作的句子展示调火，不把关火一律当成焖制 */
+/* 将单独调火或关火的句子归为火力操作 */
 function motionForHeat(setting, text) {
   if (setting === "关火") {
     return "stop";
@@ -53,7 +53,7 @@ function motionForHeat(setting, text) {
   return "warm";
 }
 
-/* 针对锅里正在发生的变化选择口诀，特殊设备和无需火力的步骤不套用 */
+/* 为灶台步骤匹配描述锅内变化的口诀 */
 function chooseRhyme(name, level) {
   if (name === "reduce" || name === "soften") {
     return HEAT_RHYMES.reduce;

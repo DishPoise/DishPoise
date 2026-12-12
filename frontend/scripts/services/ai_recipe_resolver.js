@@ -1,4 +1,4 @@
-/* AI 自定义识菜、双层全库搜谱与无命中兜底生成服务 */
+/* 按菜名和食材查找相似菜谱，或根据技法起草做法 */
 /* 在线模型从精选相关候选中挑选参考，离线时直接检索近三千道现代菜谱 */
 
 var AI_RESOLVER_CONFIG = {
@@ -36,7 +36,7 @@ function splitCustomMaterialsText(rawText) {
 }
 
 /*
- * 根据菜名和材料关键词识别最适合的烹调技法，用于搜索不到时的兜底步骤生成
+ * 根据菜名和材料关键词识别最适合的烹调技法，用于起草烹饪步骤
  * 参数 dishName 为菜名，materialsList 为材料名称数组
  * 返回技法标识符
  */
@@ -249,7 +249,7 @@ function buildRecipeSearchCatalog() {
 /*
  * 计算单道候选菜谱与用户菜名、材料的相似度分值（优先完整文字步骤与主料命中）
  * 参数 recipe 为候选菜谱，searchName 为规范化菜名，materialsList 为材料数组，searchTechnique 为技法
- * 返回整数评分，未沾边返回 0
+ * 返回整数评分，无匹配时返回 0
  */
 function scoreCandidateRecipeMatch(recipe, searchName, materialsList, searchTechnique) {
   var mainIngredients = [];
@@ -273,7 +273,7 @@ function scoreCandidateRecipeMatch(recipe, searchName, materialsList, searchTech
   if (!nameMatch && materialHits === 0) {
     return 0;
   }
-  /* 当用户填有明确菜名时，禁止仅凭单条主料偶然重字就强行推荐无关菜谱 */
+  /* 用户填写菜名时，先检查候选菜名与输入的相关性 */
   if (searchName.length > 0 && !nameMatch && materialHits < 2) {
     return 0;
   }
@@ -350,7 +350,7 @@ function selectTopOnlineCandidates(cleanName, materialsList, catalog) {
 
 /*
  * 用菜名和食材在全库找一份值得参考的相似菜谱
- * 只按主料与菜名匹配，避免仅因为都放了油盐就推荐另一道菜
+ * 相似度按主料和菜名计算
  */
 function findSimilarCatalogRecipe(cleanName, materialsList) {
   var catalog = buildRecipeSearchCatalog();
@@ -370,7 +370,7 @@ function findSimilarCatalogRecipe(cleanName, materialsList) {
 }
 
 /*
- * 当全库都搜不到时，按技法与用户材料受控生成一份结构化兜底菜谱草稿
+ * 缺少相似菜谱时，根据技法和已有食材生成菜谱草稿
  * 参数 cleanName 为菜名，materialsList 为材料数组
  * 返回可直接回填到编辑器的草稿对象
  */
@@ -504,9 +504,9 @@ function resolveRecipeWithAiPipeline(customName, customMaterialsText, existingRe
   return {
     ok: true,
     matchSource: "ai_fallback_synthesis",
-    sourceLabel: "未找到相似菜谱",
+    sourceLabel: "做法草稿",
     recognizedName: fallbackDraft.name,
-    message: "可按输入的菜名和食材填入一份做法草稿，请核对用量、火候和时间。",
+    message: "已按菜名和食材起草做法，保存前核对用量、火候和时间。",
     recipeDraft: fallbackDraft
   };
 }

@@ -100,7 +100,7 @@
       "status": "planned",
       "method": "POST",
       "path": "/api/v1/ai/generate-dish-image",
-      "purpose": "根据菜品名称、风味标签与主料清单生成暖调食欲风格菜品配图，未传实拍图时兜底补图",
+      "purpose": "根据菜名、风味标签和主料生成菜谱配图",
       "request_schema": {
         "dish_name": "string",
         "flavor_tags": ["string"],

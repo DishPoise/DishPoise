@@ -22,7 +22,7 @@ var TASTE_DIMENSIONS = [
   { key: "wokAroma", label: "锅气" }
 ];
 
-/* 连续分数只记录自评变化，不用它替用户勾选偏好 */
+/* 分别保存自评的连续分数和手动选择的口味范围 */
 var DEFAULT_USER_TASTE_PROFILE = {
   ranges: {},
   presetIds: [],
@@ -508,7 +508,7 @@ function buildRadarDataPoints(profile, centerX, centerY, maxRadius) {
  * 返回 SVG points 字符串
  */
 function buildRadarPolygonPoints(profile, centerX, centerY, maxRadius) {
-  /* 只有五项都只选一个档位时，连接成面才不会误导读者 */
+  /* 五项各选一档时把五个点连成面，其他情况逐档标点 */
   for (var group of TASTE_LEVEL_GROUPS) {
     if (resolveTasteLevelIndex(group.key, profile) < 0) {
       return "";

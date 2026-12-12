@@ -130,7 +130,7 @@ def ensure_source_file(source_url, destination_path):
 
 
 def normalize_dish_key(raw_name):
-    """将菜名归一化以便精准去重与同名视频匹配，去掉括号附注和空格"""
+    """去掉菜名中的括号附注和空格，便于去重和匹配视频"""
     text = str(raw_name or "").strip()
     text = re.sub(r"[（(][^）)]*[）)]", "", text)
     text = re.sub(r"的做法$", "", text)
@@ -265,7 +265,7 @@ def build_ingredient_vocab(nutrition_table):
 
 
 def resolve_canonical_ingredient_id(raw_name, vocab):
-    """按长词优先精准识别食材标准编号，不再把不同肉类和鱼类混成一个编号"""
+    """优先用较长的食材名称匹配标准编号"""
     clean_name = str(raw_name or "").strip()
     name_to_id = vocab["nameToId"]
     if clean_name in name_to_id:
@@ -309,7 +309,7 @@ def resolve_avoid_group(canonical_id, raw_name):
 
 
 def parse_exact_grams(amount_text, canonical_id):
-    """仅对明确标出重量单位（或常见液体毫升）的用量换算克重，不臆测个/勺/适量"""
+    """将标有重量单位或常见液体毫升数的用量换算为克"""
     text = str(amount_text or "").strip()
     if not text:
         return [None, "source"]
@@ -337,7 +337,7 @@ def parse_exact_grams(amount_text, canonical_id):
 
 
 def create_taste_tags(name, source_text):
-    """从菜名与真实步骤说明中提取风味标签"""
+    """从菜名和步骤中提取风味标签"""
     tags = []
     for label, words_text in FLAVOR_WORDS.items():
         words = words_text.split(" ")
@@ -349,7 +349,7 @@ def create_taste_tags(name, source_text):
 
 
 def create_taste_vector(tags, name, ingredients):
-    """结合风味标签与实际调味材料生成客观保守的五维风味向量"""
+    """根据风味标签和调味料计算五项口味分值"""
     vector = {"savory": 60, "spicy": 25, "sweetSour": 28, "light": 58, "wokAroma": 45}
     joined = " ".join(tags) + " " + name
     ing_names = []
@@ -426,7 +426,7 @@ def normalize_step(source_step):
 
 
 def normalize_ingredient(source_ing, vocab):
-    """生成精简统一且精确区分真实食材与忌口分组的食材条目（6 个核心字段）"""
+    """生成食材条目，分别记录食材编号和忌口分组"""
     name = str(source_ing.get("name") or "").strip()
     canonical_id = resolve_canonical_ingredient_id(name, vocab)
     avoid_group = resolve_avoid_group(canonical_id, name)
@@ -573,7 +573,7 @@ def load_yunyoujun_reference():
 
 
 def extract_serving_and_quantities_from_yunyoujun(amounts_entry):
-    """从食用手册解析的公式中提取精确克重和明确份数，不臆测范围值"""
+    """从食用手册的公式中读取标明的克重和份数"""
     if not amounts_entry:
         return [None, False, {}]
 
@@ -928,7 +928,7 @@ def parse_sichuan_recipe(raw_text, relative_path, yunyoujun_ref, vocab, nutritio
         "servingAmountsVerified": False,
         "ingredients": ingredients,
         "steps": structured_steps,
-        "notes": ["保留原书旧式用料词句，请结合现代家用灶具调整"],
+        "notes": ["用料沿用原书写法，按自家炉灶调节火力。"],
         "originalIngredients": "、".join(orig_ing_parts),
         "originalMethod": "\n".join(original_steps)
     }, vocab, nutrition_table)
@@ -1011,7 +1011,7 @@ def any_keyword_in(text, keywords):
 
 
 def is_valid_xcf_record(raw_obj):
-    """严格筛选高质量、信息完整、无广告杂质的下厨房菜谱"""
+    """按食材、步骤和广告关键词筛选下厨房菜谱"""
     raw_name = str(raw_obj.get("name") or "").strip()
     clean_name = re.sub(r"的做法$", "", raw_name).strip()
     if len(clean_name) < 2 or len(clean_name) > 14:
@@ -1091,7 +1091,7 @@ def fetch_or_load_xcf_raw(existing_name_keys):
 
 
 def convert_xcf_to_unified(xcf_raw_list, yunyoujun_ref, vocab, nutrition_table):
-    """将严选下厨房语料转换为统一结构，保留原文克重而不编造份数"""
+    """将下厨房菜谱转为统一格式，保留原文克重，缺失的份数留空"""
     recipes = []
     for idx in range(len(xcf_raw_list)):
         obj = xcf_raw_list[idx]
@@ -1194,7 +1194,7 @@ def convert_xcf_to_unified(xcf_raw_list, yunyoujun_ref, vocab, nutrition_table):
             "servingAmountsVerified": False,
             "ingredients": ingredients,
             "steps": clean_steps,
-            "notes": ["未明确标注人份的克重仅作单锅参考，不强行换算每人用量"],
+            "notes": ["原方克重为整锅用量。"],
             "originalIngredients": "、".join(orig_ing_parts),
             "originalMethod": all_step_text
         }, vocab, nutrition_table))
@@ -1281,7 +1281,7 @@ def build_yunyoujun_video_pool(yunyoujun_ref, seen_name_keys, vocab, nutrition_t
             "servingAmountsVerified": False,
             "ingredients": ingredients,
             "steps": [],
-            "notes": ["本条目来自开源食用手册索引，请结合上方参考视频与所需食材备料制作"],
+            "notes": ["按食材表备料，展开「食用手册」视频跟做。"],
             "originalIngredients": stuff_raw,
             "originalMethod": ""
         }, vocab, nutrition_table))
@@ -1318,7 +1318,7 @@ def read_historical_catalog(vocab, nutrition_table):
                 "cookable": False,
                 "flavorTags": ["古籍资料"],
                 "difficulty": None,
-                "difficultyLabel": "历史资料，仅供参考",
+                "difficultyLabel": "古籍原文",
                 "cookMinutes": None,
                 "baseServings": None,
                 "servingAmountsVerified": False,
@@ -1329,7 +1329,7 @@ def read_historical_catalog(vocab, nutrition_table):
                     "group": "原书原料"
                 }],
                 "steps": [],
-                "notes": ["原书文字和传统度量均原样保留，请勿直接按现代克重套用"],
+                "notes": ["用量沿用原书的度量单位。"],
                 "originalIngredients": ingredients_text,
                 "originalMethod": method_text
             }, vocab, nutrition_table))
@@ -1424,7 +1424,7 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
 
 
 def main():
-    """执行统一双层菜谱库与精准食物成分表的完整构建流程"""
+    """生成两层菜谱库和食物成分表"""
     nutrition_table = build_nutrition_table()
     kitchen_units = build_kitchen_units_table()
     vocab = build_ingredient_vocab(nutrition_table)

@@ -198,7 +198,7 @@ def estimate_recipe_minutes(text, steps):
 
 
 def read_taste_tags(title, category, text):
-    """从原文提到的真实风味和类别整理少量搜索标签"""
+    """根据原文中的风味和类别整理搜索标签"""
     tags = []
     for label in FLAVOR_LABELS:
         if label in title or label in text:
@@ -210,7 +210,7 @@ def read_taste_tags(title, category, text):
 
 
 def make_step(action, phase):
-    """从原步骤提取首句完整标题，不再截断省略号，并保留完整动作、段落和火候"""
+    """用步骤的首句作标题，正文保留完整段落和火候"""
     parts = re.split(r"[，。；：、！?？\n]", action, maxsplit=1)
     title = parts[0].strip()
     if not title:

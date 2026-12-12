@@ -59,7 +59,7 @@ function findIngredientDisplayName(ingredientId) {
 
 /*
  * 根据用户填写的材料名称反查标准食材编号，支持别名表与常见关键词匹配
- * 参数 rawName 为材料中文名，fallbackIndex 为兜底序号
+ * 参数 rawName 为材料中文名，fallbackIndex 为备用序号
  * 返回食材编号字符串
  */
 function resolveIngredientIdByName(rawName, fallbackIndex) {
@@ -155,7 +155,7 @@ function splitFlavorTags(text) {
 }
 
 /*
- * 格式化菜谱耗时短文案，缺失真实耗时时不编造时间
+ * 优先显示菜谱耗时，缺少时长时显示做法类型
  * 参数 recipe 为菜谱对象
  * 返回清晰短文本
  */
@@ -179,7 +179,7 @@ function formatRecipeMinutesLabel(recipe) {
 }
 
 /*
- * 格式化菜谱预估菜价短文案，无可靠报价克重时不展示误导性 0 元
+ * 格式化预估菜价，缺少报价或克重时显示待估价
  * 参数 entry 为包装后的菜谱条目
  * 返回价格文本
  */

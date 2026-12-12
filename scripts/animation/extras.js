@@ -323,7 +323,7 @@ function blend(time, top) {
   line("M239 67 L255 184","#ffffffaa",6);
 }
 
-/* 等待动作只表达时间经过，实际时长以菜谱和计时器为准 */
+/* 用循环动画表示静置等待 */
 function waitClock(time, top) {
   const angle = turn * time;
   if (top) {

@@ -127,7 +127,7 @@ function rangeAfterTap(range, index) {
   if (index < lower || index > upper) {
     return [Math.min(lower, index), Math.max(upper, index)];
   }
-  /* 点中间时把较近的端点移到这里，范围里不会出现空洞 */
+  /* 点击区间内部时，把较近的端点移到所点档位 */
   if (index - lower <= upper - index) {
     return [index, upper];
   }
@@ -158,7 +158,7 @@ function applyTasteLevelSelection(profile, groupKey, levelIndex) {
   }
 }
 
-/* 只在确实选中单一档位时返回下标，区间不能用某个中间值代替 */
+/* 单选返回档位下标，多选或未选返回 -1 */
 function resolveTasteLevelIndex(groupKey, profile) {
   var range = activeTasteRanges(profile)[groupKey];
   if (range && range[0] === range[1]) {
@@ -191,7 +191,7 @@ function tasteSelectionState(ranges) {
   return "empty";
 }
 
-/* 用两个端点描述偏好，避免把用户的选择说成中间那一档 */
+/* 用起止档位描述口味范围 */
 function describeTasteRange(group, range) {
   if (!range) {
     return "未选";
@@ -207,7 +207,7 @@ function describeTasteRange(group, range) {
   return first + "到" + last;
 }
 
-/* 汇总用户真正限制了的项目，整行都喜欢时不把它当作重口味 */
+/* 汇总用户选定的口味范围，跳过整行全选的维度 */
 function buildTasteSummaryText(profile) {
   var ranges = activeTasteRanges(profile);
   var state = tasteSelectionState(ranges);
@@ -256,7 +256,7 @@ function buildTasteRules(profile) {
   return rules;
 }
 
-/* 只计算越界部分的距离，范围内的菜不因偏离中点而被扣分 */
+/* 范围内各档同分，越界时按距最近端点的差值扣分 */
 function scoreTasteRules(rules, vector) {
   if (!rules.length || !vector) {
     return null;

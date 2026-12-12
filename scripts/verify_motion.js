@@ -45,7 +45,7 @@ function checkHeat(context) {
   assert.equal(context.buildCookingSequence(null).length, 0);
 }
 
-/* 无克数、无对应量具或编辑菜谱时都不能凭空补出数字 */
+/* 检查缺少克重或量具时的显示方式和编辑结果 */
 function checkAmounts(context) {
   const salt = context.buildMeasuredIngredient({ id: "salt", name: "食盐", grams: 4 }, 2, 2);
   assert.equal(salt.unitCount, 0.8);

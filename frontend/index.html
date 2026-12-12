@@ -74,11 +74,11 @@
           <button type="button" :aria-pressed="slow" @click="toggleSpeed">
             <span v-if="slow">恢复原速</span><span v-else>半速看</span>
           </button>
-          <small>示意循环 · 非计时</small>
+          <small>循环播放</small>
         </div>
-        <p v-else>视频暂时无法播放，请参考插图和步骤文字。</p>
+        <p v-else>视频加载失败，可看插图跟做。</p>
 
-        <p v-if="manualHeat" class="film-transition">正在看火力对照，实际用火请按菜谱。</p>
+        <p v-if="manualHeat" class="film-transition">对照火苗大小，按菜谱调火。</p>
         <div v-if="sequence.length > 1 && !manual" class="film-parts" aria-label="本步动作">
           <button
             v-for="(segment, index) in sequence"
@@ -89,22 +89,22 @@
           >{{ index + 1 }}. {{ segment.title }}<span v-if="segment.heat.level"> · {{ segment.heat.label }}</span></button>
         </div>
         <p v-if="heatOrder.length > 1 && !manual" class="film-transition">
-          {{ heatOrder.join(" → ") }}，点上方动作切换。转火时机看菜谱，不跟短片计时。
+          {{ heatOrder.join(" → ") }}，点上方动作切换，按菜谱提示转火。
         </p>
         <p class="film-tip">{{ clip.tip }}</p>
         <div class="film-rhyme" v-if="clip.heat.rhyme">
           <strong>火候口诀</strong> {{ clip.heat.rhyme.text }}
           <details>
             <summary>查看依据</summary>
-            <p>根据下方资料改写。火苗只示意相对强弱，不能据此判断食物是否熟透。</p>
+            <p>火苗表示火力大小。出锅前检查食材是否熟透。口诀改写自下方资料。</p>
             <a :href="references[clip.heat.rhyme.source].url" target="_blank" rel="noopener noreferrer">
               {{ references[clip.heat.rhyme.source].name }} ↗
             </a>
           </details>
         </div>
       </template>
-      <p v-else-if="step" class="film-tip">这段没有明确的动作示范。可按原文从下方选一个手法。</p>
-      <p v-else class="film-tip">这道菜没有分步文字，可以选一个手法先看看。</p>
+      <p v-else-if="step" class="film-tip">按这一步的做法，在下方选个手法看示范。</p>
+      <p v-else class="film-tip">在下方选个手法，看动作示范。</p>
 
       <details class="motion-choices" ref="choices">
         <summary>火力对照 · 选动作看示范</summary>
@@ -112,7 +112,7 @@
           <button v-for="lesson in lessons" type="button" :key="lesson.motion"
             @click="chooseManual(lesson.motion, lesson.heat)">{{ lesson.title }}</button>
         </div>
-        <p>手选短片只示范手法，食材和时间按菜谱来。</p>
+        <p>跟着短片练手法，用料和时间看菜谱。</p>
         <div class="motion-options">
           <button v-for="name in motionNames" type="button" :key="name" @click="chooseManual(name)">
             {{ guides[name][0] }}
@@ -127,7 +127,7 @@
             <span v-if="showAmounts">收起用量</span><span v-else>全部 {{ items.length }} 项</span>
           </button>
         </div>
-        <small v-if="unknownBase" class="amount-caution">原方未写人数，克数仅供估算。文字用量保留原方写法。</small>
+        <small v-if="unknownBase" class="amount-caution">原方未注明人数，克数为估算值。其他用量沿用原文。</small>
         <button v-for="(item,index) in shownFoods" :key="index + item.id" class="film-amount" type="button"
           :aria-expanded="selectedFood === item.id" @click="toggleFood(item)">
           <img v-if="pictures[item.id]" :src="pictures[item.id]" alt="">
@@ -572,7 +572,7 @@
             切换地区
           </button>
         </div>
-        <p class="helper market-note">周报只含石家庄价格。记过价的食材按你的价格算。</p>
+        <p class="helper market-note">菜价来自石家庄零售周报，记过价的食材优先用你的价格。</p>
         <van-tabs v-model:active="marketCategory" line-width="20">
           <van-tab name="all" title="全部"></van-tab>
           <van-tab name="veg" title="鲜蔬"></van-tab>
@@ -766,7 +766,7 @@
             </div>
           </div>
           </details>
-          <p v-else class="cook-nutrition-placeholder">这份菜谱的用量或成分记录不全，暂时算不准热量。</p>
+          <p v-else class="cook-nutrition-placeholder">缺少用量或成分数据，热量待估算。</p>
         </section>
 
         <!-- 交互式分步灶台操作卡 -->
@@ -899,7 +899,7 @@
         <div v-else-if="activeRecipe.sourceType === 'historical'" class="cook-info-notice-card">
           <div class="detail-title">古籍文献资料 · {{ activeRecipe.sourceName }}</div>
           <div class="guide-caption">
-            这里保留了古书原文和旧时的量法，仅供阅读。
+            以下为古籍原文，用量沿用书中的度量单位。
           </div>
           <div v-if="activeRecipe.originalIngredients" class="guide-paragraph">
             <strong>原文用料：</strong>{{ activeRecipe.originalIngredients }}
@@ -1208,7 +1208,7 @@
           <div class="profile-section-header">
             <div>
               <div class="profile-section-title">所在地区与定位</div>
-              <div class="profile-section-sub">这里记下你常住的城市，菜价以周报标注的地区为准。</div>
+              <div class="profile-section-sub">选择常住城市。菜价页显示石家庄零售周报。</div>
             </div>
             <van-tag color="#f5f2e9" text-color="#8A542E" round>{{ accountRegionSourceLabel }}</van-tag>
           </div>
@@ -1245,7 +1245,7 @@
 
           <p v-if="regionLocateMessage" class="profile-inline-note">{{ regionLocateMessage }}</p>
 
-          <!-- 页面内嵌省市选择器（非弹窗） -->
+          <!-- 省市选择器 -->
           <div v-if="showInlineRegionPicker" class="profile-region-picker-box">
             <van-search
               v-model="regionSearchQuery"
@@ -1399,7 +1399,7 @@
             <div class="privacy-setting">
               <div class="field-title">允许参与匿名饮食统计</div>
               <div class="field-hint">
-                仅含地区编码、年龄段、家庭结构与口味趋势，绝不包含手机号与昵称
+                统计地区、性别、年龄段、家庭结构、厨艺、饮食目标、人数、预算、口味和菜谱使用情况。手机号和昵称不参与统计。
               </div>
             </div>
             <van-switch
@@ -1418,7 +1418,7 @@
               </span>
             </div>
             <div v-else class="profile-inline-note privacy-note">
-              已关闭匿名数据统计，你的个人配置仅保留在本地设备中
+              匿名统计已关闭，个人设置保存在本机。
             </div>
           </div>
         </div>
@@ -1468,7 +1468,7 @@
           </p>
         </div>
 
-        <!-- 卡片 5：账号登录与本机数据管理（页面内联，非弹窗） -->
+        <!-- 卡片 5：账号登录与本机数据管理 -->
         <div class="profile-section-card account-card">
           <div class="profile-section-header">
             <div>
@@ -1823,11 +1823,11 @@
             <button class="row-action" @click="removeStock(index)">移除</button>
           </div>
           <van-button round block type="primary" :disabled="!stock.length" @click="searchStock">用现有食材找菜</van-button>
-          <p class="helper">按食材种类匹配，盐、油等常备调料不参与排序。实际缺口在买菜清单核对。</p>
+          <p class="helper">按冰箱里的食材种类推荐，盐、油等常备调料除外。缺什么看买菜清单。</p>
         </template>
         <template v-else>
-          <p v-if="loadedLibraries < 2" class="helper">正在补齐菜谱，稍后核对清单。</p>
-          <p v-else-if="missingMealCount" class="helper">本周有 {{ missingMealCount }} 道菜谱不可用，未计入清单和时间表。</p>
+          <p v-if="loadedLibraries < 2" class="helper">正在加载菜谱和清单…</p>
+          <p v-else-if="missingMealCount" class="helper">清单和时间表已跳过本周 {{ missingMealCount }} 道失效菜谱。</p>
           <div class="week-dates">
             <button v-for="day in days" :key="day.key" :aria-pressed="selectedDay === day.key" @click="selectDay(day)">
               {{ day.label }}<small>{{ day.date }}</small>
@@ -1846,9 +1846,9 @@
               <button class="row-action" aria-label="增加人数" @click="changeMeal(meal,1)">＋</button>
               <button class="row-action" @click="changeMeal(meal,0)">移除</button>
             </div>
-            <p v-if="!dayMeals.length" class="helper">这天还没有安排。可从菜谱详情加入，也可以自动补齐空白日期。</p>
+            <p v-if="!dayMeals.length" class="helper">从菜谱详情添加一道菜，或自动补齐空白日期。</p>
             <van-button block round plain type="primary" :disabled="loadedLibraries < 2" @click="fillWeek">为每个空白日推荐一道菜</van-button>
-            <p class="helper">按 {{ currentServings }} 人份和每日 ¥{{ accountState.dailyBudgetYuan }} 预算优先选菜。价格未知的菜需另核对。</p>
+            <p class="helper">按 {{ currentServings }} 人份和每日 ¥{{ accountState.dailyBudgetYuan }} 预算优先选菜。待估价的菜需核对食材价格和用量。</p>
           </div>
           <div v-if="kitchenTab === 'shop'">
             <div class="kitchen-row">
@@ -1857,7 +1857,7 @@
                 <span v-if="weekShopping">整周 · 切换单日</span><span v-else>单日 · 切换整周</span>
               </button>
             </div>
-            <p v-if="!shoppingRows.length" class="helper">暂无待买食材，请先检查所选日期的菜单。</p>
+            <p v-if="!shoppingRows.length" class="helper">这段时间的买菜清单是空的。可以换个日期或先安排菜单。</p>
             <label class="kitchen-row purchase" v-for="row in shoppingRows" :key="row.id">
               <input type="checkbox" :checked="checks[shoppingKey + row.checkKey]" @change="togglePurchase(row)">
               <span>{{ row.name }}
@@ -1866,11 +1866,11 @@
               </span>
               <strong v-if="row.missing">{{ row.missing }} 克</strong><strong v-else>核量</strong>
             </label>
-            <p class="helper">克数仅含能换算的用量。勾选表示已经购买，不改变冰箱库存。</p>
+            <p class="helper">能换算的用量按克合计，其余沿用原文。勾选标记已买，库存单独记录。</p>
           </div>
           <div v-if="kitchenTab === 'schedule'">
             <label class="kitchen-row">希望几点开饭<input type="time" v-model="dinnerTime" aria-label="开饭时间"></label>
-            <p class="helper">按各菜总耗时倒推，假设可以同时开灶。请预留共用锅具和切配时间。</p>
+            <p class="helper">时间表按多道菜同时开灶倒推。共用一口锅时，记得留出切配和换锅的时间。</p>
             <div v-for="task in schedule" :key="task.meal.recipeId" class="kitchen-row">
               <strong>{{ task.label }}</strong>
               <button class="row-link" @click="cookMeal(task.meal)">{{ task.meal.name }} ›</button>
@@ -2037,7 +2037,7 @@
           {{ currentServings }} 人份合计 {{ selectedUtensilItem.grams }} g
         </div>
         <div class="utensil-note-box">
-          参照说明：{{ selectedUtensilItem.referenceNote }}
+          {{ selectedUtensilItem.referenceNote }}
         </div>
         <van-button type="primary" block round size="small" @click="handleCloseUtensilPopup">
           明白了
@@ -2057,8 +2057,8 @@
   <script src="data/kitchen_units.js?v=20261212m"></script>
   <script src="data/recipes.js?v=20261212m"></script>
   <script src="data/recipe_guides.js?v=20261212m"></script>
-  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=20261212m"></script>
-  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=20261212m"></script>
+  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.0.1"></script>
+  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.0.1"></script>
 
   <script src="data/photo_credits.js"></script>
   <script src="scripts/services/kitchen_service.js"></script>
@@ -2067,8 +2067,8 @@
 
   <!-- 核心业务与持久化服务 -->
   <script src="scripts/services/heat_guide.js?v=20261212m"></script>
-  <script src="scripts/services/cooking_motion.js?v=20261212m"></script>
-  <script src="scripts/services/measure_service.js?v=20261212m"></script>
+  <script src="scripts/services/cooking_motion.js?v=1.0.1"></script>
+  <script src="scripts/services/measure_service.js?v=1.0.1"></script>
   <script src="scripts/services/nutrition_service.js?v=20261212m"></script>
   <script src="scripts/services/taste_engine.js?v=20261213a"></script>
   <script src="scripts/services/taste_preferences.js?v=20261213a"></script>
@@ -2078,7 +2078,7 @@
   <script src="scripts/services/editor_service.js?v=20261212m"></script>
   <script src="scripts/services/market_service.js?v=20261212m"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
-  <script src="scripts/services/ai_recipe_resolver.js?v=20261212m"></script>
+  <script src="scripts/services/ai_recipe_resolver.js?v=1.0.1"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
   <script src="scripts/services/storage_service.js?v=20261213a"></script>
 
@@ -2090,7 +2090,7 @@
   <script src="scripts/views/library.js"></script>
   <script src="scripts/views/kitchen.js"></script>
   <script src="scripts/views/navigation.js?v=20261212m"></script>
-  <script src="scripts/views/home.js?v=20261213a"></script>
+  <script src="scripts/views/home.js?v=1.0.1"></script>
   <script src="scripts/views/market.js?v=20261212m"></script>
   <script src="scripts/views/cooking_film.js?v=20261212m"></script>
   <script src="scripts/views/cooking.js?v=20261213a"></script>

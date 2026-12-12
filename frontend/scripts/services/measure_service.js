@@ -1,6 +1,6 @@
 /* 克数实物量具模拟与人数份量联动换算服务 */
 
-/* 优先使用步骤中提及的食材，显示整道菜合计量，不推测分次投放的比例 */
+/* 优先展示本步提到的食材，用量按整道菜合计 */
 var STEP_FOOD_NAMES = {
   tomato: /番茄|西红柿/, egg: /鸡蛋|蛋液|蛋黄|蛋白/, scallion: /葱/,
   cooking_oil: /食用油|热油|底油|倒油|油热|锅.*油/, salt: /盐/, sugar: /白糖|加糖/,
@@ -43,7 +43,7 @@ function formatUtensilCount(rawUnits) {
 }
 
 /*
- * 将某一项食材的克重转换为实物量具模拟结果，未标注精确克重时保留原文用量而不编造数值
+ * 把食材克重换算成常用量具的份数，缺少克重时显示原文用量
  * 参数 ingredient 为食材对象，targetServings 为当前人数，recipeBaseServings 为可选的菜谱基准人数
  * 返回包含缩放后克重、量具类型、换算文案和填满比例的对象
  */
@@ -69,7 +69,7 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
       unitName: "",
       countText: "",
       summaryText: fallbackText,
-      referenceNote: "原菜谱没有给出克数，请核对原文用量。",
+      referenceNote: "用量沿用原菜谱的写法。",
       fillRatio: 0.45
     };
   }
@@ -83,7 +83,7 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
     return {
       id: ingredient.id, name: ingredient.name, isMain: Boolean(ingredient.isMain),
       hasExactGrams: true, grams: scaledGrams, unitCount: null, utensilType: "scale",
-      summaryText: "用厨房秤称量", referenceNote: "缺少家用量具换算，建议用厨房秤称量。", fillRatio: 0
+      summaryText: "用厨房秤称量", referenceNote: "把容器放上厨房秤，归零后再放食材。", fillRatio: 0
     };
   }
   var rawUnitCount = scaledGrams / rule.gramsPerUnit;
@@ -138,7 +138,7 @@ function getMeasuredRecipeIngredients(recipe, targetServings) {
     var item = ingredients[index];
     var measuredItem = buildMeasuredIngredient(item, targetServings, recipeBase);
     if (recipe.sourceType && !recipe.baseServings && measuredItem.hasExactGrams) {
-      measuredItem.referenceNote = "原方未写人数，按 " + recipeBase + " 人份估算。" + measuredItem.referenceNote;
+      measuredItem.referenceNote = "原方按 " + recipeBase + " 人份估算。" + measuredItem.referenceNote;
     }
     measuredList.push(measuredItem);
   }

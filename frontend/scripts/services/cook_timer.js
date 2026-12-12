@@ -27,7 +27,7 @@ function formatClockSeconds(seconds) {
 }
 
 /*
- * 利用 Web Audio API 播放温和清脆的双音出锅提醒音（不依赖外部音频文件）
+ * 用 Web Audio API 播放两声出锅提示音
  */
 function playTimerFinishChime() {
   var AudioCtx = window.AudioContext || window.webkitAudioContext;
