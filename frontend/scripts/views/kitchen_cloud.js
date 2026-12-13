@@ -20,6 +20,10 @@ function createKitchenSyncView() {
   /* 用账号缓存重建页面，不触发保存操作 */
   function renderKitchen() {
     var cache = session.cache;
+    if (cache.expanded === true) {
+      applyKitchenExtras(this, cache.local, !this.extrasEnabled);
+      this.extrasEnabled = true;
+    }
     this.capacity = kitchenCapacity(cache);
     this.savedRecipeIds = clonePlainData(cache.local.saved);
     this.cookHistory = clonePlainData(cache.local.history);
@@ -36,6 +40,10 @@ function createKitchenSyncView() {
   function leaveKitchen() {
     window.clearTimeout(timer);
     if (activeKitchen) {
+      if (this.extrasEnabled) {
+        applyKitchenExtras(this, deviceKitchenExtras(), true);
+        this.extrasEnabled = false;
+      }
       activeKitchen = null;
       this.savedRecipeIds = loadBookmarkedIds();
       this.cookHistory = loadCookHistoryRecords();

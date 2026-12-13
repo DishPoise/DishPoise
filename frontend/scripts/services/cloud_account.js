@@ -5,8 +5,10 @@ var CLOUD_ACCOUNT = {
   registration: "/functions/v1/register-username",
   usernamePattern: /^[a-z0-9_一-龥]{3,15}$/,
   sessionKey: "dishpoise.auth.v1",
+  // 登录请求超时和下一次重试前的等待时间，单位为毫秒
   timeoutMs: 18000,
   retryDelayMs: 800,
+  // 服务端按 UTF-8 字节数限制密码长度，中文字符通常占多个字节
   maxPasswordBytes: 72
 };
 

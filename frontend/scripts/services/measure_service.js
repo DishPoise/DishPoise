@@ -16,16 +16,22 @@ var STEP_FOOD_NAMES = {
  */
 function scaleIngredientGrams(baseGrams, baseServings, targetServings) {
   var numericGrams = Number(baseGrams);
-  if (baseGrams === null || baseGrams === undefined || isNaN(numericGrams) || numericGrams <= 0) {
+  if (baseGrams === null || baseGrams === undefined || !Number.isFinite(numericGrams) || numericGrams <= 0) {
     return 0;
   }
   var safeBaseServings = baseServings;
-  if (!safeBaseServings || safeBaseServings <= 0) {
+  if (!Number.isFinite(safeBaseServings) || safeBaseServings <= 0) {
     safeBaseServings = BASE_SERVINGS_DEFAULT;
+  }
+  if (!Number.isFinite(targetServings) || targetServings <= 0) {
+    return 0;
   }
   var ratio = targetServings / safeBaseServings;
   var scaledRaw = numericGrams * ratio;
   var scaledRounded = Math.round(scaledRaw * 100) / 100;
+  if (!Number.isFinite(scaledRounded)) {
+    return 0;
+  }
   return scaledRounded;
 }
 

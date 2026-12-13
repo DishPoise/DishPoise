@@ -105,6 +105,54 @@ function compareKitchenVersions() {
   ];
 }
 
+/* 在暂停模式下模拟关掉扩展同步、重新开启和退出账号，保留设备上的原件 */
+function testExtraSettings() {
+  var page = document.querySelector("#app")._vnode.component.proxy;
+  var guestStock = [{ id: "egg", name: "鸡蛋", grams: 120 }];
+  saveExtraPart("stock", guestStock);
+  var original = localStorage.getItem(KITCHEN_KEYS.stock);
+  var profile = localStorage.getItem(STORAGE_KEYS.account);
+  var cache = startKitchenCache(page, false);
+  cache.paused = true;
+  writeStoredJson(KITCHEN_SYNC.key + "extras", cache);
+  page.joinKitchen("extras", {});
+  var ask = window.confirmChange;
+  var confirmed = false;
+
+  /* 控制用户在确认框中点取消或确定，其他保存逻辑仍由页面执行 */
+  function respond(title, message, button, onConfirm) {
+    if (confirmed) {
+      onConfirm();
+    }
+  }
+
+  window.confirmChange = respond;
+  try {
+    page.changeExtraSync(true, true);
+    var cancelled = !page.extrasEnabled && !activeKitchen.cache.local.stock;
+    confirmed = true;
+    page.changeExtraSync(true, false);
+    var empty = page.extrasEnabled && !page.stock.length;
+    page.changeExtraSync(false, false);
+    page.changeExtraSync(true, true);
+    var merged = page.extrasEnabled && page.stock[0].grams === 120;
+    page.accountState.dietaryGoal = "muscle_gain";
+    saveUserAccountState(page.accountState);
+    page.stock[0].grams = 250;
+    page.saveKitchenList("stock");
+    page.changeExtraSync(false, false);
+    var restored = page.stock[0].grams === 120 && !activeKitchen.cache.local.stock;
+    page.changeExtraSync(true, false);
+    var resumed = page.stock[0].grams === 250 && page.accountState.dietaryGoal === "muscle_gain";
+    page.leaveKitchen();
+    var untouched = original === localStorage.getItem(KITCHEN_KEYS.stock);
+    var guest = profile === localStorage.getItem(STORAGE_KEYS.account);
+    return [cancelled, empty, merged, restored, resumed, untouched, guest, !page.extrasEnabled];
+  } finally {
+    window.confirmChange = ask;
+  }
+}
+
 /* 测试使用临时浏览器的最后一页，避免影响其他交互测试 */
 async function verifyKitchenSync(page) {
   var comparison = await page.evaluate(compareKitchenVersions);
@@ -112,6 +160,8 @@ async function verifyKitchenSync(page) {
   var sync = await page.evaluate(simulateKitchenSync);
   var saved = ["garlic_broccoli", "steamed_bass", "tomato_egg"];
   assert.deepEqual(sync, [saved, 3, true, true, true, true, true]);
+  var extra = await page.evaluate(testExtraSettings);
+  assert.deepEqual(extra, [true, true, true, true, true, true, true, true]);
 }
 
 module.exports = verifyKitchenSync;

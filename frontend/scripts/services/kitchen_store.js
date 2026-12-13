@@ -41,7 +41,7 @@ function startKitchenCache(page, includeGuest) {
   return cache;
 }
 
-/* 四类数据一次写入，空间不足时浏览器保留上次完整记录 */
+/* 同一账号的数据一次写入，空间不足时浏览器保留上次完整记录 */
 function storeKitchen(session, cache) {
   if (!writeStoredJson(session.key, cache)) {
     return false;
@@ -116,32 +116,69 @@ function restoreKitchenPhotos(merged, local, decision) {
   return result;
 }
 
+/* 收藏、忌口和口味组合都只存编号 */
+function validKitchenIds(values) {
+  if (!Array.isArray(values)) {
+    return false;
+  }
+  for (var value of values) {
+    if (!validKitchenText(value)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/* 读入旧备份时保留可选字段，缺少关键的食材或步骤时中止合并 */
+function validPrivateRecipe(recipe) {
+  if (!recipe || !recipe.isCustom || !validKitchenText(recipe.id) || !validKitchenText(recipe.name)) {
+    return false;
+  }
+  if (!Array.isArray(recipe.ingredients) || !Array.isArray(recipe.steps)) {
+    return false;
+  }
+  for (var item of recipe.ingredients) {
+    if (!item || !validKitchenText(item.id) || !validKitchenText(item.name)) {
+      return false;
+    }
+    if (item.grams != null && (!Number.isFinite(item.grams) || item.grams < 0)) {
+      return false;
+    }
+  }
+  for (var step of recipe.steps) {
+    if (!step || typeof step.action !== "string") {
+      return false;
+    }
+    if (step.timerSeconds != null && (!Number.isFinite(step.timerSeconds) || step.timerSeconds < 0)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /* 数据格式不合适时中止这一轮同步，保留原始缓存 */
 function validKitchen(value) {
-  if (!value || !Array.isArray(value.saved) || !Array.isArray(value.history) || !Array.isArray(value.recipes)) {
+  if (!value || !validKitchenIds(value.saved) || !Array.isArray(value.history) || !Array.isArray(value.recipes)) {
     return false;
   }
   if (!value.taste || value.taste.schemaVersion !== TASTE_PROFILE_SCHEMA_VERSION || !value.taste.ranges) {
     return false;
   }
-  if (!Array.isArray(value.taste.avoidIngredientIds) || !Array.isArray(value.taste.presetIds)) {
+  if (!validKitchenIds(value.taste.avoidIngredientIds) || !validKitchenIds(value.taste.presetIds)) {
     return false;
   }
   var recipeIds = new Set();
   for (var recipe of value.recipes) {
-    if (!recipe || !recipe.isCustom || typeof recipe.id !== "string" || !recipe.name || recipeIds.has(recipe.id)) {
+    if (!validPrivateRecipe(recipe) || recipeIds.has(recipe.id)) {
       return false;
     }
     recipeIds.add(recipe.id);
-    if (typeof recipe.name !== "string" || !recipe.id) {
-      return false;
-    }
-    if (!Array.isArray(recipe.ingredients) || !Array.isArray(recipe.steps)) {
-      return false;
-    }
+  }
+  if (!validExtraSections(value)) {
+    return false;
   }
   for (var record of value.history) {
-    if (!record || !record.recipeId) {
+    if (!record || !validKitchenText(record.recipeId)) {
       return false;
     }
   }

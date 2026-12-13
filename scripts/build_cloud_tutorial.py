@@ -4,9 +4,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FUNCTION = ROOT / "supabase/functions/create-recipe"
+# 先载入菜谱和食材，再载入需要调用它们的教程校验，顺序与应用一致
 SERVICES = [
     "recipe_service", "kitchen_service", "taste_engine", "editor_service",
-    "recipe_studio", "heat_guide", "cooking_motion", "tutorial_schema", "creation_recipe"
+    "recipe_studio", "heat_guide", "cooking_motion", "tutorial_schema",
+    "creation_input", "creation_recipe"
 ]
 
 
@@ -19,7 +21,7 @@ def build_module():
     parts = []
     for path in files:
         parts.append(path.read_text(encoding="utf-8"))
-    parts.append("export { CREATION_RULES, AVOID_INGREDIENT_OPTIONS, buildCreationDraft, creationAvoided };")
+    parts.append("export { CREATION_RULES, AVOID_INGREDIENT_OPTIONS, buildCreationDraft, checkCreationInput };")
     return "\n".join(parts) + "\n"
 
 

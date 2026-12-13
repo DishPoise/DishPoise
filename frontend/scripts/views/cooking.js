@@ -1,7 +1,5 @@
 /* 组装烹饪详情、教程和备料的 Vue 配置，供主页面组合使用 */
 function createCookingView() {
-  var noteKey = "recipe_personal_notes_v1";
-  var noteLimit = 100;
   var seasoningNames = /盐|油|生抽|老抽|糖|醋|胡椒|花椒|酱|辣椒|料酒|黄酒|香叶|八角|桂皮|五香粉|鸡精|鸡粉|味精|葱|姜|蒜|香菜|淀粉|豉油|鱼露|剁椒|泡红椒|泡野山椒|小米椒|芝麻|豆豉|鲍鱼汁|香草精|肉桂粉|蜂蜜|桂花/;
   // 番茄下锅和出汁在同一步，用锅中状态分开提示
   var tomatoCues = {
@@ -37,10 +35,10 @@ function createCookingView() {
     return {
       currentStepIndex: 0,
       foodPictures: foodPictures,
-      dishNotes: readStoredJson(noteKey) || {},
+      dishNotes: readStoredJson(KITCHEN_KEYS.notes) || {},
       editingNote: false,
       draftNote: "",
-      noteLimit: noteLimit,
+      noteLimit: RECIPE_NOTE_LIMIT,
       prepCheckedMap: {},
       guideVideoOpen: false,
       showUtensilPopup: false,
@@ -100,13 +98,11 @@ function createCookingView() {
     } else {
       delete notes[this.activeRecipeId];
     }
-    writeStoredJson(noteKey, notes);
-    var saved = readStoredJson(noteKey);
-    if (!saved || saved[this.activeRecipeId] !== notes[this.activeRecipeId]) {
+    if (!saveExtraPart("notes", notes)) {
       vant.showToast("笔记没有保存，请检查手机存储空间");
       return;
     }
-    this.dishNotes = saved;
+    this.dishNotes = notes;
     this.editingNote = false;
   }
 

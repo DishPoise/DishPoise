@@ -4,14 +4,17 @@ var KITCHEN_KEYS = {
   plan: "recipe_plan_v1",
   checks: "recipe_checks_v1",
   prices: "recipe_prices_v1",
+  notes: "recipe_personal_notes_v1",
   timers: "recipe_timers_v1"
 };
 
 var unknownFoodNames = new Map();
+// 菜单覆盖的天数，以及重复主料和缺少用时各扣多少分
 var WEEK_LENGTH = 7;
 var MENU_REPEAT_PENALTY = 13;
 var MENU_MISSING_TIME_PENALTY = 9;
 var DAY_NAMES = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+// 盐、油等常备调料不用于判断主料重复或冰箱匹配
 var STAPLE_IDS = ["salt", "cooking_oil", "sugar", "soy_sauce", "vinegar", "water", "starch", "msg", "cooking_wine"];
 
 /* 按手机本地日期生成接下来七天的菜单标签 */

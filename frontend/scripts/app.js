@@ -50,6 +50,7 @@ var zaoweiAppConfig = {
     createHistoryView(),
     createProfileView(),
     createKitchenSyncView(),
+    createExtraSyncView(),
     createKitchenBackupView(),
     createAccountView(),
     createRegionView(),

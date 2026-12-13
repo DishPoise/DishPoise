@@ -51,6 +51,8 @@ DishPoise/
 │   ├── data/                         两人份家用菜谱的原始配方
 │   ├── refresh_guides.py             从配方生成应用数据和菜谱手册
 │   ├── animation/                    烹饪短片的绘制和渲染脚本
+│   ├── verify_backend.py             本机 HTTP 接口和异常响应测试
+│   ├── verify_preferences.js         推荐排序、分块同步和冲突测试
 │   ├── verify_logic.js               核心功能测试入口
 │   ├── verify_recipe_quota.mjs        管理员和普通账号配额测试
 │   ├── verify_cloud_creation.mjs      云创作接口离线测试
@@ -64,6 +66,7 @@ DishPoise/
 ├── package-lock.json                 锁定 npm 依赖版本
 ├── requirements.txt                  Python 依赖
 ├── start_zaowei.bat                  Windows 本地预览快捷入口
+├── CHANGELOG.md                      各版本改动和升级提示
 ├── README.md                         项目介绍和快速预览
 └── LICENSE                           项目许可证
 ```
@@ -74,10 +77,10 @@ DishPoise/
 
 | 想改的功能 | 页面交互 | 计算逻辑或数据 |
 | --- | --- | --- |
-| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [搜索条件](../frontend/scripts/services/search_intent.js) · [推荐排序](../frontend/scripts/services/taste_engine.js) |
+| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [搜索条件](../frontend/scripts/services/search_intent.js) · [推荐排序](../frontend/scripts/services/recipe_ranking.js) · [口味与估价](../frontend/scripts/services/taste_engine.js) |
 | 分类选食材 | [选料面板和搜索](../frontend/scripts/views/food_picker.js) | [食材分类和别名](../frontend/data/creation_foods.js) · [选料面板样式](../frontend/styles/food_picker.css) |
 | Markdown | [预览与阅读](../frontend/scripts/services/markdown.js) | [排版样式](../frontend/styles/markdown.css) |
-| 下厨记录和心得 | [记录与编辑](../frontend/scripts/views/history.js) · [评价控件](../frontend/scripts/views/meal_rating.js) | [自评和个性化开关](../frontend/scripts/views/taste.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) |
+| 下厨记录和心得 | [记录与编辑](../frontend/scripts/views/history.js) · [评价控件](../frontend/scripts/views/meal_rating.js) | [自评和个性化开关](../frontend/scripts/views/taste.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) · [扩展同步](../frontend/scripts/views/kitchen_extras.js) · [字段校验](../frontend/scripts/services/kitchen_extra_schema.js) |
 | AI 创作 | [原料和口味选择](../frontend/scripts/views/creation.js) | [调用模型](../frontend/scripts/services/creation_client.js) · [解析做法](../frontend/scripts/services/creation_recipe.js) |
 | AI 分步教程 | [导入与跟做](../frontend/scripts/views/tutorial.js) | [格式校验](../frontend/scripts/services/tutorial_schema.js) · [保存私房菜](../frontend/scripts/services/tutorial_import.js) |
 | 离线试配 | [试配面板](../frontend/scripts/views/studio.js) | [组合食材和调味汁](../frontend/scripts/services/recipe_studio.js) |
@@ -85,6 +88,6 @@ DishPoise/
 | 冰箱、菜单和采购 | [厨房工具](../frontend/scripts/views/kitchen.js) | [库存抵扣和菜单安排](../frontend/scripts/services/kitchen_service.js) |
 | 拍价签 | [菜价页](../frontend/scripts/views/market.js) | [识别价签](../frontend/scripts/services/tag_reader.js) · [折算单价](../frontend/scripts/services/market_service.js) |
 | 动作示范与火候 | [短片播放器](../frontend/scripts/views/cooking_film.js) | [动作匹配](../frontend/scripts/services/cooking_motion.js) · [火力判断](../frontend/scripts/services/heat_guide.js) |
-| 厨房云同步 | [同步设置](../frontend/scripts/views/kitchen_cloud.js) | [增量读写](../frontend/scripts/services/kitchen_sync.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) |
+| 厨房云同步 | [同步设置](../frontend/scripts/views/kitchen_cloud.js) | [增量读写](../frontend/scripts/services/kitchen_sync.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) · [扩展同步](../frontend/scripts/views/kitchen_extras.js) · [字段校验](../frontend/scripts/services/kitchen_extra_schema.js) |
 
 要修改家用菜谱的用量或步骤，先在[基础配方](../scripts/data/beginner_guides.json)或[地方风味配方](../scripts/data/regional_guides.json)里找到菜名。改好后，在项目根目录运行 `python -B scripts/refresh_guides.py`，应用里的菜谱和[家用菜谱手册](beginner_recipes.md)就会一起更新。

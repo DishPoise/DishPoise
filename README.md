@@ -1,12 +1,12 @@
 # 饭事有谱 · DishPoise
 
-饭事有谱是一款可以离线使用的 Android 家常菜谱应用。它能根据冰箱里的食材和你的口味推荐菜谱，再按用餐人数算出每一步的用量。
+饭事有谱是一款可以离线使用的 Android 家常菜谱应用。告诉它冰箱里有什么、几个人吃饭，它会帮你挑菜、列购物清单，再把每一步要用的食材和调料算好。
 
-**番茄炒蛋，盐该放在蛋里，还是放在番茄里？**
+**做番茄炒蛋，盐该放在蛋里，还是放在番茄里？**
 
-两人份的「鲜汁番茄炒蛋」要用 4 克盐，分两次放。打蛋时先放 1 克，等番茄边缘变软、锅里刚冒出红汁，再放 3 克盐和 5 克糖。拿不准火候时，点调味表里的「刚冒红汁时」，就能跳到这一步看示范。
+拿两人份的「鲜汁番茄炒蛋」来说，4 克盐要分两次放。打蛋时先放 1 克，等番茄边缘变软、锅里刚冒出红汁，再放剩下的 3 克和 5 克糖。拿不准什么时候算出汁，点调味表里的「刚冒红汁时」，就能跳到那一步看示范。
 
-把人数调到 4，备料表、步骤里的克数和量勺示意都会跟着变。炒蛋这一步依然计时 45 秒。
+如果临时多来两位朋友，把人数调到 4，备料表、每一步的用量和量勺示意就会一起更新。炒蛋这一步依然计时 45 秒。
 
 <p>
   <img src="docs/screenshots/seasoning_order.png" width="31%" alt="两人份番茄炒蛋，按下锅顺序列出调料用量">
@@ -16,103 +16,73 @@
 
 [看做菜演示](docs/cooking_demo.mp4) · [翻阅 120 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
 
-## 今天吃什么？
+## 从冰箱到餐桌
 
-没想好菜名，可以在「今日」直接输入「西红柿 鸡蛋 20分钟内 不辣」。冰箱里还有虾仁？搜「虾仁 鸡蛋 粤菜」，就能找到滑蛋虾仁。
+**挑一道菜。** 在「今日」搜「西红柿 鸡蛋 20分钟内 不辣」，或者打开「我的冰箱」，看看现有食材能做什么。首页从 10 道招牌菜和 120 道家用菜谱中挑选做法。想比较同一道菜的不同做法，可以到「全部菜谱」里找。
 
-「为你挑的」会从 10 道招牌菜和 120 道家用菜谱中挑出合你口味的做法。你可以在「我的」里给辣度划个范围，从微辣拖到重辣，中辣也会选中。个性化推荐默认开启。在「我的」里关掉它，首页就按菜谱原有顺序展示，忌口依然生效。
+你可以在「我的」里选好厨艺和饮食目标。刚学做饭时，简单的菜会往前排。选「省钱实惠」后，应用会按用餐人数估算这道菜要花多少钱，再和当天的预算比较。口味也可以选一个范围。关掉个性化推荐后，菜谱按原有顺序显示，忌口仍然生效。
 
-想换个吃法，点底栏第二项「自创」。打开[分类选食材](docs/screenshots/creation_foods.png)，从 11 类食材里至少选一种，就能让 AI 自由搭配。想吃得清淡些，也可以指定口味。生成的做法通过检查后，会自动存入「私房菜」并打开[分步教程](docs/screenshots/ai_tutorial.png)。
+**算算还缺什么。** 把想做的菜加入七天菜单，买菜清单就会合并相同的食材，再扣掉冰箱里的存量。默认菜价来自[石家庄市零售周报](https://www.sjz.gov.cn/columns/794a9172-e807-4fa3-8cc5-b4d321544b31/index.html)。附近超市的价格不一样？在「菜价」里拍下价签，核对手机识别出的单价并保存，下次估价就用这个数。
 
-想比较几种做法，可以同时选两三个菜系，等菜谱出来再挑一道跟做。想先看看再决定要不要保存，关掉「生成后自动加入教程」就行。
+**开火跟做。** 点「专注跟做」，从侧面看炉火，切到俯视看锅铲怎么翻。没看清的动作可以半速重播。炒菜时还炖着汤，两口锅也能分开计时。
 
-手机上登录饭事有谱就能创作，内测期间普通账号每天最多生成 5 道。切到「离线试配」也能用现成的调汁比例配菜，比如[糖醋洋葱煎豆腐盖饭](docs/screenshots/studio_steps.png)。
+**记住这顿饭。** 出锅后可以只记做过，也可以打星、写心得。哪天想补一句「下次少放半勺糖」，打开「我的 → 下厨记录」就能改。菜谱、笔记和心得都支持 [Markdown 实时预览](docs/screenshots/markdown_preview.png)。
 
-「全部菜谱」里有 2,846 条记录，同一道菜的不同做法可以对照着看。这里也保留了视频和步骤待补的版本。「古籍档案」另收录了 4,923 条原文。
+## 换个做法
 
-## 从买菜到开饭
+点底栏的「自创」，从 [11 类食材](docs/screenshots/creation_foods.png)里至少选一种。菜系和口味可以留空，也可以给同一组食材选两三个菜系，比较一下各自的做法。
 
-在菜谱里点「加菜单」，选好日期和人数。「七天菜单」可以为还没安排的日子各推荐一道菜。如果几道菜都用到鸡蛋，「买菜清单」会先算出总量，再扣掉冰箱里已有的那份。
-
-默认菜价来自[石家庄市零售周报](https://www.sjz.gov.cn/columns/794a9172-e807-4fa3-8cc5-b4d321544b31/index.html)。在附近超市买菜时，可以用「菜价」拍张价签。手机会离线识别标价和重量，折算成每斤单价。核对并保存后，应用会优先用这个价格估算菜钱。
-
-定好「开饭时间」，就能看到每道菜该几点动手。时间表按同时开火来算，几道菜共用一口锅时，记得把时间错开。
-
-开火后点「专注跟做」。从侧面看炉火大小，切到俯视看锅铲怎么翻，没看清就用半速重播。要是这边炒着菜，那边还炖着汤，可以给两口锅分别计时。
-
-出锅后点「记录这顿饭」，可以只记做过，也可以打星、选口味标签或写心得。想改评价，在「我的 → 下厨记录」里找到那一顿，点「编辑评价与心得」。选「不评价」再保存，心得仍会保留。
-
-写菜谱、笔记和心得时，输入 `**最后再放盐**` 就能[实时预览](docs/screenshots/markdown_preview.png)加粗效果。还可以用列表分清先后顺序，用引用标出下次想试的做法。
+手机上登录后就能用 AI 创作，内测期间普通账号每天最多成功生成 5 道。做法通过检查后，应用会把它存入「私房菜」并打开[分步教程](docs/screenshots/ai_tutorial.png)。如果想先看一眼再决定是否保存，关掉「生成后自动加入教程」即可。没网时还可以用「离线试配」做一道[糖醋洋葱煎豆腐盖饭](docs/screenshots/studio_steps.png)。
 
 ## 换手机时怎么保留菜谱？
 
-平时用访客模式就能做菜。想换台设备接着用，在「我的」登录账号，打开「厨房云同步」。
+平时用访客模式就能做菜。换机时，先把两台设备都升级到支持扩展同步的版本，再登录同一个账号。
 
-1. 在旧手机上选「合并本机并开启」，同步收藏、私房菜、口味偏好、下厨记录和心得。访客数据仍保留在本机。
-2. 等旧手机显示「已同步」，再在新手机登录同一账号，选「只从云端开始」。
+1. 旧手机打开「我的 → 厨房云同步」，选「合并本机并开启」。收藏、私房菜文字配方、口味偏好和下厨记录会跟随账号。
+2. 如果还要带走个人设置、冰箱库存、菜单、采购勾选、个人菜价和菜谱笔记，展开「扩展同步」，选「合并本机资料」。这个选项默认关闭，开启后仍保留本机原件。
+3. 等旧手机显示「已同步」，在新手机选「只从云端开始」。如果上一步开启了扩展同步，再选「只用云端资料」。
 
-每个账号的厨房云同步额度为 256 KiB。照片、菜谱页的个人笔记、库存和菜单留在本机。如果还想带走私房菜封面，在旧手机的「云端用量」里导出备份，把文件传到新手机，再点「合并备份」。详见[账号与同步说明](docs/accounts.md)。
+资料保存在东京，每个账号共用 256 KiB。私房菜封面留在本机。想把照片一起带走，可以在「云端用量」里导出备份，再到新手机合并。详见[账号与同步说明](docs/accounts.md)。
+
+## 近期更新
+
+- **1.15.0**　厨艺和饮食目标参与选菜。新增可单独开启的扩展同步，自创菜会检查忌口别名和辣度冲突。
+- **1.14.1**　五个栏目共用常驻标题栏。修正菜谱列表右侧的细线和自创页按钮的间距，只选食材也能生成教程。
+- **1.13.0**　首页可以关闭个性化推荐。下厨记录支持写心得，删除或清空前会先询问。
+
+[查看完整更新日志](CHANGELOG.md)
 
 ## 快速预览
 
-准备好 Python 和支持 SHA-256 仓库的 Git。项目已包含 Vue 3、Vant 4 和离线菜谱，预览网页无需安装 Node.js。
+安装 Python 和支持 SHA-256 仓库的 Git 后，运行以下命令。
 
 ```powershell
 git clone https://github.com/Windy-Field/DishPoise.git
 cd DishPoise
 python -m pip install -r requirements.txt
-python scripts/dev_server.py
-```
-
-用浏览器打开 [http://127.0.0.1:18080/](http://127.0.0.1:18080/)，切到手机模式即可预览。建议将窗口设为 `390 × 844`。
-
-### 自创一道
-
-在 Windows x64 上，运行一次 `python -B scripts/setup_local_ai.py` 安装[千问 Qwen3 1.7B](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) 和 [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)，下载约 1.87 GB。首次点生成时加载模型，之后可断网使用。模型放在 `.local/ai/`，不打进 APK。
-
-Android 端由[云函数](docs/architecture.md#手机端云创作)调用 DeepSeek。电脑关机后手机也能用。
-
-## 开发与测试
-
-想知道某个功能写在哪儿，可以先看[项目目录树](docs/project_structure.md)。推荐算法和菜谱整理流程见[系统架构](docs/architecture.md)，后端请求格式见[接口契约](backend/api_contract.json)。
-
-安装 Node.js 22 或更高版本后，在项目根目录运行以下命令。移动端交互测试默认使用本机 Edge。
-
-```powershell
-npm ci
-python scripts/check_code_style.py
-python -B scripts/verify_recipe_review.py
-npm test
-npm run test:mobile
-```
-
-在 Windows 上配好 JDK 21 和 Android SDK 后，运行 `npm run android:preview`。生成的测试包位于 `android/app/build/outputs/apk/preview/app-preview.apk`。详见 [Android 验收清单](docs/android_testing.md)。
-
-<details>
-<summary>配置在线搜谱（可选）</summary>
-
-本地搜索无需密钥。开启在线搜谱后，点「AI 帮选」或使用「找相似菜谱」时，服务端会把本次输入和候选菜谱摘要发给 DeepSeek，请它从中选一道。
-
-如果预览服务正在运行，先按 Ctrl+C 停止。然后在 PowerShell 7 中设置密钥并重启服务。
-
-```powershell
-$env:DEEPSEEK_API_KEY = Read-Host '请输入 DeepSeek API Key' -MaskInput
 python -B scripts/dev_server.py
 ```
 
-Android 的在线搜谱还需在 [api_client.js](frontend/scripts/services/api_client.js) 的 `androidBaseUrl` 填写手机能访问的 HTTPS 服务地址。在线搜谱与「自创」的云函数分开配置。
+用浏览器打开 [本机预览](http://127.0.0.1:18080/)，切到手机模式即可试用。菜谱和界面资源都在仓库里。
 
-</details>
+在 Windows x64 上体验本机 AI 创作，先运行一次 `python -B scripts/setup_local_ai.py`。脚本会下载约 1.87 GB 的模型和运行程序，保存在 `.local/ai/`。安装后可以断网生成，模型不会打进 APK。手机端使用[云端创作服务](docs/architecture.md#手机端云创作)。
 
-<details>
-<summary>维护菜谱、素材和版本</summary>
+## 开发与测试
 
-- 修改家用配方后，运行 `python -B scripts/refresh_guides.py`，一并更新应用里的菜谱和[家用菜谱手册](docs/beginner_recipes.md)。
-- 更新菜价周报用 `npm run prices`，生成桌面图标用 `npm run render:icon`。重绘动作短片需要 FFmpeg 和 libx264。只改了炒蛋和慢炖时，运行 `npm run render:motions -- egg simmer` 即可。
-- 小改动递增补丁版本（如 `1.0.0 → 1.0.1`），新增功能递增次版本（如 `1.0.0 → 1.1.0`）。同步更新 [package.json](package.json)、[package-lock.json](package-lock.json)，并将 [Android 版本编号](android/app/build.gradle) `versionCode` 加 1。
-- 日常构建和推送代码都不会公开发布 APK。仅在维护者明确要求发布时，填写[发布说明](docs/android_release.md)，在签名电脑上配置 `JAVA_HOME`、`ANDROID_HOME` 并登录 GitHub CLI。检查通过后运行 `npm run android:publish`。
+先看[项目目录树](docs/project_structure.md)定位功能，再查阅[推荐算法](docs/architecture.md#口味范围和推荐分)、[接口契约](backend/api_contract.json)和[维护与打包说明](docs/architecture.md#维护与打包)。
 
-</details>
+安装 Node.js 22 或更高版本后，在项目根目录运行以下检查。移动端交互测试默认使用本机 Edge。
+
+```powershell
+npm ci
+python -B scripts/check_code_style.py
+python -B scripts/verify_recipe_review.py
+npm test
+npm run test:backend
+npm run test:mobile
+```
+
+在 Windows 上配好 JDK 21 和 Android SDK 后，运行 `npm run android:preview`。测试包位于 `android/app/build/outputs/apk/preview/app-preview.apk`。真机测试项目见 [Android 验收清单](docs/android_testing.md)。
 
 ## 许可与来源
 
@@ -121,5 +91,3 @@ Android 的在线搜谱还需在 [api_client.js](frontend/scripts/services/api_c
 - [菜谱与营养数据](frontend/data/recipe_source_licenses.txt) · [照片署名](frontend/data/photo_credits.js) · [火候口诀出处](frontend/scripts/services/heat_guide.js)
 - [Vue](frontend/libs/vue-LICENSE.txt) · [Vant](frontend/libs/vant-LICENSE.txt) · [离线文字识别](frontend/libs/ocr/NOTICE.txt) · [Supabase](frontend/libs/supabase-LICENSE.txt) · [fflate](frontend/libs/fflate-LICENSE.txt)
 - [手写字体 Ma Shan Zheng](frontend/assets/fonts/KitchenBrush-OFL.txt) · [宋体 Noto Serif SC](frontend/assets/fonts/KitchenSerif-OFL.txt)
-
-选材和调汁功能参考了[乐活干饭](https://eat.msdfx.com/)的[公开项目](https://github.com/txegoo/lehuo-eat/tree/82f7d927b106ca678e852cd80d49a630d1e1dccf)。调味顺序参考了 The Woks of Life 的[宫保鸡丁](https://thewoksoflife.com/kung-pao-chicken/)、[鱼香茄子](https://thewoksoflife.com/fish-fragrant-eggplant-yuxiang-qiezi/)和[麻婆豆腐](https://thewoksoflife.com/ma-po-tofu-real-deal/)。熟度提示参考 [FoodSafety.gov](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)。

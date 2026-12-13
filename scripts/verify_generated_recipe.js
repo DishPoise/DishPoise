@@ -86,6 +86,12 @@ function verifyGeneratedRecipe(app) {
   raw.steps[0].action = "【鸡蛋 2 枚】【青椒 150 克】【盐 100 克】";
   assert.throws(missing, /盐量/);
   raw = makeResponse();
+  raw.steps[0].action = raw.steps[0].action + "【猪肉 120 克】切丝";
+  assert.throws(missing, /没有选择的主料/);
+  raw = makeResponse();
+  raw.steps[1].timerSeconds = Infinity;
+  assert.throws(missing, /整数秒/);
+  raw = makeResponse();
   raw.formatVersion = 2;
   assert.throws(missing, /版本/);
   raw = makeResponse();

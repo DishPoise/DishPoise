@@ -14,10 +14,12 @@ DATA_FOLDER = PROJECT_FOLDER / "frontend" / "data"
 CATALOG_PATH = "/api/v1/recipes"
 MARKET_PATH = "/api/v1/market/today"
 HEALTH_PATH = "/api/v1/health"
+# 列表从第一页开始。页码和每页条数分别设上限，过大的请求在读取菜谱前就能发现
 DEFAULT_PAGE = 1
 DEFAULT_PAGE_SIZE = 10
 MAX_PAGE_SIZE = 50
 MAX_PAGE = 10000
+# 搜索长度按字符计，正则查询共用一次时间限制，单位为秒
 MAX_SEARCH_LENGTH = 80
 MAX_QUERY_FIELDS = 12
 REGEX_SEARCH_SECONDS = 0.1

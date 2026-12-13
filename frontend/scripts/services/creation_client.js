@@ -1,4 +1,5 @@
 /* 手机只访问饭事有谱的云函数，电脑继续使用本机模型 */
+// 同一个账号短时间内重复提交相同选料时复用结果，按毫秒计算
 var CREATION_CACHE_MS = 5 * 60 * 1000;
 var CREATION_CLOUD_PATH = "/functions/v1/create-recipe";
 var CREATION_ERRORS = {

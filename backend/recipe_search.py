@@ -5,11 +5,14 @@ import os
 from urllib.request import Request, urlopen
 
 AI_SEARCH_PATH = "/api/v1/ai/resolve-recipe"
+# 请求总大小按字节计，查询长度按菜名和食材名称的总字符数计
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_CANDIDATES = 30
 MAX_QUERY_LENGTH = 500
+# 搜谱只返回一个候选编号，短回复可以减少用户等待的时间
+MODEL_TOKEN_LIMIT = 128
 MODEL_URL = "https://api.deepseek.com/chat/completions"
-DEFAULT_MODEL = "deepseek-v4-flash"
+DEFAULT_MODEL = "deepseek-flash"
 MODEL_TIMEOUT_SECONDS = 8
 MODEL_INSTRUCTIONS = """你负责为中文家常菜查找相似菜谱。比较菜名含义、主料和烹调技法
 优先选同一道菜的别名，其次选主料和技法接近的做法。单纯调料相同不算相似
@@ -36,7 +39,7 @@ def validate_recipe_search(request_data):
         raise ValueError("请提供菜名和食材列表")
     query_length = len(name)
     for material in materials:
-        if not isinstance(material, str):
+        if not isinstance(material, str) or not material.strip():
             raise ValueError("食材名称必须是文本")
         query_length = query_length + len(material)
     if query_length > MAX_QUERY_LENGTH:
@@ -51,8 +54,10 @@ def validate_recipe_search(request_data):
         if not isinstance(candidate, dict):
             raise ValueError("候选菜谱格式无效")
         candidate_id = candidate.get("id")
-        if not isinstance(candidate_id, str) or not candidate_id:
+        if not isinstance(candidate_id, str) or not candidate_id.strip():
             raise ValueError("候选菜谱缺少编号")
+        if candidate_id in candidate_ids:
+            raise ValueError("候选菜谱编号重复")
         candidate_ids.add(candidate_id)
     return candidate_ids
 
@@ -74,7 +79,7 @@ def rank_recipe_candidates(request_data, api_key):
         "messages": messages,
         "response_format": {"type": "json_object"},
         "thinking": {"type": "disabled"},
-        "max_tokens": 128,
+        "max_tokens": MODEL_TOKEN_LIMIT,
         "stream": False
     }
     model_body = json.dumps(model_payload).encode("utf-8")

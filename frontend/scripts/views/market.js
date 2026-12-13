@@ -262,11 +262,16 @@ function createMarketView() {
 
   /* 只清除所选食材的个人报价，恢复本期周报数据 */
   function restorePrice(id) {
-    delete this.personalPrices[id];
+    var prices = clonePlainData(this.personalPrices);
+    delete prices[id];
+    if (!saveExtraPart("prices", prices)) {
+      vant.showToast("菜价修改未保存");
+      return;
+    }
+    this.personalPrices = prices;
     if (this.selectedMarketIngredientId === id && !findMarketPriceItem(id, this.referencePrices)) {
       this.selectedMarketIngredientId = "";
     }
-    writeStoredJson(KITCHEN_KEYS.prices, this.personalPrices);
     this.marketPrices = mergePersonalPrices(this.referencePrices, this.personalPrices);
   }
 
@@ -275,7 +280,7 @@ function createMarketView() {
    */
   function methodConfirmScanPrice() {
     var newPerJin = this.scanConvertedPrice;
-    if (newPerJin <= 0) {
+    if (!Number.isFinite(newPerJin) || newPerJin <= 0) {
       vant.showToast("请填写有效的售价与克重");
       return;
     }
@@ -285,8 +290,13 @@ function createMarketView() {
       vant.showToast("请选择对应的食材");
       return;
     }
-    this.personalPrices[item.id] = { price: newPerJin, day: buildMealDays()[0].key };
-    writeStoredJson(KITCHEN_KEYS.prices, this.personalPrices);
+    var prices = clonePlainData(this.personalPrices);
+    prices[item.id] = { price: newPerJin, day: buildMealDays()[0].key };
+    if (!saveExtraPart("prices", prices)) {
+      vant.showToast("菜价修改未保存");
+      return;
+    }
+    this.personalPrices = prices;
     this.marketPrices = mergePersonalPrices(this.referencePrices, this.personalPrices);
     this.marketPricesEdited = true;
     this.showScanPopup = false;

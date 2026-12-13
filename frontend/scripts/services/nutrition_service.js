@@ -33,7 +33,7 @@ function lookupNutritionRow(item) {
  * 返回热量、蛋白质、碳水、脂肪、三大营养素供能占比与数据可信标识
  */
 function calculateRecipeNutrition(recipe, targetServings) {
-  if (!recipe || recipe.hasNutritionData === false) {
+  if (!recipe || !Array.isArray(recipe.ingredients) || recipe.hasNutritionData === false) {
     return {
       hasReliableData: false,
       totalKcal: 0,
@@ -48,7 +48,7 @@ function calculateRecipeNutrition(recipe, targetServings) {
   }
 
   var baseServings = recipe.baseServings;
-  if (!baseServings || baseServings <= 0) {
+  if (!Number.isFinite(baseServings) || baseServings <= 0) {
     baseServings = BASE_SERVINGS_DEFAULT;
   }
 
@@ -63,7 +63,7 @@ function calculateRecipeNutrition(recipe, targetServings) {
   var index = 0;
   for (index = 0; index < ingredients.length; index = index + 1) {
     var item = ingredients[index];
-    if (item.grams === null || item.grams === undefined || Number(item.grams) <= 0) {
+    if (!Number.isFinite(Number(item.grams)) || Number(item.grams) <= 0) {
       if (item.isMain) {
         missingMain = true;
       }
@@ -107,7 +107,7 @@ function calculateRecipeNutrition(recipe, targetServings) {
   }
 
   var safeServings = targetServings;
-  if (safeServings <= 0) {
+  if (!Number.isFinite(safeServings) || safeServings <= 0) {
     safeServings = 1;
   }
 

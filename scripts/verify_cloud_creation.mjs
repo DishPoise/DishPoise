@@ -75,6 +75,18 @@ const noIngredients = Object.assign({}, sample, { ingredients: [] });
 assert.equal((await invoke(noIngredients)).error, "input");
 const conflict = Object.assign({}, sample, { avoid: ["番茄"] });
 assert.equal((await invoke(conflict)).error, "input");
+const conflicts = [
+  { ingredients: ["西红柿"], avoid: ["番茄"] },
+  { flavors: ["不辣", "微辣"] },
+  { flavors: ["蒜香"], avoid: ["大蒜"] },
+  { ingredients: ["洗洁精"] },
+  { ingredients: ["·"] },
+  { ingredients: ["辣椒"], flavors: ["不辣"] }
+];
+for (const change of conflicts) {
+  const request = Object.assign({}, sample, change);
+  assert.equal((await invoke(request)).error, "input");
+}
 quotaError = "project_limit";
 assert.equal((await invoke(sample)).error, quotaError);
 assert.equal(modelCalls, 0);

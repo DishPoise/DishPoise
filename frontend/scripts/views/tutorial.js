@@ -5,9 +5,16 @@ function createTutorialView() {
     return { autoTutorial: readStoredJson(AUTO_TUTORIAL_KEY) !== false };
   }
 
-  /* 本机设置不随厨房账号同步 */
+  /* 仅在开启扩展同步后随账号保存 */
   function changeAutoTutorial(enabled) {
     this.autoTutorial = enabled;
+    if (extraSyncActive()) {
+      if (!saveExtraPart("settings", syncedSettings(this.accountState, enabled))) {
+        this.autoTutorial = !enabled;
+        vant.showToast("自动导入设置未保存");
+      }
+      return;
+    }
     if (!writeStoredJson(AUTO_TUTORIAL_KEY, enabled)) {
       vant.showToast("本次选择仅在当前页面生效");
     }

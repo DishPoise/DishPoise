@@ -1,10 +1,11 @@
 /* 自创页独立管理原料、偏好和临时草稿，不把生成请求写入厨房数据 */
 function createCreationView() {
+  // 用户可以用中英文标点或空格分隔多种食材
+  var splitFoods = /[、，,\s；;]+/;
   var running = null;
   var quotaRequest = null;
   var pendingLogin = null;
   var recentDishes = new Map();
-  var splitFoods = /[、，,\s；;]+/;
 
   /* 每次打开应用从空表单开始，切换底部栏目仍可回来继续 */
   function creationState() {
@@ -224,6 +225,12 @@ function createCreationView() {
     }
     if (!this.creationFoods.length) {
       this.creationMessage = "先加一种想吃的食材";
+      return false;
+    }
+    try {
+      checkCreationInput(this.creationFoods, this.creationFlavors, this.userTasteProfile.avoidIngredientIds);
+    } catch (error) {
+      this.creationMessage = error.message;
       return false;
     }
     return true;

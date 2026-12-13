@@ -26,7 +26,11 @@ function createKitchenBackupView() {
     }
     this.backupBusy = true;
     try {
-      var backup = { dishpoise: KITCHEN_FORMAT, kitchen: activeKitchen.cache.local };
+      var content = activeKitchen.cache.local;
+      if (!this.extrasEnabled) {
+        content = basicKitchenOnly(content);
+      }
+      var backup = { dishpoise: KITCHEN_FORMAT, kitchen: content };
       var text = JSON.stringify(backup);
       var bridge = getAndroidBridge();
       if (bridge) {
@@ -63,6 +67,9 @@ function createKitchenBackupView() {
         throw new Error("format");
       }
       var message = "合并到 @" + this.accountState.username + " 的厨房，开启同步时会上传文字内容。确定继续吗？";
+      if (!this.extrasEnabled && Object.keys(copyExtraSections(data.kitchen)).length) {
+        message = message + " 扩展同步尚未开启，本次只合并基础数据";
+      }
       try {
         await vant.showConfirmDialog({ title: "合并备份", message: message, confirmButtonText: "确认合并" });
       } catch (cancelled) {
@@ -74,6 +81,9 @@ function createKitchenBackupView() {
       }
       var next = Object.assign({}, current);
       var incoming = data.kitchen;
+      if (!this.extrasEnabled) {
+        incoming = basicKitchenOnly(incoming);
+      }
       var decision = { choice: "remote" };
       next.local = mergeKitchen(emptyKitchen(), incoming, current.local, decision);
       if (sameKitchenValue(current.local.taste, emptyKitchen().taste)) {

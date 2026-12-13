@@ -1,40 +1,14 @@
 /* 把模型返回的两人份文字步骤转换成应用使用的备料表、分次克重和计时 */
 var CREATION_AMOUNT = /【\s*([^【】\d]+?)\s*(\d+(?:\.\d+)?)\s*(克|g|个|枚|毫升|ml)\s*】/gi;
-var CREATION_NAMES = { "盐": "食盐", "糖": "白糖", "油": "食用油", "水": "清水", "蒜": "大蒜", "姜": "生姜", "鸡蛋液": "鸡蛋", "蛋液": "鸡蛋", "热水": "清水", "温水": "清水" };
+// 同一种调料可能有几个写法，统一名称后才能把各步骤的用量加在一起
+var CREATION_NAMES = {
+  "盐": "食盐", "糖": "白糖", "油": "食用油", "水": "清水",
+  "蒜": "大蒜", "姜": "生姜", "鸡蛋液": "鸡蛋", "蛋液": "鸡蛋",
+  "热水": "清水", "温水": "清水"
+};
+// 鸡蛋按去壳后的克重估算，低于最小值时提醒检查是否把枚数写成了克数
 var CREATION_EGG_GRAMS = 50;
 var MIN_EGG_GRAMS = 10;
-var CREATION_TEXT_LIMIT = 400;
-var CREATION_DISH_LIMIT = 42;
-var CREATION_AVOID = [
-  { id: "shrimp", pattern: /虾/ },
-  { id: "sea_bass", pattern: /鱼/ },
-  { id: "green_pepper", pattern: /青椒|辣椒|小米椒|剁椒|泡椒|辣酱|红椒|豆瓣酱/ },
-  { id: "garlic", pattern: /蒜/ },
-  { id: "pork_loin", pattern: /猪|五花肉|肉末|培根|腊肉|火腿/ },
-  { id: "tomato", pattern: /番茄|西红柿/ }
-];
-
-/* 限制原料栏为名称，分量、口味和其他要求另写在备注 */
-function validCreationName(name) {
-  return typeof name === "string" && name.length <= CREATION_RULES.maxName && /^[一-鿿A-Za-z·]+$/.test(name);
-}
-
-/* 用同一套忌口规则检查手写食材、库存候选和生成结果 */
-function creationAvoided(name, avoid) {
-  if (!validCreationName(name)) {
-    return true;
-  }
-  var food = creationFood(name);
-  if (hasAvoidedIngredient({ ingredients: [food] }, avoid)) {
-    return true;
-  }
-  for (var rule of CREATION_AVOID) {
-    if (avoid.includes(rule.id) && rule.pattern.test(name)) {
-      return true;
-    }
-  }
-  return false;
-}
 
 /* 模型只提供文字，链接、脚本和超长内容都不能进入草稿 */
 function creationText(value, limit) {
@@ -85,7 +59,7 @@ function creationGrams(food, number, unit) {
   if (food.id === "egg" && grams < MIN_EGG_GRAMS) {
     throw new Error("鸡蛋用量过小，请重新生成");
   }
-  if (!Number.isFinite(grams) || grams < 0.1 || grams > CREATION_RULES.maxGrams) {
+  if (!Number.isFinite(grams) || grams < CREATION_RULES.minGrams || grams > CREATION_RULES.maxGrams) {
     throw new Error("有食材用量超出两人份范围，请重新生成");
   }
   return Math.round(grams * 100) / 100;
@@ -98,7 +72,7 @@ function readCreationStep(raw, dish, selected) {
   }
   var title = creationText(raw.title, CREATION_RULES.maxName);
   var heat = creationText(raw.heat, CREATION_RULES.maxName);
-  var text = creationText(raw.action, CREATION_TEXT_LIMIT);
+  var text = creationText(raw.action, CREATION_RULES.maxAction);
   if (!CREATION_RULES.heats.includes(heat)) {
     throw new Error("火候无法识别");
   }
@@ -153,21 +127,16 @@ function checkCreationFoods(dish, selected, avoid) {
   if (salt && salt.grams > CREATION_RULES.maxSalt) {
     throw new Error("这份配方的盐量偏大，请重新生成");
   }
-  if (dish.flavorTags.includes("不辣")) {
-    for (var food of dish.ingredients) {
-      if (/辣椒|小米椒|剁椒|泡椒|辣酱|红油/.test(food.name)) {
-        throw new Error("调料不符合不辣要求，请重新生成");
-      }
-    }
-  }
+  checkAdditionalFoods(dish, selected);
   var instructions = dish.name;
   for (var step of dish.steps) {
     instructions = instructions + " " + step.title + " " + step.action;
   }
-  for (var rule of CREATION_AVOID) {
-    if (avoid.includes(rule.id) && rule.pattern.test(instructions)) {
-      throw new Error("做法提到了忌口食材，请换一种做法");
-    }
+  if (mentionsAvoided(instructions, avoid)) {
+    throw new Error("做法提到了忌口食材，请换一种做法");
+  }
+  if (INVALID_FOOD.test(instructions) || (dish.flavorTags.includes("不辣") && HOT_FLAVOR.test(instructions))) {
+    throw new Error("做法含有不合适的配料，请重新生成");
   }
 }
 
@@ -204,9 +173,14 @@ function appendCookingCheck(dish) {
   throw new Error("没有找到明确的加热步骤，请重新生成");
 }
 
-/* 先验证原始输出，再组装标准教程，模型不能指定已有菜谱编号 */
+/*
+ * raw 是模型返回的做法，selection 是用户选的原料和口味，avoid 是当前忌口编号
+ * 先把每步用量汇总成备料表，再与用户的选料核对，避免表里有食材却找不到下锅步骤
+ * 所有检查通过才返回草稿。调用方负责保存，因此半途出错不会写入不完整的教程
+ */
 function buildCreationDraft(raw, selection, avoid) {
   checkTutorialHeader(raw);
+  checkCreationInput(selection.ingredients, selection.flavors, avoid);
   var selected = [];
   for (var name of selection.ingredients) {
     selected.push(creationFood(name));
@@ -217,7 +191,7 @@ function buildCreationDraft(raw, selection, avoid) {
   }
   tags = tags.concat(selection.flavors);
   var dish = {
-    id: "", name: creationText(raw.name, CREATION_DISH_LIMIT), baseServings: raw.servings,
+    id: "", name: creationText(raw.name, CREATION_RULES.maxDishName), baseServings: raw.servings,
     cookMinutes: raw.minutes, difficulty: 2, difficultyLabel: "适中", flavorTags: tags,
     ingredients: [], steps: [], tasteVector: inferTasteVectorFromTags(tags)
   };

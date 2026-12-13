@@ -1,6 +1,6 @@
 /* 管理冰箱、一周菜单和购物清单，共用同一份食材和菜谱编号 */
 function createKitchenView() {
-  var maxGrams = 100000;
+  // 新食材的起始克重、搜索建议条数和未设置时的开饭时间
   var defaultGrams = 500;
   var suggestionLimit = 8;
   var defaultDinnerTime = "18:30";
@@ -23,6 +23,24 @@ function createKitchenView() {
       fridgeOnly: false,
       weekShopping: true
     };
+  }
+
+  /* 写入失败时回到最近保存的版本，避免把临时的采购状态当成已保存 */
+  function saveKitchenList(field) {
+    if (saveExtraPart(field, this[field])) {
+      return true;
+    }
+    var source = deviceKitchenExtras();
+    if (extraSyncActive()) {
+      source = activeKitchen.cache.local;
+    }
+    var fallback = [];
+    if (field === "checks") {
+      fallback = {};
+    }
+    this[field] = clonePlainData(source[field] || fallback);
+    vant.showToast("本次修改未保存，请检查数据或本机空间");
+    return false;
   }
 
   /* 仅在库存发生变化时更新查找表 */
@@ -74,7 +92,7 @@ function createKitchenView() {
   function saveStock() {
     var name = markdownText(this.foodName);
     var grams = Number(this.foodGrams);
-    if (!name || !Number.isFinite(grams) || grams <= 0 || grams > maxGrams) {
+    if (!name || !Number.isFinite(grams) || grams <= 0 || grams > STOCK_GRAMS_LIMIT) {
       vant.showToast("请填写食材和有效克重");
       return;
     }
@@ -94,7 +112,9 @@ function createKitchenView() {
       this.stock.push(found);
     }
     storeMarkdown(found, "name", this.foodName);
-    writeStoredJson(KITCHEN_KEYS.stock, this.stock);
+    if (!this.saveKitchenList("stock")) {
+      return;
+    }
     this.foodName = "";
     this.foodGrams = defaultGrams;
   }
@@ -108,7 +128,9 @@ function createKitchenView() {
   /* 删除库存时同步刷新推荐和购物清单 */
   function removeStock(index) {
     this.stock.splice(index, 1);
-    writeStoredJson(KITCHEN_KEYS.stock, this.stock);
+    if (!this.saveKitchenList("stock")) {
+      return;
+    }
     if (!this.stock.length) {
       this.fridgeOnly = false;
     }
@@ -203,7 +225,9 @@ function createKitchenView() {
       date: this.selectedDay, recipeId: dish.id, name: dish.name, servings: this.currentServings
     });
     this.pendingDish = null;
-    writeStoredJson(KITCHEN_KEYS.plan, this.plan);
+    if (!this.saveKitchenList("plan")) {
+      return;
+    }
     vant.showToast("已加入菜单");
   }
 
@@ -219,7 +243,7 @@ function createKitchenView() {
       }
       item.servings = servings;
     }
-    writeStoredJson(KITCHEN_KEYS.plan, this.plan);
+    this.saveKitchenList("plan");
   }
 
   /* 使用全库推荐，只给没有安排的日期补一道菜 */
@@ -229,7 +253,9 @@ function createKitchenView() {
       this.currentServings, this.accountState.dailyBudgetYuan
     );
     this.plan = this.plan.concat(additions);
-    writeStoredJson(KITCHEN_KEYS.plan, this.plan);
+    if (!this.saveKitchenList("plan")) {
+      return;
+    }
     vant.showToast("已补充 " + additions.length + " 天的菜单");
   }
 
@@ -254,7 +280,7 @@ function createKitchenView() {
   function togglePurchase(row) {
     var key = this.shoppingKey + row.checkKey;
     this.checks[key] = !this.checks[key];
-    writeStoredJson(KITCHEN_KEYS.checks, this.checks);
+    this.saveKitchenList("checks");
   }
 
   /* 可并行准备的菜按开始时间排序 */
@@ -290,6 +316,7 @@ function createKitchenView() {
       schedule: schedule
     },
     methods: {
+      saveKitchenList: saveKitchenList,
       selectFood: selectFood,
       selectDay: selectDay,
       toggleShoppingScope: toggleShoppingScope,

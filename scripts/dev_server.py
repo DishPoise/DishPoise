@@ -9,15 +9,25 @@ import socket
 import sys
 import tempfile
 
+# 预览服务只监听本机，端口被占用时可通过环境变量换一个端口
 SERVER_HOST = "127.0.0.1"
 SERVER_PORT = int(os.environ.get("DISHPOISE_PORT", "18080"))
+# 手机页面会同时加载多张图片，给等待处理的连接留出队列
 SERVER_QUEUE_SIZE = 64
+# 启动前只给现有服务半秒回应，避免重复启动时一直等下去
+PORT_CHECK_SECONDS = 0.5
+# 默认使用云端账号，只有本机联调旧接口时才开启 MySQL
 ENABLE_LEGACY_MYSQL = os.environ.get("DISHPOISE_LEGACY_MYSQL") == "1"
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
 
 sys.path.insert(0, PROJECT_DIR)
 from backend import catalog_api, recipe_creation, recipe_search
+
+
+def reject_nonfinite(value):
+    """标准 JSON 不接受无穷大或非数字标记"""
+    raise ValueError("无效数字 " + value)
 
 
 class MultiThreadPreviewServer(http.server.ThreadingHTTPServer):
@@ -118,13 +128,13 @@ class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > recipe_search.MAX_REQUEST_BYTES:
                 raise ValueError("请求长度无效")
-            request_data = json.loads(self.rfile.read(length))
+            request_data = json.loads(self.rfile.read(length), parse_constant=reject_nonfinite)
             if self.path == recipe_creation.CREATE_PATH:
                 selection = recipe_creation.validate_creation(request_data)
                 self.serve_creation(selection)
                 return
             recipe_search.validate_recipe_search(request_data)
-        except ValueError:
+        except (ValueError, RecursionError):
             self.send_json(400, {"error": "请检查食材、菜系和口味要求"})
             return
 
@@ -152,7 +162,7 @@ def ensure_safe_output_streams():
 def is_port_already_serving(host, port):
     """检测目标端口是否已有实例在监听，避免重复开机启动冲突"""
     probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    probe.settimeout(0.5)
+    probe.settimeout(PORT_CHECK_SECONDS)
     try:
         probe.connect((host, port))
         return True

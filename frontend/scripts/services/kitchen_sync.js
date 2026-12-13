@@ -24,10 +24,13 @@ function createKitchenApi(client) {
     if (result.error) {
       throw result.error;
     }
+    if (!result.data) {
+      throw new Error("format");
+    }
     if (result.data.conflict) {
       return null;
     }
-    if (result.data.revision !== revision + 1 || !Number.isInteger(result.data.bytes)) {
+    if (result.data.revision !== revision + 1 || !validCloudSize(result.data.bytes)) {
       throw new Error("format");
     }
     return result.data;
@@ -36,10 +39,18 @@ function createKitchenApi(client) {
   return { read: read, write: write };
 }
 
+/* 无论是读取还是写入，服务端返回的占用量都必须在账号额度内 */
+function validCloudSize(bytes) {
+  return Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= KITCHEN_SYNC.maxBytes;
+}
+
 /* 服务端只返回比本机更新的块。旧格式原样读取，确认身份和版本后再升级 */
 function readKitchenResponse(cache, known, response) {
+  if (!response || !validCloudSize(response.bytes)) {
+    throw new Error("format");
+  }
   var revision = response.revision;
-  if (!Number.isSafeInteger(revision) || revision < cache.revision || !Number.isInteger(response.bytes)) {
+  if (!Number.isSafeInteger(revision) || revision < cache.revision) {
     throw new Error("format");
   }
   if (response.legacy) {
@@ -63,7 +74,11 @@ function readKitchenResponse(cache, known, response) {
   return { kitchen: kitchen, revision: revision, bytes: response.bytes, blocks: blocks };
 }
 
-/* 版本冲突后重新读取，最多尝试三轮 */
+/*
+ * 同步当前账号的厨房，返回页面要显示的处理结果
+ * 用户的冲突选择只对刚看过的云端版本有效。若另一台设备又保存过，需要重新比较
+ * 每次等待网络后都检查会话，防止退出或切换账号后把旧结果显示给下一位用户
+ */
 async function syncKitchenSession(session, choice) {
   for (var attempt = 0; attempt < KITCHEN_SYNC.attempts; attempt = attempt + 1) {
     var cloud = await session.api.read(session.owner, session.cache);
@@ -85,6 +100,9 @@ async function syncKitchenSession(session, choice) {
     }
     if (decision.needsChoice) {
       session.conflictRevision = cloud.revision;
+      if (decision.extraConflict) {
+        return "两端同时修改了" + decision.extraConflict + "，请选择保留哪一端的改动";
+      }
       return "两端修改了同一项口味，请选择保留哪一端的改动";
     }
     session.conflictRevision = null;

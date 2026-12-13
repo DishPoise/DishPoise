@@ -142,7 +142,7 @@ function createAccountView() {
     }
   }
 
-  /* 只同步昵称和签名，城市与饮食偏好仍由当前设备保存 */
+  /* 昵称和签名由登录服务保存，其他设置走独立的同步开关 */
   async function saveOnlineProfile() {
     var details = { nickname: this.accountState.nickname, bio: this.accountState.bio };
     try {

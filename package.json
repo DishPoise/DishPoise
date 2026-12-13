@@ -1,6 +1,6 @@
 {
   "name": "zaowei-recipe",
-  "version": "1.14.1",
+  "version": "1.15.0",
   "private": true,
   "scripts": {
     "dev": "python scripts/dev_server.py",
@@ -11,6 +11,7 @@
     "autostart:stop": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 stop",
     "autostart:status": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 status",
     "test": "node scripts/verify_logic.js",
+    "test:backend": "python -B scripts/verify_backend.py",
     "test:mobile": "node scripts/verify_mobile.js",
     "android:sync": "cap sync android",
     "android:preview": "scripts\\build_android.bat preview",

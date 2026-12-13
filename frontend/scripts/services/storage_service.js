@@ -1,5 +1,6 @@
 /* 本地持久化与菜谱增删改/账号配置管理服务 */
 
+// 口味保存格式变化时更新这个编号，让旧用户的选择能按原来的含义迁移
 var TASTE_PROFILE_SCHEMA_VERSION = 5;
 
 // 旧版新建菜谱表单会预填三种食材、两条通用做法
@@ -17,6 +18,117 @@ var PREVIOUS_DISH_CHECKSUMS = {
   garlic_broccoli: [858724189, 1555698254],
   spicy_pork: [1455361962, 3061027081]
 };
+
+/* 个人资料表单和本地存储使用相同的字段长度与人数范围 */
+var PROFILE_LIMITS = {
+  nickname: 12,
+  biography: 30,
+  maxUsernameLength: 15,
+  minPasswordLength: 6,
+  maxPasswordLength: 128,
+  // 人数和每日预算的上下限同时用于设置表单、读取旧数据和推荐计算，预算单位为元
+  minServings: 1,
+  maxServings: 12,
+  minBudget: 10,
+  maxBudget: 200
+};
+
+// 这些键对应原有的本机资料，改名时要一起迁移旧数据
+var STORAGE_KEYS = {
+  recipes: "zaowei_recipes_store_v2",
+  profile: "zaowei_user_taste_profile_v2",
+  account: "zaowei_user_account_v2",
+  savedIds: "zaowei_saved_recipes_v2",
+  cookHistory: "zaowei_cook_history_v2"
+};
+
+/* 用户头像可选的 4 种暖意宣纸色板 */
+var PROFILE_AVATAR_THEMES = [
+  { id: "terracotta", label: "灶陶红", bgColor: "#FCECE4", borderColor: "#E6B49D", textColor: "#B44A28" },
+  { id: "sage", label: "竹叶青", bgColor: "#EAF3EA", borderColor: "#B5D2B8", textColor: "#2E7852" },
+  { id: "amber", label: "焦糖杏", bgColor: "#FCF2DF", borderColor: "#E7C591", textColor: "#A66316" },
+  { id: "celadon", label: "月白青", bgColor: "#EAF2F3", borderColor: "#B2CFD3", textColor: "#336B73" }
+];
+
+/* 性别、年龄段和家庭结构用于个人资料展示，不参与菜谱打分 */
+var PROFILE_GENDER_OPTIONS = [
+  { value: "unspecified", label: "保密" },
+  { value: "female", label: "女" },
+  { value: "male", label: "男" }
+];
+
+var PROFILE_AGE_GROUP_OPTIONS = [
+  { value: "unspecified", label: "不填写" },
+  { value: "under_25", label: "25岁以下" },
+  { value: "25_34", label: "25-34岁" },
+  { value: "35_44", label: "35-44岁" },
+  { value: "45_59", label: "45-59岁" },
+  { value: "60_plus", label: "60岁以上" }
+];
+
+var PROFILE_HOUSEHOLD_OPTIONS = [
+  { value: "solo", label: "一人食" },
+  { value: "couple", label: "二人世界" },
+  { value: "family_three", label: "三口之家" },
+  { value: "family_multi", label: "多代同堂" },
+  { value: "shared", label: "合租拼餐" }
+];
+
+// 熟练度编号对应推荐模块里的难度评分表
+var PROFILE_SKILL_OPTIONS = [
+  { value: "beginner", label: "厨房新手" },
+  { value: "intermediate", label: "家常熟手" },
+  { value: "expert", label: "料理达人" }
+];
+
+// 每个目标编号在推荐模块中对应一种比较方法，修改显示文字不会改变排序规则
+var PROFILE_DIETARY_GOAL_OPTIONS = [
+  { value: "balanced", label: "均衡家常" },
+  { value: "fat_loss", label: "控卡减脂" },
+  { value: "muscle_gain", label: "高蛋白增肌" },
+  { value: "low_sugar", label: "控糖清淡" },
+  { value: "budget_first", label: "省钱实惠" }
+];
+
+// 初次使用和重置时采用相同的默认值，读取旧资料时也用它补齐缺少的选项
+var DEFAULT_ACCOUNT_STATE = {
+  isLoggedIn: false,
+  nickname: "厨房体验官",
+  username: "",
+  avatarColor: "terracotta",
+  bio: "",
+  regionProvince: "北京市",
+  regionCity: "北京市",
+  regionCode: "110100",
+  regionSource: "default",
+  gender: "unspecified",
+  ageGroup: "unspecified",
+  householdType: "couple",
+  cookingSkillLevel: "beginner",
+  dietaryGoal: "balanced",
+  allowAnonymousStats: true,
+  defaultServings: 2,
+  dailyBudgetYuan: 35,
+  updatedAtText: ""
+};
+
+// 初次打开时用来展示记录样式，开启厨房同步时会跳过这些示例
+var DEFAULT_COOK_HISTORY_LIST = [
+  {
+    recipeId: "tomato_egg",
+    recipeName: "鲜汁番茄炒蛋",
+    dateText: "11-28",
+    stars: 5,
+    feedbackLabel: "合胃口"
+  },
+  {
+    recipeId: "garlic_broccoli",
+    recipeName: "蒜蓉虾仁西蓝花",
+    dateText: "11-26",
+    stars: 4,
+    feedbackLabel: "偏淡了"
+  }
+];
 
 /* 按旧版菜谱保存时的字段顺序计算校验值 */
 function dishChecksum(recipe) {
@@ -98,111 +210,6 @@ function upgradeOriginalDishes(recipes) {
   }
   return changed;
 }
-
-/* 个人资料表单和本地存储使用相同的字段长度与人数范围 */
-var PROFILE_LIMITS = {
-  nickname: 12,
-  biography: 30,
-  maxUsernameLength: 15,
-  minPasswordLength: 6,
-  maxPasswordLength: 128,
-  minServings: 1,
-  maxServings: 12,
-  minBudget: 10,
-  maxBudget: 200
-};
-
-var STORAGE_KEYS = {
-  recipes: "zaowei_recipes_store_v2",
-  profile: "zaowei_user_taste_profile_v2",
-  account: "zaowei_user_account_v2",
-  savedIds: "zaowei_saved_recipes_v2",
-  cookHistory: "zaowei_cook_history_v2"
-};
-
-/* 用户头像可选的 4 种暖意宣纸色板 */
-var PROFILE_AVATAR_THEMES = [
-  { id: "terracotta", label: "灶陶红", bgColor: "#FCECE4", borderColor: "#E6B49D", textColor: "#B44A28" },
-  { id: "sage", label: "竹叶青", bgColor: "#EAF3EA", borderColor: "#B5D2B8", textColor: "#2E7852" },
-  { id: "amber", label: "焦糖杏", bgColor: "#FCF2DF", borderColor: "#E7C591", textColor: "#A66316" },
-  { id: "celadon", label: "月白青", bgColor: "#EAF2F3", borderColor: "#B2CFD3", textColor: "#336B73" }
-];
-
-/* 用于统计画像与个性推荐的结构化个人属性选项表 */
-var PROFILE_GENDER_OPTIONS = [
-  { value: "unspecified", label: "保密" },
-  { value: "female", label: "女" },
-  { value: "male", label: "男" }
-];
-
-var PROFILE_AGE_GROUP_OPTIONS = [
-  { value: "unspecified", label: "不填写" },
-  { value: "under_25", label: "25岁以下" },
-  { value: "25_34", label: "25-34岁" },
-  { value: "35_44", label: "35-44岁" },
-  { value: "45_59", label: "45-59岁" },
-  { value: "60_plus", label: "60岁以上" }
-];
-
-var PROFILE_HOUSEHOLD_OPTIONS = [
-  { value: "solo", label: "一人食" },
-  { value: "couple", label: "二人世界" },
-  { value: "family_three", label: "三口之家" },
-  { value: "family_multi", label: "多代同堂" },
-  { value: "shared", label: "合租拼餐" }
-];
-
-var PROFILE_SKILL_OPTIONS = [
-  { value: "beginner", label: "厨房新手" },
-  { value: "intermediate", label: "家常熟手" },
-  { value: "expert", label: "料理达人" }
-];
-
-var PROFILE_DIETARY_GOAL_OPTIONS = [
-  { value: "balanced", label: "均衡家常" },
-  { value: "fat_loss", label: "控卡减脂" },
-  { value: "muscle_gain", label: "高蛋白增肌" },
-  { value: "low_sugar", label: "控糖清淡" },
-  { value: "budget_first", label: "省钱实惠" }
-];
-
-var DEFAULT_ACCOUNT_STATE = {
-  isLoggedIn: false,
-  nickname: "厨房体验官",
-  username: "",
-  avatarColor: "terracotta",
-  bio: "",
-  regionProvince: "北京市",
-  regionCity: "北京市",
-  regionCode: "110100",
-  regionSource: "default",
-  gender: "unspecified",
-  ageGroup: "unspecified",
-  householdType: "couple",
-  cookingSkillLevel: "beginner",
-  dietaryGoal: "balanced",
-  allowAnonymousStats: true,
-  defaultServings: 2,
-  dailyBudgetYuan: 35,
-  updatedAtText: ""
-};
-
-var DEFAULT_COOK_HISTORY_LIST = [
-  {
-    recipeId: "tomato_egg",
-    recipeName: "鲜汁番茄炒蛋",
-    dateText: "11-28",
-    stars: 5,
-    feedbackLabel: "合胃口"
-  },
-  {
-    recipeId: "garlic_broccoli",
-    recipeName: "蒜蓉虾仁西蓝花",
-    dateText: "11-26",
-    stars: 4,
-    feedbackLabel: "偏淡了"
-  }
-];
 
 /*
  * 安全读取本地存储 JSON 数据
@@ -290,6 +297,34 @@ function saveUserRecipesList(recipeList) {
   return saveKitchenPart("recipes", STORAGE_KEYS.recipes, recipeList);
 }
 
+/* 人数和预算在加载、保存以及排序时沿用同一组有效范围 */
+function boundedPreference(value, minimum, maximum, fallback) {
+  if (!Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.min(maximum, Math.max(minimum, Math.round(value)));
+}
+
+/* 份数必须是正整数 */
+function validServingCount(value) {
+  return boundedPreference(value, PROFILE_LIMITS.minServings, PROFILE_LIMITS.maxServings, DEFAULT_ACCOUNT_STATE.defaultServings);
+}
+
+/* 预算按设置页允许的金额区间保存 */
+function validDailyBudget(value) {
+  return boundedPreference(value, PROFILE_LIMITS.minBudget, PROFILE_LIMITS.maxBudget, DEFAULT_ACCOUNT_STATE.dailyBudgetYuan);
+}
+
+/* 只接受设置页中可选的选项，旧值不再存在时使用默认值 */
+function profileOption(choices, value, fallback) {
+  for (var option of choices) {
+    if (typeof value === "string" && (option.value === value || option.id === value)) {
+      return value;
+    }
+  }
+  return fallback;
+}
+
 /*
  * 把历史或半完整的账号配置补全为最新版本结构，避免老缓存字段缺失
  * 参数 rawAccount 为本地读取到的原始账号对象
@@ -304,9 +339,7 @@ function normalizeUserAccountState(rawAccount) {
     var nickname = String(rawAccount.nickname).trim();
     result.nickname = nickname.slice(0, PROFILE_LIMITS.nickname);
   }
-  if (rawAccount.avatarColor) {
-    result.avatarColor = String(rawAccount.avatarColor);
-  }
+  result.avatarColor = profileOption(PROFILE_AVATAR_THEMES, rawAccount.avatarColor, result.avatarColor);
   if (typeof rawAccount.bio === "string") {
     result.bio = rawAccount.bio.slice(0, PROFILE_LIMITS.biography);
   }
@@ -322,30 +355,16 @@ function normalizeUserAccountState(rawAccount) {
   if (rawAccount.regionSource) {
     result.regionSource = String(rawAccount.regionSource);
   }
-  if (rawAccount.gender) {
-    result.gender = String(rawAccount.gender);
-  }
-  if (rawAccount.ageGroup) {
-    result.ageGroup = String(rawAccount.ageGroup);
-  }
-  if (rawAccount.householdType) {
-    result.householdType = String(rawAccount.householdType);
-  }
-  if (rawAccount.cookingSkillLevel) {
-    result.cookingSkillLevel = String(rawAccount.cookingSkillLevel);
-  }
-  if (rawAccount.dietaryGoal) {
-    result.dietaryGoal = String(rawAccount.dietaryGoal);
-  }
+  result.gender = profileOption(PROFILE_GENDER_OPTIONS, rawAccount.gender, result.gender);
+  result.ageGroup = profileOption(PROFILE_AGE_GROUP_OPTIONS, rawAccount.ageGroup, result.ageGroup);
+  result.householdType = profileOption(PROFILE_HOUSEHOLD_OPTIONS, rawAccount.householdType, result.householdType);
+  result.cookingSkillLevel = profileOption(PROFILE_SKILL_OPTIONS, rawAccount.cookingSkillLevel, result.cookingSkillLevel);
+  result.dietaryGoal = profileOption(PROFILE_DIETARY_GOAL_OPTIONS, rawAccount.dietaryGoal, result.dietaryGoal);
   if (typeof rawAccount.allowAnonymousStats === "boolean") {
     result.allowAnonymousStats = rawAccount.allowAnonymousStats;
   }
-  if (typeof rawAccount.defaultServings === "number" && rawAccount.defaultServings >= PROFILE_LIMITS.minServings) {
-    result.defaultServings = rawAccount.defaultServings;
-  }
-  if (typeof rawAccount.dailyBudgetYuan === "number" && rawAccount.dailyBudgetYuan >= PROFILE_LIMITS.minBudget) {
-    result.dailyBudgetYuan = rawAccount.dailyBudgetYuan;
-  }
+  result.defaultServings = validServingCount(rawAccount.defaultServings);
+  result.dailyBudgetYuan = validDailyBudget(rawAccount.dailyBudgetYuan);
   if (typeof rawAccount.updatedAtText === "string") {
     result.updatedAtText = rawAccount.updatedAtText;
   }
@@ -432,6 +451,22 @@ function loadUserAccountState() {
  */
 function saveUserAccountState(account) {
   var preferences = normalizeUserAccountState(account);
+  if (extraSyncActive()) {
+    // 统计授权只对这台设备生效。单独改动这个开关，避免把账号资料写进访客设置
+    var original = readStoredJson(STORAGE_KEYS.account) || {};
+    if (preferences.allowAnonymousStats !== normalizeUserAccountState(original).allowAnonymousStats) {
+      original.allowAnonymousStats = preferences.allowAnonymousStats;
+      if (!writeStoredJson(STORAGE_KEYS.account, original)) {
+        return false;
+      }
+    }
+    var existing = activeKitchen.cache.local.settings;
+    var auto = true;
+    if (existing) {
+      auto = existing.autoTutorial;
+    }
+    return saveExtraPart("settings", syncedSettings(account, auto));
+  }
   delete preferences.username;
   delete preferences.isLoggedIn;
   if (account.isLoggedIn) {

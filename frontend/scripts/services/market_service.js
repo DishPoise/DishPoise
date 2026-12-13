@@ -46,6 +46,9 @@ function convertTagToPricePerJin(priceYuan, weightGrams) {
     return 0;
   }
   var perJin = (priceYuan / weightGrams) * 500;
+  if (!Number.isFinite(perJin * 10)) {
+    return 0;
+  }
   return Math.round(perJin * 10) / 10;
 }
 

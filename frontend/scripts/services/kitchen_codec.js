@@ -3,9 +3,10 @@ var KITCHEN_FORMAT = 2;
 var KITCHEN_SECTIONS = [
   { key: "saved", prefix: "s", label: "收藏", count: 128, newestFirst: false },
   { key: "recipes", prefix: "r", label: "私房菜", count: 4, newestFirst: true },
-  { key: "taste", prefix: "t", label: "口味", count: 1, newestFirst: false },
+  { key: "taste", prefix: "t0", label: "口味", count: 1, newestFirst: false },
   { key: "history", prefix: "h", label: "下厨记录", count: 64, newestFirst: true }
-];
+].concat(EXTRA_SECTIONS);
+// 限制整份资料解压后的总字节数，避免小压缩包在手机上占用过多内存
 var KITCHEN_DECODE_LIMIT = 12 * 1024 * 1024;
 
 /* 压缩后转为可放入数据库的字符串，同时记录原始长度以便限量解压 */
@@ -18,6 +19,9 @@ function encodeKitchenBlock(value) {
 
 /* 整份厨房共用解压上限，遇到损坏或不完整的数据时停止合并 */
 function decodeKitchenBlock(text, budget) {
+  if (typeof text !== "string" || text.length > KITCHEN_SYNC.maxBytes) {
+    throw new Error("format");
+  }
   var split = text.indexOf(":");
   var size = Number(text.slice(0, split));
   if (split < 1 || !Number.isSafeInteger(size) || size <= 0 || size > budget.remaining) {
@@ -35,8 +39,8 @@ function decodeKitchenBlock(text, budget) {
 
 /* 空列表也保留首块，避免把缺失的数据误认为用户清空了列表 */
 function packKitchenSection(section, value, blocks) {
-  if (section.key === "taste") {
-    blocks.t0 = encodeKitchenBlock(value);
+  if (section.optional || section.key === "taste") {
+    blocks[section.prefix] = encodeKitchenBlock(value);
     return;
   }
   var items = value.slice();
@@ -56,6 +60,9 @@ function packKitchen(kitchen, previous) {
   var blocks = {};
   for (var section of KITCHEN_SECTIONS) {
     var value = kitchen[section.key];
+    if (section.optional && value === undefined) {
+      continue;
+    }
     if (previous && sameKitchenValue(value, previous.kitchen[section.key])) {
       copyKitchenBlocks(previous.blocks, blocks, section.prefix);
     } else {
@@ -80,18 +87,26 @@ function unpackKitchen(blocks) {
   var kitchen = emptyKitchen();
   var decoded = 0;
   for (var section of KITCHEN_SECTIONS) {
+    if (section.optional || section.key === "taste") {
+      var text = blocks[section.prefix];
+      if (section.optional && text === undefined) {
+        continue;
+      }
+      if (typeof text !== "string") {
+        throw new Error("format");
+      }
+      kitchen[section.key] = decodeKitchenBlock(text, budget);
+      decoded = decoded + 1;
+      continue;
+    }
     var index = 0;
     while (blocks[section.prefix + index]) {
       var part = decodeKitchenBlock(blocks[section.prefix + index], budget);
-      if (section.key === "taste" && index === 0) {
-        kitchen.taste = part;
-      } else {
-        if (section.key === "taste" || !Array.isArray(part) || part.length > section.count) {
-          throw new Error("format");
-        }
-        for (var item of part) {
-          kitchen[section.key].push(item);
-        }
+      if (!Array.isArray(part) || part.length > section.count) {
+        throw new Error("format");
+      }
+      for (var item of part) {
+        kitchen[section.key].push(item);
       }
       index = index + 1;
     }

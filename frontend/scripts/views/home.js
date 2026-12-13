@@ -1,5 +1,6 @@
 /* 组装首页搜索、推荐和收藏的 Vue 配置，供主页面组合使用 */
 function createHomeView() {
+  // 搜索长度按字符计，加载超时按毫秒计。每页只渲染当前要看的菜谱
   var settings = {
     recipeRegexWorkerUrl: "scripts/services/recipe_regex_worker.js?v=20261201a",
     recipeRegexSymbols: ".^$*+?()[]{}|\\",
@@ -9,6 +10,7 @@ function createHomeView() {
     historicalArchiveUrl: "data/recipe_historical_archive.json?v=1.1.0",
     archiveTimeoutMs: 15000
   };
+  // 均衡家常从前多少道里挑有照片的菜，最近做过的多少道暂时往后排
   var featureRange = 48;
   var recentCount = 5;
   var dishTips = {
@@ -104,6 +106,7 @@ function createHomeView() {
     }
     var preferences = {
       recent: recent, stock: this.stockIndex,
+      goal: this.accountState.dietaryGoal, skill: this.accountState.cookingSkillLevel,
       servings: this.currentServings, budget: this.accountState.dailyBudgetYuan
     };
     return rankRecipesForUser(
@@ -119,6 +122,7 @@ function createHomeView() {
     }
     var card = wrapLibraryRecipeEntry(entry.recipe, userTaste, marketPrices, servings);
     card.stockMatch = entry.stockMatch;
+    card.goalReason = entry.goalReason;
     return card;
   }
 
@@ -228,7 +232,10 @@ function createHomeView() {
   /* 首屏优先从靠前的推荐里找到有实拍图、时间和食材估价的一道菜 */
   function featuredChoices() {
     var entries = this.filteredHomeEntries;
-    if (!this.personalized || this.homeSearchQuery || this.fridgeOnly || this.homeQuickFilter !== "all") {
+    if (!this.personalized || this.accountState.dietaryGoal !== "balanced") {
+      return entries;
+    }
+    if (this.homeSearchQuery || this.fridgeOnly || this.homeQuickFilter !== "all") {
       return entries;
     }
     var selected = [];
@@ -377,6 +384,9 @@ function createHomeView() {
     var match = this.featuredEntry.stockMatch;
     if (match && match.found > 0) {
       return "冰箱里有 " + match.found + " 种食材能用上";
+    }
+    if (this.featuredEntry.goalReason && this.accountState.dietaryGoal !== "balanced") {
+      return this.featuredEntry.goalReason;
     }
     if (dishTips[dish.id]) {
       return dishTips[dish.id];
@@ -685,6 +695,8 @@ function createHomeView() {
     beforeUnmount: stopHomeRegexSearch,
     watch: {
       homeRegexSearch: updateHomeRegexSearch,
+      "accountState.dietaryGoal": resetHomeRecipeLimit,
+      "accountState.cookingSkillLevel": resetHomeRecipeLimit,
       personalized: resetHomeRecipeLimit,
       userTasteProfile: resetHomeRecipeLimit,
       fridgeOnly: resetHomeRecipeLimit,

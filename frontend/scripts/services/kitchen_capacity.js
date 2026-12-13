@@ -1,4 +1,5 @@
 /* 分类统计采用数据库 JSON 文本的空格和分隔符，每个块都带写入版本号 */
+// 已用空间占总额度的比例达到这个值时，提前提醒用户备份
 var KITCHEN_WARNING_RATIO = 0.8;
 /* 每次成功保存都会生成新的缓存对象，旧对象释放时对应的统计也随之释放 */
 var capacityByCache = new WeakMap();
@@ -50,12 +51,19 @@ function fitKitchenSections(cloud, desired, nextBlocks) {
   var blocks = {};
   for (var change of changes) {
     var section = change.section;
+    if (section.optional && desired[section.key] === undefined && cloud.kitchen[section.key] === undefined) {
+      continue;
+    }
     if (change.growth <= 0 || used + change.growth <= KITCHEN_SYNC.maxBytes) {
       used = used + change.growth;
-      target[section.key] = desired[section.key];
+      if (desired[section.key] !== undefined) {
+        target[section.key] = desired[section.key];
+      }
       copyKitchenBlocks(nextBlocks, blocks, section.prefix);
     } else {
-      target[section.key] = cloud.kitchen[section.key];
+      if (cloud.kitchen[section.key] !== undefined) {
+        target[section.key] = cloud.kitchen[section.key];
+      }
       copyKitchenBlocks(oldBlocks, blocks, section.prefix);
       pending.push(section.label);
     }
@@ -78,15 +86,15 @@ function planKitchenWrite(cloud, desired) {
   if (!sameKitchenValue(restored, plan.target)) {
     throw new Error("format");
   }
-  var previous = cloud.blocks || {};
+  var previousBlocks = cloud.blocks || {};
   plan.put = {};
   plan.remove = [];
   for (var name of Object.keys(plan.blocks)) {
-    if (previous[name] !== plan.blocks[name]) {
+    if (previousBlocks[name] !== plan.blocks[name]) {
       plan.put[name] = plan.blocks[name];
     }
   }
-  for (var oldName of Object.keys(previous)) {
+  for (var oldName of Object.keys(previousBlocks)) {
     if (!plan.blocks[oldName]) {
       plan.remove.push(oldName);
     }

@@ -1211,6 +1211,16 @@
               </button>
             </div>
             <p v-if="kitchenMessage" role="status">{{ kitchenMessage }}</p>
+            <details v-if="kitchenEnabled" class="sync-capacity extra-settings">
+              <summary>扩展同步 <strong><span v-if="extrasEnabled">已开启</span><span v-else>未开启</span></strong></summary>
+              <p>可同步头像底色、所在省市、家庭资料、饮食目标、厨艺、人数、预算、自动导入偏好，以及冰箱、菜单、采购勾选、个人菜价和菜谱笔记</p>
+              <p>资料保存在东京，与基础数据共用 256 KiB。请先把其他设备升级至 1.15.0，旧版无法读取扩展数据</p>
+              <div v-if="!extrasEnabled" class="sync-choices">
+                <button type="button" :disabled="kitchenBusy || backupBusy" @click="changeExtraSync(true, true)">合并本机资料</button>
+                <button type="button" :disabled="kitchenBusy || backupBusy" @click="changeExtraSync(true, false)">只用云端资料</button>
+              </div>
+              <button v-else type="button" class="row-action" :disabled="kitchenBusy || backupBusy" @click="changeExtraSync(false, false)">关闭扩展同步</button>
+            </details>
             <details v-if="kitchenEnabled && capacity" class="sync-capacity">
               <summary>
                 <span>云端用量</span>
@@ -1230,7 +1240,7 @@
                 <button type="button" :disabled="backupBusy || kitchenBusy" @click="$refs.kitchenFile.click()">合并备份</button>
                 <input ref="kitchenFile" hidden type="file" accept=".json,application/json" @change="importKitchen">
               </div>
-              <p>备份含四类厨房数据和私房菜封面，请妥善保管。已有口味设置优先保留，补充备份中的忌口、收藏、菜谱和下厨记录</p>
+              <p>备份含已开启同步的资料和私房菜封面，请妥善保管</p>
             </details>
             <template v-if="!kitchenEnabled && !kitchenBlocked">
               <p>同步收藏、私房菜、口味、下厨记录和心得到东京。访客数据和照片留在本机</p>
@@ -1241,8 +1251,8 @@
             </template>
             <div v-else-if="kitchenEnabled && !kitchenPaused" class="sync-choices">
               <template v-if="kitchenConflict">
-                <button type="button" :disabled="kitchenBusy" @click="syncKitchenNow('local')">保留本机口味</button>
-                <button type="button" :disabled="kitchenBusy" @click="syncKitchenNow('remote')">采用云端口味</button>
+                <button type="button" :disabled="kitchenBusy" @click="syncKitchenNow('local')">保留本机改动</button>
+                <button type="button" :disabled="kitchenBusy" @click="syncKitchenNow('remote')">采用云端改动</button>
               </template>
               <button v-else type="button" :disabled="kitchenBusy" @click="syncKitchenNow()">立即同步</button>
             </div>
@@ -1258,7 +1268,7 @@
           <div class="recommendation-setting">
             <div>
               <strong>个性化推荐</strong>
-              <p v-if="personalized">按口味、下厨记录和冰箱食材选菜</p>
+              <p v-if="personalized">结合饮食目标、厨艺、口味和库存选菜</p>
               <p v-else>按菜谱原有顺序展示，仍会避开忌口</p>
             </div>
             <van-switch :model-value="personalized" aria-label="个性化推荐" size="23" @update:model-value="changePersonalization"></van-switch>
@@ -2482,7 +2492,7 @@
   <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.14.0"></script>
 
   <script src="data/photo_credits.js"></script>
-  <script src="scripts/services/kitchen_service.js?v=1.8.0"></script>
+  <script src="scripts/services/kitchen_service.js?v=1.15.0"></script>
   <script src="scripts/services/recipe_picks.js?v=1.13.0"></script>
   <script src="scripts/services/search_intent.js?v=1.8.0"></script>
   <script src="scripts/services/tag_reader.js"></script>
@@ -2490,9 +2500,11 @@
   <!-- 核心业务与持久化服务 -->
   <script src="scripts/services/heat_guide.js?v=1.14.0"></script>
   <script src="scripts/services/cooking_motion.js?v=1.14.0"></script>
-  <script src="scripts/services/measure_service.js?v=1.14.0"></script>
-  <script src="scripts/services/nutrition_service.js?v=20261212m"></script>
-  <script src="scripts/services/taste_engine.js?v=1.14.0"></script>
+  <script src="scripts/services/measure_service.js?v=1.15.0"></script>
+  <script src="scripts/services/nutrition_service.js?v=1.15.0"></script>
+  <script src="scripts/services/recipe_ranking.js?v=1.15.0"></script>
+  <script src="data/creation_rules.js?v=1.15.0"></script>
+  <script src="scripts/services/taste_engine.js?v=1.15.0"></script>
   <script src="scripts/services/taste_preferences.js?v=1.13.0"></script>
   <script src="scripts/services/reminder_access.js?v=1.7.1"></script>
   <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
@@ -2500,23 +2512,25 @@
   <script src="scripts/services/cover_service.js?v=20261212m"></script>
   <script src="scripts/services/editor_service.js?v=1.14.0"></script>
   <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
-  <script src="data/creation_rules.js?v=1.12.0"></script>
   <script src="data/creation_foods.js?v=1.12.0"></script>
   <script src="scripts/services/tutorial_schema.js?v=1.14.0"></script>
-  <script src="scripts/services/creation_recipe.js?v=1.12.0"></script>
+  <script src="scripts/services/creation_input.js?v=1.15.0"></script>
+  <script src="scripts/services/creation_recipe.js?v=1.15.0"></script>
   <script src="scripts/services/tutorial_import.js?v=1.11.0"></script>
-  <script src="scripts/services/creation_client.js?v=1.11.1"></script>
-  <script src="scripts/services/market_service.js?v=20261212m"></script>
+  <script src="scripts/services/creation_client.js?v=1.15.0"></script>
+  <script src="scripts/services/market_service.js?v=1.15.0"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
-  <script src="scripts/services/cloud_account.js?v=1.12.0"></script>
+  <script src="scripts/services/cloud_account.js?v=1.15.0"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.3.1"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.13.0"></script>
-  <script src="scripts/services/kitchen_merge.js?v=1.14.0"></script>
-  <script src="scripts/services/kitchen_store.js?v=1.7.0"></script>
-  <script src="scripts/services/kitchen_codec.js?v=1.7.0"></script>
-  <script src="scripts/services/kitchen_capacity.js?v=1.7.0"></script>
-  <script src="scripts/services/kitchen_sync.js?v=1.7.0"></script>
+  <script src="scripts/services/storage_service.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_extra_schema.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_extras.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_merge.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_store.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_codec.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_capacity.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_sync.js?v=1.15.0"></script>
 
   <!-- 定制厨具与开屏矢量插画 -->
   <script src="scripts/views/icons.js?v=20261212m"></script>
@@ -2524,30 +2538,31 @@
 
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.2.0"></script>
-  <script src="scripts/views/kitchen.js?v=1.14.0"></script>
+  <script src="scripts/views/kitchen.js?v=1.15.0"></script>
   <script src="scripts/views/navigation.js?v=1.14.1"></script>
   <script src="scripts/views/updates.js?v=1.8.1"></script>
-  <script src="scripts/views/home.js?v=1.14.0"></script>
+  <script src="scripts/views/home.js?v=1.15.0"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
-  <script src="scripts/views/tutorial.js?v=1.11.0"></script>
-  <script src="scripts/views/creation.js?v=1.14.1"></script>
+  <script src="scripts/views/tutorial.js?v=1.15.0"></script>
+  <script src="scripts/views/creation.js?v=1.15.0"></script>
   <script src="scripts/views/food_picker.js?v=1.14.0"></script>
-  <script src="scripts/views/market.js?v=1.13.0"></script>
+  <script src="scripts/views/market.js?v=1.15.0"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
-  <script src="scripts/views/cooking.js?v=1.14.0"></script>
+  <script src="scripts/views/cooking.js?v=1.15.0"></script>
   <script src="scripts/views/timer.js?v=1.13.0"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/meal_rating.js?v=1.14.0"></script>
   <script src="scripts/views/taste.js?v=1.14.0"></script>
   <script src="scripts/views/history.js?v=1.14.0"></script>
-  <script src="scripts/views/kitchen_backup.js?v=1.7.0"></script>
-  <script src="scripts/views/kitchen_cloud.js?v=1.8.0"></script>
-  <script src="scripts/views/account.js?v=1.12.0"></script>
+  <script src="scripts/views/kitchen_backup.js?v=1.15.0"></script>
+  <script src="scripts/views/kitchen_extras.js?v=1.15.0"></script>
+  <script src="scripts/views/kitchen_cloud.js?v=1.15.0"></script>
+  <script src="scripts/views/account.js?v=1.15.0"></script>
   <script src="scripts/views/profile.js?v=1.14.0"></script>
   <script src="scripts/views/region.js?v=1.14.0"></script>
   <script src="scripts/views/editor.js?v=1.14.0"></script>
-  <script src="scripts/app.js?v=1.14.0"></script>
+  <script src="scripts/app.js?v=1.15.0"></script>
 </body>
 </html>

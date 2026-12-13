@@ -1,18 +1,8 @@
-/* 用口味区间、菜价和难度计算推荐分，保留独立的忌口过滤和下厨反馈 */
-
-var RANK_WEIGHT_CONFIG = {
-  stockBonus: 20,
-  recentPenalty: 9,
-  completeBonus: 10,
-  photoBonus: 4,
-  budgetPenalty: 8,
-  seasoningYuan: 0.35,
-  tasteWeight: 0.48,
-  priceWeight: 0.34,
-  difficultyWeight: 0.18,
-  basePriceCostCeiling: 32,
-  feedbackStepSize: 10
-};
+/* 口味选项、忌口分组和下厨评价共用的参数 */
+// 一次评价对口味分的调整幅度
+var FEEDBACK_STEP_SIZE = 10;
+// 有克重但没有标价的辅料，每种按这笔金额估算，单位为元
+var SEASONING_YUAN = 0.35;
 
 var TASTE_DIMENSIONS = [
   { key: "savory", label: "咸鲜" },
@@ -114,14 +104,7 @@ var TASTE_STYLE_PRESETS = [
   }
 ];
 
-var AVOID_INGREDIENT_OPTIONS = [
-  { id: "shrimp", label: "虾仁" },
-  { id: "sea_bass", label: "鱼类" },
-  { id: "green_pepper", label: "青椒" },
-  { id: "garlic", label: "大蒜" },
-  { id: "pork_loin", label: "猪肉" },
-  { id: "tomato", label: "番茄" }
-];
+var AVOID_INGREDIENT_OPTIONS = CREATION_RULES.avoidOptions;
 
 var FEEDBACK_TAG_OPTIONS = [
   { id: "just_right", label: "合胃口" },
@@ -154,7 +137,7 @@ function findMarketPriceItem(ingredientId, marketList) {
  */
 function estimateRecipeCost(recipe, marketList, targetServings) {
   var baseServings = recipe.baseServings;
-  if (!baseServings || baseServings <= 0) {
+  if (!Number.isFinite(baseServings) || baseServings <= 0) {
     baseServings = BASE_SERVINGS_DEFAULT;
   }
   var totalCost = 0;
@@ -166,7 +149,7 @@ function estimateRecipeCost(recipe, marketList, targetServings) {
 
   for (index = 0; index < recipe.ingredients.length; index = index + 1) {
     var item = recipe.ingredients[index];
-    if (item.grams === null || item.grams === undefined || Number(item.grams) <= 0) {
+    if (!Number.isFinite(Number(item.grams)) || Number(item.grams) <= 0) {
       if (item.isMain) {
         missingMain = true;
       }
@@ -182,23 +165,25 @@ function estimateRecipeCost(recipe, marketList, targetServings) {
     }
     var priceRow = findMarketPriceItem(item.id, marketList);
 
-    if (priceRow && grams > 0) {
+    if (priceRow && Number.isFinite(priceRow.pricePerJin) && priceRow.pricePerJin > 0 && grams > 0) {
       pricedWeightedCount = pricedWeightedCount + 1;
       var jinWeight = grams / 500;
       totalCost = totalCost + jinWeight * priceRow.pricePerJin;
       if (item.isMain) {
-        deltaSum = deltaSum + priceRow.changePercent;
+        if (Number.isFinite(priceRow.changePercent)) {
+          deltaSum = deltaSum + priceRow.changePercent;
+        }
         pricedMainCount = pricedMainCount + 1;
       }
     } else if (item.isMain) {
       missingMain = true;
     } else if (grams > 0) {
       /* 仅当食材本身有明确克重时才加入基础调味小额摊销 */
-      totalCost = totalCost + RANK_WEIGHT_CONFIG.seasoningYuan;
+      totalCost = totalCost + SEASONING_YUAN;
     }
   }
 
-  if (pricedWeightedCount === 0 || missingMain) {
+  if (pricedWeightedCount === 0 || missingMain || !Number.isFinite(totalCost)) {
     return {
       estimatedYuan: null,
       hasPriceEstimate: false,
@@ -286,114 +271,6 @@ function matchesMarketIngredientFilter(recipe, filterIngredientId) {
 }
 
 /*
- * 综合排序比较函数（按总分从高到低排列）
- * 参数 leftItem 和 rightItem 为带评分的菜谱包装对象
- * 返回排序比较值
- */
-function compareRankedRecipes(leftItem, rightItem) {
-  return rightItem.totalScore - leftItem.totalScore;
-}
-
-/*
- * 根据用户口味、当日菜价、忌口与筛选食材对菜谱进行实时综合排序
- * 参数 recipes 为菜谱数组，userProfile 为用户偏好，marketList 为当日菜价，filterIngredientId 为可选筛选食材
- * 返回排好序的推荐卡片数据列表
- */
-function rankRecipesForUser(recipes, userProfile, marketList, filterIngredientId, preferences) {
-  var options = preferences || {};
-  var servings = options.servings || BASE_SERVINGS_DEFAULT;
-  var recent = options.recent || [];
-  var stock = options.stock || {};
-  var hasStock = Object.keys(stock).length > 0;
-  var tasteRules = buildTasteRules(userProfile);
-  var scoredList = [];
-  var index = 0;
-
-  for (index = 0; index < recipes.length; index = index + 1) {
-    var recipe = recipes[index];
-
-    if (hasAvoidedIngredient(recipe, userProfile.avoidIngredientIds)) {
-      continue;
-    }
-
-    if (!matchesMarketIngredientFilter(recipe, filterIngredientId)) {
-      continue;
-    }
-
-    var tasteMatch = scoreTasteRules(tasteRules, recipe.tasteVector);
-    var costInfo = estimateRecipeCost(recipe, marketList, servings);
-    var match = { found: 0, total: 0 };
-    if (hasStock) {
-      match = stockMatch(recipe, stock);
-    }
-
-    var rawPriceScore = 70;
-    if (costInfo.hasPriceEstimate && costInfo.estimatedYuan !== null) {
-      rawPriceScore = 100 - (costInfo.estimatedYuan / RANK_WEIGHT_CONFIG.basePriceCostCeiling) * 55;
-      if (costInfo.averageDeltaPercent < 0) {
-        rawPriceScore = rawPriceScore + Math.abs(costInfo.averageDeltaPercent) * 0.9;
-      }
-      if (rawPriceScore > 100) {
-        rawPriceScore = 100;
-      }
-      if (rawPriceScore < 35) {
-        rawPriceScore = 35;
-      }
-    }
-
-    var difficultyScore = 100;
-    if (recipe.difficulty !== null && recipe.difficulty > userProfile.preferredMaxDifficulty) {
-      difficultyScore = 62;
-    }
-
-    /* 用户没有限定口味时，把这部分权重按原比例分给价格和难度 */
-    var pricePart = rawPriceScore * RANK_WEIGHT_CONFIG.priceWeight;
-    var difficultyPart = difficultyScore * RANK_WEIGHT_CONFIG.difficultyWeight;
-    var weightedTotal = pricePart + difficultyPart;
-    if (tasteMatch === null) {
-      var remainingWeight = RANK_WEIGHT_CONFIG.priceWeight + RANK_WEIGHT_CONFIG.difficultyWeight;
-      weightedTotal = weightedTotal / remainingWeight;
-    } else {
-      weightedTotal = weightedTotal + tasteMatch * RANK_WEIGHT_CONFIG.tasteWeight;
-    }
-
-    if (match.total > 0) {
-      weightedTotal = weightedTotal + RANK_WEIGHT_CONFIG.stockBonus * match.found / match.total;
-    }
-    if (recent.includes(recipe.id)) {
-      weightedTotal = weightedTotal - RANK_WEIGHT_CONFIG.recentPenalty;
-    }
-    var photo = recipe.image || PHOTO_CREDITS[recipe.name];
-    if (photo && !String(recipe.image).includes("images/covers/")) {
-      weightedTotal = weightedTotal + RANK_WEIGHT_CONFIG.photoBonus;
-    }
-    var hasPortions = recipe.baseServings || !recipe.sourceType;
-    if (recipe.steps.length && recipe.cookMinutes && hasPortions) {
-      weightedTotal = weightedTotal + RANK_WEIGHT_CONFIG.completeBonus;
-    }
-    if (!recipe.steps.length) {
-      weightedTotal = weightedTotal - RANK_WEIGHT_CONFIG.completeBonus;
-    }
-    if (options.budget && costInfo.estimatedYuan > options.budget) {
-      weightedTotal = weightedTotal - RANK_WEIGHT_CONFIG.budgetPenalty;
-    }
-
-    scoredList.push({
-      recipe: recipe,
-      totalScore: Math.round(weightedTotal),
-      tasteMatch: tasteMatch,
-      estimatedYuan: costInfo.estimatedYuan,
-      hasPriceEstimate: costInfo.hasPriceEstimate,
-      averageDeltaPercent: costInfo.averageDeltaPercent,
-      stockMatch: match
-    });
-  }
-
-  scoredList.sort(compareRankedRecipes);
-  return scoredList;
-}
-
-/*
  * 根据菜品契合度、菜价走势与营养表现，提炼 2-3 个醒目的推荐理由徽章
  * 参数 rankedEntry 为排序后的菜谱条目
  * 返回理由字符串数组
@@ -466,7 +343,7 @@ function applyCookingFeedbackToProfile(currentProfile, recipe, ratingStars, feed
     }
   }
 
-  var step = RANK_WEIGHT_CONFIG.feedbackStepSize;
+  var step = FEEDBACK_STEP_SIZE;
   if (tags.includes("too_salty")) {
     nextProfile.savory = clampTasteValue(nextProfile.savory - step, 25, 100);
     nextProfile.light = clampTasteValue(nextProfile.light + step, 25, 100);

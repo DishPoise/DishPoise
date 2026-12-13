@@ -8,6 +8,7 @@ var verifyStudio = require("./verify_studio");
 var verifyGeneratedRecipe = require("./verify_generated_recipe");
 var verifyJournalLogic = require("./verify_journal_logic");
 var verifyMarkdownLogic = require("./verify_markdown_logic");
+var verifyPreferences = require("./verify_preferences");
 var verifyKitchenDelta = require("./verify_kitchen_delta");
 
 var FRONTEND_DIR = path.join(path.dirname(__dirname), "frontend");
@@ -468,6 +469,7 @@ function isScallionNoodles(entry) {
 function runAllVerifications() {
   var ctx = createFrontendSandbox();
   verifyKitchenDelta(ctx);
+  verifyPreferences(ctx);
   verifyStudio(ctx, verifyGuideAmounts);
   verifyGeneratedRecipe(ctx);
   verifyHomeView(ctx);

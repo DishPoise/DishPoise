@@ -35,8 +35,8 @@ flowchart TD
 首页先读取用户保存在本机的菜谱，随后按顺序加载 695 条社区食谱和 2,141 条扩展数据。手机进入搜索、编辑或菜单时优先加载，未操作时在首屏后延迟加载。完整的两份现代库最终都会读入内存。古籍和 OCR 引擎只在实际使用时载入。
 
 1. library.js 按编号去重，并建立编号索引。公用库中的检索文本由 search_intent.js 首次使用时生成并缓存。可编辑菜谱的文字始终取最新内容。
-2. 个性化推荐默认开启。开启时，taste_engine.js 先过滤忌口及选中食材，再根据口味、价格和难度计算基础分，权重分别为 48%、34% 和 18%。库存覆盖、近期已做、信息完整度、图片和预算进一步影响排序。没有能比较的口味时，价格和难度按原比例分摊口味的权重，卡片隐藏口味百分比。
-3. 关闭推荐后，home.js 直接按目录顺序列出菜谱，保留忌口和主动筛选，不读取口味分、历史或预算来排序。此时新评价只写入下厨记录。精选会跳过待补菜谱和视频索引，同名菜只展示当前顺序下的第一道。全部菜谱包含不同来源的做法。仅为当前可见的卡片计算营养。
+2. 个性化推荐默认开启。开启时，[推荐模块](../frontend/scripts/services/recipe_ranking.js)先按忌口和选定食材过滤，再根据口味、价格和厨艺与菜谱难度的匹配程度计算基础分，权重分别为 48%、34% 和 18%。库存覆盖、近期已做、信息完整度、图片和预算进一步影响排序。没有能比较的口味时，价格和难度按原比例分摊口味的权重，卡片隐藏口味百分比。
+3. 关闭推荐后，home.js 直接按目录顺序列出菜谱，保留忌口和主动筛选，不读取口味分、历史或预算来排序。此时新评价只写入下厨记录。精选会跳过待补菜谱和视频索引，同名菜只展示当前顺序下的第一道。全部菜谱包含不同来源的做法。此时只为当前可见的卡片计算营养。
 4. 输入食材、时间、预算等常用说法时，先显示本地提取的条件。按时间或预算筛选时，菜谱须有对应的时长或价格记录。正则在独立线程中执行。用户选择 AI 帮选时才发送当前需求及最多 16 条候选摘要，服务端只接受候选范围内的编号。详情编辑页的找相似菜谱沿用独立的离线回退逻辑。
 
 ## 评价和文本排版
@@ -50,6 +50,18 @@ flowchart TD
 本地口味数据第 5 版在 ranges 中保存各行首末档的下标，包含两端和中间所有档位。首次读取旧版数据时，将每个分值换成最近的档位。新版记录直接读取已保存的选择。未选的行没有记录，整行都喜欢则保留完整范围。快捷搭配用 presetIds 保存，叠选时按行取最小和最大档位，四种搭配全选视为都喜欢。
 
 taste_preferences.js 只比较用户限定且菜谱有数值的维度。例如选择微辣到重辣，辣度 50 到 100 同等匹配。超出范围时，先把菜谱数值限制在刻度两端，再计算到最近端点的差值，除以该维度的刻度跨度。将各项扣分比例取平均，用 1 减去平均值后转成百分比。自评只微调超出范围的扣分，保留手动选择的端点。雷达图逐档标点，仅在五项各选一档时连成多边形。
+
+厨艺和饮食目标取自已保存的个人设置。新手更容易看到简单的菜，熟手和达人可以看到更多难度较高的做法。难度只影响顺序。近期做过的菜会往后排，冰箱里已有的主料越齐，推荐分越高。七天菜单沿用这个顺序，同时考虑预算和主料是否重复。
+
+| 饮食目标 | 排序依据 |
+| --- | --- |
+| 均衡家常 | 看主料是否搭配了蔬菜菌菇、谷薯和蛋肉豆奶中的两类或以上 |
+| 控卡减脂 | 优先比较每人份的估算热量。没有可靠数据时，清蒸、白灼等做法可获得少量加分 |
+| 高蛋白增肌 | 比较每人份的蛋白质克数。资料不全时只参考鸡胸、鱼、豆腐等明确列出的主料 |
+| 控糖清淡 | 按甜味配料用量降低优先级，同时参考清淡程度。这里比较的是配料重量，无法换算成实际糖含量 |
+| 省钱实惠 | 比较当前人数下整道菜的估价占每日预算的比例，缺价的菜不参与这项比较 |
+
+排序在设备上完成。账号、性别、年龄和所在城市不参与打分。基础同步与扩展同步的范围见[账号说明](accounts.md#扩展同步)。
 
 ## 分步用量和菜谱筛查
 
@@ -103,7 +115,7 @@ supabase functions deploy create-recipe --project-ref "你的项目编号"
 
 例如打蛋时写「加【食盐 1 克】打散」，炒番茄时写「加【食盐 2 克】」。应用据此生成备料表中的 3 克食盐，并把两次用量分别交给对应步骤。人数变化时，配料跟着换算，计时保持不变。
 
-[教程校验](../frontend/scripts/services/tutorial_schema.js)与[食材解析](../frontend/scripts/services/creation_recipe.js)检查选料、忌口、分次用量和计时。遇到缺料或时间冲突，本机模型可以根据错误原因重做一次。结构检查无法判断成品熟度，下厨时仍要看食材状态。
+[输入校验](../frontend/scripts/services/creation_input.js)会在生成前检查食材、忌口别名和辣度冲突。单食材和多食材请求使用不同的示例。[教程校验](../frontend/scripts/services/tutorial_schema.js)与[食材解析](../frontend/scripts/services/creation_recipe.js)检查选料、忌口、分次用量和计时。遇到缺料或时间冲突，本机模型可以根据错误原因重做一次。结构检查无法判断成品熟度，下厨时仍要看食材状态。
 
 生成结束后，[导入模块](../frontend/scripts/services/tutorial_import.js)复用私房菜编辑器的校验，把合格的教程一次写入当前厨房。同名菜谱保留不同做法，配方相同则复用已有记录。保存失败可在预览里重新导入。多道菜同时生成、另有计时任务或已离开创作页时，应用不会自动跳转。
 
@@ -131,3 +143,25 @@ supabase functions deploy create-recipe --project-ref "你的项目编号"
 - 复用 [Tesseract.js](https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md) 和简体中文预训练识别文件。模型、工作线程和运行时放在 frontend/libs/ocr 中，价签照片在本机识别。
 - [DeepSeek JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)用于在线搜谱和手机自创。在线搜谱的密钥由服务端读取。ml_cluster 中的神经网络训练仍是将来的可选研究方向。
 - 新增参考图来自 Wikimedia Commons，图片文件和逐图署名分别位于 frontend/assets/images/commons 和 frontend/data/photo_credits.js。详情页保留原图和许可链接。
+
+调味顺序参考了 The Woks of Life 的[宫保鸡丁](https://thewoksoflife.com/kung-pao-chicken/)、[鱼香茄子](https://thewoksoflife.com/fish-fragrant-eggplant-yuxiang-qiezi/)和[麻婆豆腐](https://thewoksoflife.com/ma-po-tofu-real-deal/)。熟度提示参考 [FoodSafety.gov](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)。
+
+## 配置在线搜谱
+
+本地搜索无需密钥。开启在线搜谱后，点「AI 帮选」或使用「找相似菜谱」时，服务端会把本次输入和候选菜谱摘要发给 DeepSeek，请它从中选一道。
+
+如果预览服务正在运行，先按 Ctrl+C 停止。然后在 PowerShell 7 中设置密钥并重启服务。
+
+```powershell
+$env:DEEPSEEK_API_KEY = Read-Host '请输入 DeepSeek API Key' -MaskInput
+python -B scripts/dev_server.py
+```
+
+Android 的在线搜谱还需在 [api_client.js](../frontend/scripts/services/api_client.js) 的 `androidBaseUrl` 填写手机能访问的 HTTPS 服务地址。在线搜谱与「自创」的云函数分开配置。
+
+## 维护与打包
+
+- 修改家用配方后，运行 `python -B scripts/refresh_guides.py`，一并更新应用里的菜谱和[家用菜谱手册](beginner_recipes.md)。
+- 更新菜价周报用 `npm run prices`，生成桌面图标用 `npm run render:icon`。重绘动作短片需要 FFmpeg 和 libx264。只改了炒蛋和慢炖时，运行 `npm run render:motions -- egg simmer` 即可。
+- 小改动递增补丁版本（如 `1.0.0 → 1.0.1`），新增功能递增次版本（如 `1.0.0 → 1.1.0`）。同步更新 [package.json](../package.json)、[package-lock.json](../package-lock.json)，并将 [Android 版本编号](../android/app/build.gradle) `versionCode` 加 1。
+- 日常构建和推送代码都不会公开发布 APK。仅在维护者明确要求发布时，填写[发布说明](android_release.md)，在签名电脑上配置 `JAVA_HOME`、`ANDROID_HOME` 并登录 GitHub CLI。检查通过后运行 `npm run android:publish`。

@@ -16,11 +16,14 @@ FOLDER = ROOT / ".local" / "ai"
 MODEL = FOLDER / "Qwen3-1.7B-Q8_0.gguf"
 SERVER = FOLDER / "llama" / "llama-server.exe"
 HOST = "127.0.0.1"
+# 上下文长度按 token 计，包含输入的示例和模型要写出的菜谱
 CONTEXT_SIZE = 4096
+# 以下时长都以秒计。长时间没有新请求就关闭模型，把内存还给其他程序
 IDLE_SECONDS = 180
 START_SECONDS = 35
 RESPONSE_SECONDS = 60
 POLL_SECONDS = 0.3
+HEALTH_TIMEOUT_SECONDS = 1
 
 
 def available_port():
@@ -77,7 +80,7 @@ class LocalModel:
         """首次载入权重需要几秒，等待模型就绪后再提交配方"""
         deadline = time.monotonic() + START_SECONDS
         while time.monotonic() < deadline and self.process.poll() is None:
-            connection = HTTPConnection(HOST, self.port, timeout=1)
+            connection = HTTPConnection(HOST, self.port, timeout=HEALTH_TIMEOUT_SECONDS)
             try:
                 connection.request("GET", "/health")
                 if connection.getresponse().status == 200:

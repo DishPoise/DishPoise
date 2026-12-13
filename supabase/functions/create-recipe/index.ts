@@ -1,9 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import { CREATION_RULES, AVOID_INGREDIENT_OPTIONS, buildCreationDraft, creationAvoided } from "./tutorial.js";
+import { CREATION_RULES, AVOID_INGREDIENT_OPTIONS, buildCreationDraft, checkCreationInput } from "./tutorial.js";
 
+// 在线生成使用的模型和服务地址，密钥由运行环境提供
 const providerUrl = "https://api.deepseek.com/chat/completions";
 const providerModel = "deepseek-flash";
+// 等待模型的时间按毫秒计算，给手机端接收和校验结果留出时间
 const providerTimeout = 75000;
+// 选料和备注都很短，按实际收到的字节数检查整份请求
 const maxBodyBytes = 4096;
 const allowedHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -64,16 +67,7 @@ function readSelection(body: Selection) {
   const flavors = choiceList(body.flavors, rules.maxFlavors);
   const avoid = choiceList(body.avoid, AVOID_INGREDIENT_OPTIONS.length);
   const blocked = avoidIds(avoid);
-  for (const name of ingredients) {
-    if (creationAvoided(name, blocked)) {
-      throw new Error("选料与忌口冲突");
-    }
-  }
-  for (const flavor of flavors) {
-    if (!rules.flavors.includes(flavor)) {
-      throw new Error("口味不合适");
-    }
-  }
+  checkCreationInput(ingredients, flavors, blocked);
   const cuisine = body.cuisine;
   if (cuisine !== "" && !rules.cuisines.includes(cuisine)) {
     throw new Error("菜系不合适");
@@ -82,9 +76,6 @@ function readSelection(body: Selection) {
     throw new Error("备注不合适");
   }
   const idea = body.idea.trim();
-  if (!ingredients.length) {
-    throw new Error("请至少选择一种食材");
-  }
   const styles: Record<string, string> = rules.styles;
   return {
     ingredients: ingredients, cuisine: cuisine, style: styles[cuisine] || "",
@@ -92,12 +83,19 @@ function readSelection(body: Selection) {
   };
 }
 
-// 单次生成只调用一次模型，缺料或用量不对的结果不计入成功次数
+/*
+ * 把经过检查的选料和教程示例交给模型，返回通过教程校验的菜谱
+ * 云端和手机使用同一份校验逻辑，尽量避免用户花掉次数后才发现菜谱无法跟做
+ */
 async function requestDish(selection: Selection, key: string) {
   const rules = CREATION_RULES;
+  let example = rules.example;
+  if (selection.ingredients.length === 1) {
+    example = rules.singleExample;
+  }
   const prompt = [
     rules.instruction, "可选火候：" + rules.heats.join("、"),
-    "可选动作：" + Object.keys(rules.motions).join("、"), "格式示例：" + JSON.stringify(rules.example)
+    "可选动作：" + Object.keys(rules.motions).join("、"), "格式示例：" + JSON.stringify(example)
   ];
   const payload = {
     model: providerModel,

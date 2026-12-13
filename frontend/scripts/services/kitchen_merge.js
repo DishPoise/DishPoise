@@ -1,10 +1,15 @@
 /* 合并时用上次成功同步的内容区分“没有添加”和“主动取消” */
 var KITCHEN_SYNC = {
+  // 浏览器下载备份后再等一会儿释放文件地址，时间单位为毫秒
   downloadDelay: 1000,
+  // 后面接账号编号，让同一台手机的不同账号各用一份缓存
   key: "dishpoise.kitchen.v1.",
-  maxBytes: 262144,
+  // 每个账号的全部压缩资料共用 256 KiB，修改时要与数据库的限制保持一致
+  maxBytes: 256 * 1024,
+  // 两个间隔都以毫秒计。连续操作只传一次，频繁切回应用也不会反复联网
   delay: 2500,
   foregroundInterval: 120000,
+  // 另一台设备抢先写入时，最多重新读取和合并多少轮
   attempts: 3
 };
 
@@ -63,8 +68,8 @@ function mergeKitchenIds(base, local, remote) {
   return result;
 }
 
-/* 两台设备改了同一项口味时，先保留本机内容，等用户选择 */
-function mergeTasteField(base, local, remote, decision) {
+/* 两台设备改了同一个字段时，先保留本机内容，等用户选择 */
+function mergeKitchenField(base, local, remote, decision) {
   if (sameKitchenValue(local, base)) {
     return remote;
   }
@@ -86,16 +91,16 @@ function mergeKitchenTaste(base, local, remote, decision) {
   for (var key of Object.keys(taste)) {
     if (key === "personalized") {
       // 早期备份中缺少开关时按默认开启处理
-      taste.personalized = mergeTasteField(
+      taste.personalized = mergeKitchenField(
         base.personalized !== false, local.personalized !== false, remote.personalized !== false, decision
       );
     } else if (key !== "ranges" && key !== "avoidIngredientIds") {
-      taste[key] = mergeTasteField(base[key], local[key], remote[key], decision);
+      taste[key] = mergeKitchenField(base[key], local[key], remote[key], decision);
     }
   }
   for (var group of TASTE_LEVEL_GROUPS) {
     var name = group.key;
-    var range = mergeTasteField(base.ranges[name], local.ranges[name], remote.ranges[name], decision);
+    var range = mergeKitchenField(base.ranges[name], local.ranges[name], remote.ranges[name], decision);
     if (range) {
       taste.ranges[name] = range;
     }
@@ -249,7 +254,11 @@ function mergePrivateRecipes(base, local, remote, decision) {
   return result;
 }
 
-/* 三方合并只处理四类数据，结果不包含账号、定位和厨房其他设置 */
+/*
+ * base 是上次同步的共同版本，local 和 remote 分别是手机和云端现在的内容
+ * 返回合并后的新厨房。只有一端改动时直接采用那一份，两端都改过才逐项比较
+ * 遇到需要用户决定的冲突，先在 decision 里记下来，等用户确认后再写入
+ */
 function mergeKitchen(base, local, remote, decision) {
   if (sameKitchenValue(base, local)) {
     return clonePlainData(remote);
@@ -257,10 +266,12 @@ function mergeKitchen(base, local, remote, decision) {
   if (sameKitchenValue(base, remote) || sameKitchenValue(local, remote)) {
     return clonePlainData(local);
   }
-  return {
+  var result = {
     saved: mergeKitchenIds(base.saved, local.saved, remote.saved),
     recipes: mergePrivateRecipes(base.recipes, local.recipes, remote.recipes, decision),
     taste: mergeKitchenTaste(base.taste, local.taste, remote.taste, decision),
     history: mergeKitchenHistory(base.history, local.history, remote.history)
   };
+  mergeExtraSections(result, base, local, remote, decision);
+  return result;
 }
