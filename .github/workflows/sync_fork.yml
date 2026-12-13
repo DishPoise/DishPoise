@@ -1,0 +1,25 @@
+name: 同步组织仓库
+
+# 每小时第 23 分钟检查一次，也可以在组织仓库的 Actions 页面手动同步
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+# 同一时间只允许一个同步任务，避免手动操作和定时任务同时更新主分支
+concurrency: sync-dishpoise-main
+
+jobs:
+  sync:
+    # 两个仓库共用这个文件，只有组织仓库的主分支可以执行同步
+    if: github.repository == 'DishPoise/DishPoise' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # 由 GitHub 合并上游改动。遇到冲突时任务会失败，双方的提交都会保留
+      - name: 从个人仓库同步到组织仓库
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST repos/DishPoise/DishPoise/merge-upstream -f branch=main
