@@ -1,0 +1,202 @@
+/* 合并时用上次成功同步的内容区分“没有添加”和“主动取消” */
+var KITCHEN_SYNC = {
+  table: "kitchen_sync",
+  key: "dishpoise.kitchen.v1.",
+  maxBytes: 262144,
+  delay: 2500,
+  foregroundInterval: 120000,
+  attempts: 3
+};
+
+/* 生成独立编号，即使两部手机在同一毫秒保存也能区分 */
+function newKitchenId() {
+  var numbers = new Uint32Array(4);
+  window.crypto.getRandomValues(numbers);
+  return numbers.join("-");
+}
+
+/* 云端 JSON 字段顺序可能改变，逐项比较实际内容 */
+function sameKitchenValue(left, right) {
+  if (left === right) {
+    return true;
+  }
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") {
+    return false;
+  }
+  if (Array.isArray(left) !== Array.isArray(right)) {
+    return false;
+  }
+  var keys = Object.keys(left);
+  if (keys.length !== Object.keys(right).length) {
+    return false;
+  }
+  for (var key of keys) {
+    if (!sameKitchenValue(left[key], right[key])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/* 空厨房没有演示记录，口味沿用新用户的起始设置 */
+function emptyKitchen() {
+  var taste = clonePlainData(DEFAULT_USER_TASTE_PROFILE);
+  taste.schemaVersion = TASTE_PROFILE_SCHEMA_VERSION;
+  return { saved: [], recipes: [], taste: taste, history: [] };
+}
+
+/* 收藏与忌口允许多选，保留新增项并同步明确取消的项目 */
+function mergeKitchenIds(base, local, remote) {
+  if (sameKitchenValue(local, base)) {
+    return remote.slice();
+  }
+  var before = new Set(base);
+  var here = new Set(local);
+  var there = new Set(remote);
+  var result = [];
+  var ids = new Set(remote.concat(local));
+  for (var id of ids) {
+    if (!before.has(id) || (here.has(id) && there.has(id))) {
+      result.push(id);
+    }
+  }
+  return result;
+}
+
+/* 两台设备改了同一项口味时，先保留本机内容，等用户选择 */
+function mergeTasteField(base, local, remote, decision) {
+  if (sameKitchenValue(local, base)) {
+    return remote;
+  }
+  if (sameKitchenValue(remote, base) || sameKitchenValue(local, remote)) {
+    return local;
+  }
+  if (decision.choice === "remote") {
+    return remote;
+  }
+  if (decision.choice !== "local") {
+    decision.needsChoice = true;
+  }
+  return local;
+}
+
+/* 同一行的区间作为整体合并，避免产生左右端点颠倒的滑条 */
+function mergeKitchenTaste(base, local, remote, decision) {
+  var taste = emptyKitchen().taste;
+  for (var key of Object.keys(taste)) {
+    if (key !== "ranges" && key !== "avoidIngredientIds") {
+      taste[key] = mergeTasteField(base[key], local[key], remote[key], decision);
+    }
+  }
+  for (var group of TASTE_LEVEL_GROUPS) {
+    var name = group.key;
+    var range = mergeTasteField(base.ranges[name], local.ranges[name], remote.ranges[name], decision);
+    if (range) {
+      taste.ranges[name] = range;
+    }
+  }
+  taste.avoidIngredientIds = mergeKitchenIds(base.avoidIngredientIds, local.avoidIngredientIds, remote.avoidIngredientIds);
+  normalizeTasteChoices(taste);
+  return taste;
+}
+
+/* 同一份旧记录可能有多条相同评价，按出现次数区分 */
+function indexKitchenHistory(records) {
+  var result = new Map();
+  var counts = new Map();
+  for (var record of records) {
+    var key = record.recordId;
+    if (!key) {
+      var fields = [record.recipeId, record.recipeName, record.dateText, record.stars, record.feedbackLabel];
+      var fingerprint = JSON.stringify(fields);
+      var count = counts.get(fingerprint) || 0;
+      counts.set(fingerprint, count + 1);
+      key = fingerprint + count;
+    }
+    result.set(key, record);
+  }
+  return result;
+}
+
+/* 优先展示新版本带时间的记录，旧记录维持原来的相对次序 */
+function compareCookingDates(first, second) {
+  return (second.cookedAt || 0) - (first.cookedAt || 0);
+}
+
+/* 保留所有不同的下厨经历，同一次同步重试不会多出一条 */
+function mergeKitchenHistory(local, remote) {
+  var records = indexKitchenHistory(remote);
+  var incoming = indexKitchenHistory(local);
+  for (var key of incoming.keys()) {
+    if (!records.has(key)) {
+      records.set(key, incoming.get(key));
+    }
+  }
+  var result = Array.from(records.values());
+  result.sort(compareCookingDates);
+  return result;
+}
+
+/* 私房菜按编号比对，菜名相同也可以是两道不同的菜 */
+function indexPrivateRecipes(recipes) {
+  var result = new Map();
+  for (var recipe of recipes) {
+    result.set(recipe.id, recipe);
+  }
+  return result;
+}
+
+/* 双方同时改过同一道菜时另存一份，编辑与删除冲突时保留编辑 */
+function mergePrivateRecipes(base, local, remote, decision) {
+  if (sameKitchenValue(local, base)) {
+    return remote.slice();
+  }
+  if (sameKitchenValue(remote, base)) {
+    return local.slice();
+  }
+  var before = indexPrivateRecipes(base);
+  var here = indexPrivateRecipes(local);
+  var there = indexPrivateRecipes(remote);
+  var result = [];
+  var ids = new Set();
+  for (var dish of remote.concat(local)) {
+    ids.add(dish.id);
+  }
+  for (var id of ids) {
+    var original = before.get(id);
+    var left = here.get(id);
+    var right = there.get(id);
+    if (sameKitchenValue(left, original)) {
+      if (right) {
+        result.push(right);
+      }
+    } else if (sameKitchenValue(right, original) || sameKitchenValue(left, right)) {
+      if (left) {
+        result.push(left);
+      }
+    } else if (left && right) {
+      var copy = clonePlainData(left);
+      copy.id = "custom_" + newKitchenId();
+      if (!decision.photoSources) {
+        decision.photoSources = new Map();
+      }
+      decision.photoSources.set(copy.id, left.id);
+      copy.name = copy.name + "（本机副本）";
+      result.push(copy, right);
+      decision.copied = true;
+    } else {
+      result.push(left || right);
+    }
+  }
+  return result;
+}
+
+/* 三方合并只处理四类数据，结果不包含账号、定位和厨房其他设置 */
+function mergeKitchen(base, local, remote, decision) {
+  return {
+    saved: mergeKitchenIds(base.saved, local.saved, remote.saved),
+    recipes: mergePrivateRecipes(base.recipes, local.recipes, remote.recipes, decision),
+    taste: mergeKitchenTaste(base.taste, local.taste, remote.taste, decision),
+    history: mergeKitchenHistory(local.history, remote.history)
+  };
+}

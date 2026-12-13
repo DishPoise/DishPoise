@@ -2,6 +2,7 @@
 const playwright = require("playwright-core");
 const checkUpdatePage = require("./verify_updates");
 const checkCloud = require("./verify_cloud");
+const verifyKitchenSync = require("./verify_kitchen_sync");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const folder = path.resolve(__dirname, "../frontend");
@@ -527,6 +528,9 @@ async function verifyMobile() {
     assert.deepEqual(await page.evaluate(checkOcr), [12.5, 500, "tomato"]);
     await checkOldTomatoRecipe(page);
     await checkUpdatePage(page);
+    await page.reload();
+    await page.waitForFunction(loaded);
+    await verifyKitchenSync(page);
     assert.deepEqual(errors, []);
     console.log("MOBILE_TESTS_PASSED");
   } finally {

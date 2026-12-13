@@ -335,7 +335,7 @@ function createEditorView() {
     var isNew = !recipe;
     if (isNew) {
       recipe = {
-        id: "custom_" + String(Date.now()),
+        id: "custom_" + newKitchenId(),
         isCustom: true,
         tasteVector: checked.data.tasteVector
       };
@@ -346,7 +346,10 @@ function createEditorView() {
     if (isNew) {
       this.recipes.unshift(recipe);
     }
-    saveUserRecipesList(this.recipes);
+    if (!saveUserRecipesList(this.recipes)) {
+      vant.showToast("菜谱未保存，请检查本机空间");
+      return;
+    }
     this.showEditorPopup = false;
     if (isNew) {
       this.handleOpenRecipe(recipe.id);
@@ -369,8 +372,10 @@ function createEditorView() {
         nextList.push(page.recipes[index]);
       }
     }
+    if (!saveUserRecipesList(nextList)) {
+      return;
+    }
     page.recipes = nextList;
-    saveUserRecipesList(page.recipes);
 
     if (page.activeRecipeId === recipeId && page.recipes.length > 0) {
       page.activeRecipeId = page.recipes[0].id;
@@ -385,6 +390,9 @@ function createEditorView() {
     var page = this;
     var targetId = recipe.id;
     var message = "确认要从菜谱库中移除「" + recipe.name + "」吗？";
+    if (activeKitchen && recipe.isCustom) {
+      message = "删除「" + recipe.name + "」也会同步到其他设备，是否继续？";
+    }
     confirmChange("删除菜谱", message, "确认删除", confirmDeleteCurrentRecipe);
 
     /* 等待确认期间即使切换了菜谱，仍按原来的编号删除 */
@@ -407,12 +415,18 @@ function createEditorView() {
   function methodRestoreDefaultRecipes() {
     var page = this;
     var message = "将重置菜谱列表为初始 " + RECIPES_DATA.length + " 道精选菜，是否继续？";
+    if (activeKitchen) {
+      message = "恢复后会移除账号中的私房菜，同步到其他设备。访客数据保留，是否继续？";
+    }
     confirmChange("恢复内置菜谱", message, "确认恢复", confirmRestoreBuiltin);
 
     /* 复制一份默认菜谱，后续编辑不会修改原始数据 */
     function confirmRestoreBuiltin() {
-      page.recipes = clonePlainData(RECIPES_DATA);
-      saveUserRecipesList(page.recipes);
+      var original = clonePlainData(RECIPES_DATA);
+      if (!saveUserRecipesList(original)) {
+        return;
+      }
+      page.recipes = original;
       page.activeRecipeId = page.recipes[0].id;
       page.currentStepIndex = 0;
       vant.showToast("已恢复内置精选菜谱");

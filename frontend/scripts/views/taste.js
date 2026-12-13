@@ -212,8 +212,9 @@ function createTasteView() {
    */
   function methodClearAllAvoidances() {
     this.userTasteProfile.avoidIngredientIds = [];
-    saveUserTasteProfile(this.userTasteProfile);
-    vant.showToast("已清空全部忌口，菜谱已恢复展示");
+    if (saveUserTasteProfile(this.userTasteProfile)) {
+      vant.showToast("已清空全部忌口，菜谱已恢复展示");
+    }
   }
 
   /*
@@ -269,8 +270,6 @@ function createTasteView() {
       this.draftRatingStars,
       this.draftFeedbackTags
     );
-    this.userTasteProfile = nextProfile;
-    saveUserTasteProfile(this.userTasteProfile);
 
     var labels = [];
     for (var tag of this.draftFeedbackTags) {
@@ -279,17 +278,25 @@ function createTasteView() {
     if (!labels.length) {
       labels.push("只评星级");
     }
-    this.cookHistory.unshift({
+    var history = this.cookHistory.slice();
+    history.unshift({
+      recordId: newKitchenId(),
+      cookedAt: Date.now(),
       recipeId: this.activeRecipe.id,
       recipeName: this.activeRecipe.name,
       dateText: formatTodayShortDate(),
       stars: this.draftRatingStars,
       feedbackLabel: labels.join("、")
     });
-    if (this.cookHistory.length > historyLimit) {
-      this.cookHistory.pop();
+    if (!activeKitchen && history.length > historyLimit) {
+      history.pop();
     }
-    saveCookHistoryRecords(this.cookHistory);
+    if (!saveKitchenFeedback(nextProfile, history)) {
+      vant.showToast("记录未保存，请检查本机空间");
+      return;
+    }
+    this.userTasteProfile = nextProfile;
+    this.cookHistory = history;
     resetFeedback.call(this);
     vant.showToast("已记下这次评价");
   }

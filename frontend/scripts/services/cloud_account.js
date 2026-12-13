@@ -41,7 +41,7 @@ function publicAccount(user) {
   var details = user.user_metadata || {};
   var nickname = String(details.nickname || username).slice(0, PROFILE_LIMITS.nickname);
   var bio = String(details.bio || "").slice(0, PROFILE_LIMITS.biography);
-  return { username: username, nickname: nickname, bio: bio };
+  return { id: user.id, username: username, nickname: nickname, bio: bio };
 }
 
 /* Android 使用系统密钥库加密保存登录会话，浏览器只在当前标签页保留 */
@@ -225,5 +225,11 @@ function createCloudAccount() {
     }
   }
 
-  return { login: login, restore: restore, save: save, logout: logout };
+  return {
+    login: login,
+    restore: restore,
+    save: save,
+    logout: logout,
+    kitchen: createKitchenApi(client)
+  };
 }

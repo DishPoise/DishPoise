@@ -497,15 +497,21 @@ function createHomeView() {
    * 参数 recipeId 为菜谱编号
    */
   function methodToggleBookmark(recipeId) {
-    var existingIndex = this.savedRecipeIds.indexOf(recipeId);
+    var next = this.savedRecipeIds.slice();
+    var existingIndex = next.indexOf(recipeId);
+    var message = "已加入想做清单";
     if (existingIndex >= 0) {
-      this.savedRecipeIds.splice(existingIndex, 1);
-      vant.showToast("已取消收藏");
+      next.splice(existingIndex, 1);
+      message = "已取消收藏";
     } else {
-      this.savedRecipeIds.push(recipeId);
-      vant.showToast("已加入想做清单");
+      next.push(recipeId);
     }
-    saveBookmarkedIds(this.savedRecipeIds);
+    if (!saveBookmarkedIds(next)) {
+      vant.showToast("收藏未保存，请检查本机空间");
+      return;
+    }
+    this.savedRecipeIds = next;
+    vant.showToast(message);
   }
 
   /*

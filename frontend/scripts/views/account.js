@@ -42,6 +42,7 @@ function createAccountView() {
     this.accountState.username = info.username;
     this.accountState.bio = info.bio;
     this.accountState.isLoggedIn = true;
+    this.joinKitchen(info.id, cloud.kitchen);
     this.authForm.username = "";
     this.authForm.nickname = "";
     this.authMessage = "";
@@ -152,6 +153,7 @@ function createAccountView() {
       await cloud.save(details);
     } catch (error) {
       if (error.status === 401) {
+        this.leaveKitchen();
         this.accountState.isLoggedIn = false;
         this.accountState.username = "";
         this.authMessage = "登录已过期，请重新登录";
@@ -167,7 +169,9 @@ function createAccountView() {
     }
     this.authBusy = true;
     try {
+      await this.flushKitchen();
       await cloud.logout();
+      this.leaveKitchen();
       this.accountState = loadUserAccountState();
       this.currentServings = this.accountState.defaultServings;
       this.authTabMode = "login";

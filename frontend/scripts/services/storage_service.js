@@ -287,7 +287,7 @@ function loadUserRecipesList() {
  * 参数 recipeList 为最新菜谱数组
  */
 function saveUserRecipesList(recipeList) {
-  writeStoredJson(STORAGE_KEYS.recipes, recipeList);
+  return saveKitchenPart("recipes", STORAGE_KEYS.recipes, recipeList);
 }
 
 /*
@@ -470,7 +470,7 @@ function loadUserTasteProfile() {
  */
 function saveUserTasteProfile(profile) {
   profile.schemaVersion = TASTE_PROFILE_SCHEMA_VERSION;
-  return writeStoredJson(STORAGE_KEYS.profile, profile);
+  return saveKitchenPart("taste", STORAGE_KEYS.profile, profile);
 }
 
 /*
@@ -490,7 +490,7 @@ function loadBookmarkedIds() {
  * 参数 ids 为编号数组
  */
 function saveBookmarkedIds(ids) {
-  writeStoredJson(STORAGE_KEYS.savedIds, ids);
+  return saveKitchenPart("saved", STORAGE_KEYS.savedIds, ids);
 }
 
 /*
@@ -510,5 +510,5 @@ function loadCookHistoryRecords() {
  * 参数 records 为历史数组
  */
 function saveCookHistoryRecords(records) {
-  writeStoredJson(STORAGE_KEYS.cookHistory, records);
+  return saveKitchenPart("history", STORAGE_KEYS.cookHistory, records);
 }

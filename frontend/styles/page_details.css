@@ -191,6 +191,40 @@
   margin-bottom: 18px;
 }
 
+.kitchen-sync {
+  margin: 0 var(--gutter) 12px;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--zw-border);
+  font-size: 15px;
+}
+
+.kitchen-sync p {
+  margin: 6px 0 10px;
+  color: var(--zw-ink-sub);
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+.sync-choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sync-choices button {
+  min-height: 42px;
+  padding: 0 12px;
+  color: var(--zw-terra-text);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.sync-choices button:disabled {
+  opacity: 0.6;
+}
+
 .account-heading {
   display: flex;
   align-items: center;
