@@ -28,12 +28,6 @@ function createMarketView() {
     };
   }
 
-  /* 从首页进入行情页时回到全部食材 */
-  function openMarket() {
-    this.marketCategory = "all";
-    this.activeTab = "market";
-  }
-
   /* 页面挂载后请求最新零售周报，断网时沿用内置数据 */
   function loadMarketSnapshot() {
     requestApiJson("GET", API_CONFIG.marketPath, null, this.applyMarketSnapshot);
@@ -314,7 +308,6 @@ function createMarketView() {
       handleClearMarketFilter: methodClearMarketFilter,
       getPriceDeltaColor: methodGetPriceDeltaColor,
       formatPriceDeltaText: methodFormatPriceDeltaText,
-      openMarket: openMarket,
       restorePrice: restorePrice,
       handleOpenScanPopup: methodOpenScanPopup,
       handlePickScanSample: methodPickScanSample,

@@ -5,6 +5,7 @@ const checkCloud = require("./verify_cloud");
 const verifyPermissions = require("./verify_permissions");
 const verifyStudioMobile = require("./verify_studio_mobile");
 const verifyCreation = require("./verify_creation");
+const verifyJournal = require("./verify_journal");
 const verifyKitchenSync = require("./verify_kitchen_sync");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -43,7 +44,7 @@ async function checkClockPosition(page) {
   const bar = await page.locator(".van-nav-bar__content").boundingBox();
   assert.ok(lastButton.x + lastButton.width <= box.x, "顶栏时间遮挡了快捷入口");
   assert.ok(box.x + box.width <= bar.x + bar.width, "顶栏时间超出屏幕");
-  assert.match(await clock.locator("span").innerText(), /^\d{1,2}月\d{1,2}日$/);
+  assert.match(await clock.locator("span").innerText(), /^\d{2}\/\d{2}$/);
   assert.match(await clock.locator("strong").innerText(), /^\d{2}:\d{2}$/);
 }
 
@@ -60,12 +61,12 @@ async function checkHeaderClock(browser) {
   await page.goto("http://localhost/index.html");
   await page.waitForFunction(loaded);
   const clock = page.locator(".nav-clock");
-  assert.equal(await clock.getAttribute("aria-label"), "12月31日 23:59");
+  assert.equal(await clock.getAttribute("aria-label"), "12/31 23:59");
   await page.clock.fastForward(31000);
-  assert.equal(await clock.getAttribute("aria-label"), "1月1日 00:00");
+  assert.equal(await clock.getAttribute("aria-label"), "01/01 00:00");
   await page.clock.setFixedTime(new Date("2027-01-01T08:05:29+08:00"));
   await page.evaluate(resumeHeaderClock);
-  assert.equal(await clock.getAttribute("aria-label"), "1月1日 08:05");
+  assert.equal(await clock.getAttribute("aria-label"), "01/01 08:05");
   await page.close();
 }
 
@@ -577,6 +578,7 @@ async function verifyMobile() {
     await page.waitForFunction(loaded);
     await verifyKitchenSync(page);
     await verifyStudioMobile(browser, serveLocal, loaded);
+    await verifyJournal(browser, serveLocal, loaded);
     await verifyCreation(browser, serveLocal, loaded);
     assert.deepEqual(errors, []);
     console.log("MOBILE_TESTS_PASSED");

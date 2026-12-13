@@ -205,7 +205,7 @@ function createTimerView() {
       return "提前完成 · 进入下一步";
     }
     if (isLast) {
-      return "完成出锅 · 去口味自评";
+      return "完成出锅 · 记一笔";
     }
     return "完成本步 · 下一步";
   }
@@ -314,7 +314,8 @@ function createTimerView() {
     this.focusCooking = false;
     this.activeTab = "profile";
     this.profileSubPage = "main";
-    vant.showToast("出锅啦，记一笔自评吧");
+    // 等导航栏恢复上一页滚动位置后，再定位到刚做完的这顿饭
+    window.requestAnimationFrame(this.showMealJournal);
   }
 
   /* 回到对应菜谱和步骤，已删除的菜谱只允许清理任务 */
@@ -331,7 +332,9 @@ function createTimerView() {
   /* 只在分钟变化时重新计算顶栏，跨过午夜时一起更新日期 */
   function navigationClock() {
     var now = new Date(this.currentMinute * MINUTE_MS);
-    var date = (now.getMonth() + 1) + "月" + now.getDate() + "日";
+    var month = String(now.getMonth() + 1).padStart(2, "0");
+    var day = String(now.getDate()).padStart(2, "0");
+    var date = month + "/" + day;
     var time = formatLocalTime(now);
     return { date: date, time: time, timestamp: now.toISOString(), label: date + " " + time };
   }

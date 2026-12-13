@@ -47,6 +47,7 @@ var zaoweiAppConfig = {
     createTimerView(),
     createStepMarqueeView(),
     createTasteView(),
+    createHistoryView(),
     createProfileView(),
     createKitchenSyncView(),
     createKitchenBackupView(),

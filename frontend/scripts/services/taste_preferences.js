@@ -291,5 +291,8 @@ function scoreTasteRules(rules, vector) {
 
 /* 菜谱详情与推荐列表使用同一份计算规则 */
 function computeTasteMatchScore(profile, vector) {
+  if (profile.personalized === false) {
+    return null;
+  }
   return scoreTasteRules(buildTasteRules(profile), vector);
 }

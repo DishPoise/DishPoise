@@ -51,6 +51,17 @@ function verifyDelta(app, old) {
   var cache = { base: old, revision: 2, format: app.KITCHEN_FORMAT };
   var loaded = app.readKitchenResponse(cache, 2, response);
   assert.ok(app.sameKitchenValue(loaded.kitchen, changed));
+  // 心得随记录传输，清空后只留空的首块，避免旧分块再次带回记录
+  var edited = app.clonePlainData(changed);
+  edited.history[0].reflection = "下次少放盐";
+  var saved = app.planKitchenWrite(loaded, edited);
+  assert.deepEqual(Object.keys(saved.put), ["h2"]);
+  assert.equal(app.unpackKitchen(saved.blocks).history[0].reflection, "下次少放盐");
+  var empty = app.clonePlainData(edited);
+  empty.history = [];
+  var cleared = app.planKitchenWrite(loaded, empty);
+  assert.deepEqual(Array.from(cleared.remove).sort(), ["h1", "h2"]);
+  assert.equal(app.unpackKitchen(cleared.blocks).history.length, 0);
   var same = app.planKitchenWrite(loaded, changed);
   assert.equal(Object.keys(same.put).length, 0);
   var missing = Object.assign({}, next.blocks);

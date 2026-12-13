@@ -482,7 +482,7 @@ function loadBookmarkedIds() {
   if (Array.isArray(stored)) {
     return stored;
   }
-  return ["steamed_bass"];
+  return [];
 }
 
 /*
@@ -502,7 +502,7 @@ function loadCookHistoryRecords() {
   if (Array.isArray(stored)) {
     return stored;
   }
-  return clonePlainData(DEFAULT_COOK_HISTORY_LIST);
+  return [];
 }
 
 /*

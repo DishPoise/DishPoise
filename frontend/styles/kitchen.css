@@ -33,7 +33,6 @@
 .row-link,
 .pill-primary,
 .cook-tools button,
-.market-strip button,
 .week-dates button,
 .quick-foods button {
   font: inherit;
@@ -154,16 +153,13 @@
   height: 42px;
 }
 
-.market-strip {
-  display: flex;
-  overflow: auto;
-  white-space: nowrap;
-  margin: 8px var(--gutter);
-  gap: 3px;
-  scrollbar-width: none;
+.home-avoid-note {
+  margin: 4px var(--gutter);
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-.market-strip button,
 .quick-foods button {
   border-radius: 18px;
   background: var(--zw-warm-tint);
@@ -173,14 +169,8 @@
   padding-inline: 12px;
 }
 
-.market-strip button {
-  font-weight: 450;
-  border-radius: 5px;
-}
-
 .row-action,
 .stock-hint,
-.market-strip button:first-child,
 .helper a {
   color: var(--zw-terra-text);
 }

@@ -84,7 +84,12 @@ function mergeTasteField(base, local, remote, decision) {
 function mergeKitchenTaste(base, local, remote, decision) {
   var taste = emptyKitchen().taste;
   for (var key of Object.keys(taste)) {
-    if (key !== "ranges" && key !== "avoidIngredientIds") {
+    if (key === "personalized") {
+      // 早期备份中缺少开关时按默认开启处理
+      taste.personalized = mergeTasteField(
+        base.personalized !== false, local.personalized !== false, remote.personalized !== false, decision
+      );
+    } else if (key !== "ranges" && key !== "avoidIngredientIds") {
       taste[key] = mergeTasteField(base[key], local[key], remote[key], decision);
     }
   }
@@ -123,16 +128,60 @@ function compareCookingDates(first, second) {
   return (second.cookedAt || 0) - (first.cookedAt || 0);
 }
 
-/* 保留所有不同的下厨经历，同一次同步重试不会多出一条 */
-function mergeKitchenHistory(local, remote) {
-  var records = indexKitchenHistory(remote);
-  var incoming = indexKitchenHistory(local);
-  for (var key of incoming.keys()) {
-    if (!records.has(key)) {
-      records.set(key, incoming.get(key));
+/* 旧记录补上编号后，原来没动过的心得仍应视为未修改 */
+function sameRecordVersion(original, record) {
+  if (!original || !record) {
+    return original === record;
+  }
+  if (!original.recordId && record.recordId) {
+    var tagged = Object.assign({}, original, { recordId: record.recordId });
+    return sameKitchenValue(tagged, record);
+  }
+  return sameKitchenValue(original, record);
+}
+
+/* 一端删除而另一端没有改动时执行删除，同时编辑过的心得则保留 */
+function mergeCookingRecord(original, local, remote) {
+  if (sameRecordVersion(original, local)) {
+    return remote;
+  }
+  if (sameRecordVersion(original, remote) || sameKitchenValue(local, remote)) {
+    return local;
+  }
+  if (!local || !remote) {
+    return local || remote;
+  }
+
+  // 两台设备同时改写同一条心得时合在同一条记录里，不重复统计下厨次数
+  var left = local.reflection || "";
+  var right = remote.reflection || "";
+  if (!left || left === right) {
+    return remote;
+  }
+  if (!right) {
+    return local;
+  }
+  var combined = clonePlainData(remote);
+  combined.reflection = right + "\n" + left;
+  return combined;
+}
+
+/* 比较上次同步的清单，清空记录时保留另一台设备新添的菜 */
+function mergeKitchenHistory(base, local, remote) {
+  var before = indexKitchenHistory(base);
+  var here = indexKitchenHistory(local);
+  var there = indexKitchenHistory(remote);
+  var keys = new Set(there.keys());
+  for (var key of here.keys()) {
+    keys.add(key);
+  }
+  var result = [];
+  for (var id of keys) {
+    var record = mergeCookingRecord(before.get(id), here.get(id), there.get(id));
+    if (record) {
+      result.push(record);
     }
   }
-  var result = Array.from(records.values());
   result.sort(compareCookingDates);
   return result;
 }
@@ -203,6 +252,6 @@ function mergeKitchen(base, local, remote, decision) {
     saved: mergeKitchenIds(base.saved, local.saved, remote.saved),
     recipes: mergePrivateRecipes(base.recipes, local.recipes, remote.recipes, decision),
     taste: mergeKitchenTaste(base.taste, local.taste, remote.taste, decision),
-    history: mergeKitchenHistory(local.history, remote.history)
+    history: mergeKitchenHistory(base.history, local.history, remote.history)
   };
 }

@@ -1,14 +1,5 @@
-/* 首页选材入口和离线试配共用选项样式 */
-.recipe-shortcuts {
-  margin: -5px var(--gutter) 8px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--zw-border);
-  display: flex;
-  gap: 18px;
-}
-
-.recipe-shortcuts button,
-.recipe-workbench button:not(.van-popup__close-icon) {
+/* 离线试配的食材和做法选项 */
+.recipe-workbench button {
   border: none;
   background: none;
   font: inherit;
@@ -17,36 +8,6 @@
   padding: 0;
   cursor: pointer;
   min-height: 42px;
-}
-
-.recipe-shortcuts .van-icon,
-.sauce-choice .van-icon {
-  margin-right: 4px;
-  vertical-align: -2px;
-  font-size: 17px;
-}
-
-.pick-summary {
-  margin: 0 var(--gutter) 8px;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--leaf);
-}
-
-.pick-summary button {
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-.recipe-workbench.van-popup {
-  display: flex;
-  flex-direction: column;
-  max-height: 89vh;
-  max-height: 89dvh;
-  background: var(--zw-paper);
-  color: var(--zw-ink);
 }
 
 .recipe-workbench header,
@@ -108,10 +69,6 @@
   background: var(--leaf);
   color: white;
   font-weight: 650;
-}
-
-.recipe-workbench .sauce-choice {
-  margin-top: 10px;
 }
 
 .recipe-workbench footer {

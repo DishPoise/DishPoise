@@ -6,6 +6,7 @@ var vm = require("vm");
 var verifyMotion = require("./verify_motion");
 var verifyStudio = require("./verify_studio");
 var verifyGeneratedRecipe = require("./verify_generated_recipe");
+var verifyJournalLogic = require("./verify_journal_logic");
 var verifyKitchenDelta = require("./verify_kitchen_delta");
 
 var FRONTEND_DIR = path.join(path.dirname(__dirname), "frontend");
@@ -468,6 +469,7 @@ function runAllVerifications() {
   verifyStudio(ctx, verifyGuideAmounts);
   verifyGeneratedRecipe(ctx);
   verifyHomeView(ctx);
+  verifyJournalLogic(ctx);
   verifyMarketView(ctx);
   verifyShopping(ctx);
   verifySearchIntent(ctx);

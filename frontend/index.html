@@ -9,13 +9,13 @@
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
   <link rel="stylesheet" href="styles/app_custom.css?v=1.12.1">
-  <link rel="stylesheet" href="styles/page_details.css?v=1.7.0">
-  <link rel="stylesheet" href="styles/kitchen.css?v=1.12.1">
+  <link rel="stylesheet" href="styles/page_details.css?v=1.13.0">
+  <link rel="stylesheet" href="styles/kitchen.css?v=1.13.0">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.2.0">
   <link rel="stylesheet" href="styles/cooking_film.css?v=1.2.0">
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
   <link rel="stylesheet" href="styles/updates.css?v=1.8.1">
-  <link rel="stylesheet" href="styles/recipe_studio.css?v=1.9.0">
+  <link rel="stylesheet" href="styles/recipe_studio.css?v=1.13.0">
   <link rel="stylesheet" href="styles/creation.css?v=1.12.0">
   <link rel="stylesheet" href="styles/food_picker.css?v=1.12.0">
   <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
@@ -333,13 +333,6 @@
           shape="round"
           clearable
         ></van-search>
-        <div v-if="homeLibraryMode !== 'archive'" class="recipe-shortcuts">
-          <button type="button" @click="openPicks"><van-icon name="filter-o"></van-icon>选食材和菜系</button>
-        </div>
-        <div v-if="pickSummary && homeLibraryMode !== 'archive'" class="pick-summary">
-          <span>{{ pickSummary }}</span>
-          <button class="row-action" type="button" @click="clearPicks">清除筛选</button>
-        </div>
         <div role="status">
           <p v-if="homeRegexError" class="recipe-search-status recipe-search-error">{{ homeRegexError }}</p>
           <p v-else-if="homeRegexPending" class="recipe-search-status">正在匹配菜谱</p>
@@ -381,14 +374,16 @@
           <button @click="openKitchen('schedule')"><img src="assets/icons/alarm.svg" alt="">开饭时间</button>
         </nav>
         <div v-if="fridgeOnly && homeLibraryMode !== 'archive'" class="search-detail">
-          按已有食材匹配 · 优先用库存
+          按冰箱食材筛选
           <button class="row-action" @click="clearStockSearch">取消</button>
         </div>
         <p class="helper loading-library" v-if="loadedLibraries < 2 && !libraryError">正在翻菜谱…</p>
         <!-- 选择菜谱范围 -->
         <div class="home-library-tabs-wrap">
           <van-tabs v-model:active="homeLibraryMode" line-width="28">
-            <van-tab name="recommended" title="为你挑的"></van-tab>
+            <van-tab name="recommended">
+              <template #title><span v-if="personalized">为你挑的</span><span v-else>家常精选</span></template>
+            </van-tab>
             <van-tab name="all_modern" title="全部菜谱"></van-tab>
             <van-tab name="archive" title="古籍档案"></van-tab>
           </van-tabs>
@@ -427,22 +422,10 @@
           </van-button>
         </div>
 
-        <!-- 已勾选忌口时的提醒与一键恢复条 -->
-        <div v-if="avoidedIngredientLabels.length > 0 && homeLibraryMode !== 'archive'" class="avoid-active-banner">
-          <span class="avoid-banner-text">
-            已按忌口隐藏含「{{ avoidedSummaryText }}」的菜谱
-          </span>
-          <van-button
-            size="mini"
-            plain
-            type="primary"
-            round
-            class="btn-no-wrap"
-            @click="handleClearAllAvoidances"
-          >
-            清空忌口
-          </van-button>
-        </div>
+        <!-- 在首页提示生效的忌口，调整入口保留在个人页 -->
+        <p v-if="avoidedIngredientLabels.length && homeLibraryMode !== 'archive'" class="home-avoid-note">
+          已避开{{ avoidedSummaryText }}
+        </p>
 
         <!-- 选中特价食材后的筛选提示条 -->
         <div v-if="selectedMarketIngredientId" class="section-pad">
@@ -457,12 +440,6 @@
           </van-tag>
         </div>
 
-        <div v-if="homeLibraryMode !== 'archive' && !homeSearchQuery" class="market-strip">
-          <button class="row-action" @click="openMarket">参考菜价 ›</button>
-          <button v-for="item in marketPrices.slice(0,6)" :key="item.id" @click="handleToggleMarketFilter(item.id)">
-            {{ item.name }} ¥{{ item.pricePerJin.toFixed(2) }}/斤
-          </button>
-        </div>
         <div class="section-heading-row">
           <div>
             <div class="section-heading-title">
@@ -1219,10 +1196,10 @@
                 <div class="macro-num">{{ customRecipeCount }}</div>
                 <div class="macro-name">私房菜</div>
               </div>
-              <div class="account-stat-box">
-                <div class="macro-num">{{ cookHistory.length }}</div>
-                <div class="macro-name">下厨记录</div>
-              </div>
+              <button type="button" class="account-stat-box history-link" aria-label="查看下厨记录" @click="showMealJournal">
+                <span class="macro-num">{{ cookHistory.length }}</span>
+                <span class="macro-name">下厨记录 <van-icon name="arrow"></van-icon></span>
+              </button>
             </div>
           </div>
 
@@ -1257,7 +1234,7 @@
               <p>备份含四类厨房数据和私房菜封面，请妥善保管。已有口味设置优先保留，补充备份中的忌口、收藏、菜谱和下厨记录</p>
             </details>
             <template v-if="!kitchenEnabled && !kitchenBlocked">
-              <p>同步收藏、私房菜、口味与下厨记录到东京。原来的访客数据和照片留在本机</p>
+              <p>同步收藏、私房菜、口味、下厨记录和心得到东京。访客数据和照片留在本机</p>
               <div class="sync-choices">
                 <button type="button" @click="enableKitchen(true)">合并本机并开启</button>
                 <button type="button" @click="enableKitchen(false)">只从云端开始</button>
@@ -1279,8 +1256,15 @@
             <van-icon name="arrow"></van-icon>
           </div>
 
-          <!-- 只有保存后，口味范围才会参与推荐 -->
-          <section class="taste-panel" aria-label="口味偏好">
+          <div class="recommendation-setting">
+            <div>
+              <strong>个性化推荐</strong>
+              <p v-if="personalized">按口味、下厨记录和冰箱食材选菜</p>
+              <p v-else>按菜谱原有顺序展示，仍会避开忌口</p>
+            </div>
+            <van-switch :model-value="personalized" aria-label="个性化推荐" size="23" @update:model-value="changePersonalization"></van-switch>
+          </div>
+          <section v-show="personalized" class="taste-panel" aria-label="口味偏好">
             <div class="taste-line taste-heading">
               <h2>口味偏好</h2>
               <button type="button" :aria-pressed="tasteState === 'all'" @click="setEveryTaste(tasteState !== 'all')">都喜欢</button>
@@ -1296,7 +1280,6 @@
                 @click="handleApplyTastePreset(preset.id)"
               >{{ preset.label }}</button>
             </div>
-            <p class="taste-help">搭配可以多选，手动调节后转为自选</p>
             <taste-range
               v-for="group in tasteLevelGroups"
               :key="group.key"
@@ -1386,62 +1369,87 @@
             </div>
           </van-cell-group>
 
-          <!-- 做完自评闭环 -->
-          <van-cell-group v-if="activeRecipe" inset title="这顿吃得怎么样？">
-            <div class="feedback-form">
-              <div class="feedback-header">
-                <img
-                  :src="getRecipeCoverImage(activeRecipe)"
-                  :alt="activeRecipe.name"
-                  class="feedback-cover"
-                >
-                <div class="grow-content">
-                  <div class="detail-title">{{ activeRecipe.name }}</div>
-                  <div v-if="activeRecipeMatchScore !== null" class="feedback-score">{{ activeRecipeMatchScore }}% 合口味</div>
+          <div ref="mealJournal" class="meal-journal">
+            <van-cell-group v-if="activeRecipe" inset title="这顿吃得怎么样？">
+              <div class="feedback-form">
+                <div class="feedback-header">
+                  <img
+                    :src="getRecipeCoverImage(activeRecipe)"
+                    :alt="activeRecipe.name"
+                    class="feedback-cover"
+                  >
+                  <div class="grow-content">
+                    <div class="detail-title">{{ activeRecipe.name }}</div>
+                    <div v-if="activeRecipeMatchScore !== null" class="feedback-score">{{ activeRecipeMatchScore }}% 合口味</div>
+                  </div>
+                  <van-rate
+                    v-model="draftRatingStars"
+                    color="#D4882A"
+                    void-color="#DFD2C1"
+                    :size="20"
+                  ></van-rate>
                 </div>
-                <van-rate
-                  v-model="draftRatingStars"
-                  color="#D4882A"
-                  void-color="#DFD2C1"
-                  :size="20"
-                ></van-rate>
-              </div>
 
-              <span class="taste-help">可以多选，再点取消，也可以只打星</span>
-              <div class="btn-grid-5">
-                <van-button
-                  v-for="tag in feedbackTagOptions"
-                  :key="tag.id"
-                  size="mini"
-                  round
-                  :type="getFeedbackButtonType(tag.id)"
-                  :plain="!draftFeedbackTags.includes(tag.id)"
-                  :aria-pressed="draftFeedbackTags.includes(tag.id)"
-                  @click="handleSelectFeedbackTag(tag.id)"
-                >
-                  {{ tag.label }}
+                <div class="btn-grid-5">
+                  <van-button
+                    v-for="tag in feedbackTagOptions"
+                    :key="tag.id"
+                    size="mini"
+                    round
+                    :type="getFeedbackButtonType(tag.id)"
+                    :plain="!draftFeedbackTags.includes(tag.id)"
+                    :aria-pressed="draftFeedbackTags.includes(tag.id)"
+                    @click="handleSelectFeedbackTag(tag.id)"
+                  >
+                    {{ tag.label }}
+                  </van-button>
+                </div>
+
+                <textarea class="meal-reflection" rows="2" v-model="draftReflection" :maxlength="reflectionLimit" aria-label="这次下厨的心得"
+                  placeholder="写点心得（选填）"></textarea>
+                <span v-if="kitchenEnabled" class="taste-help">心得会随下厨记录同步</span>
+                <van-button type="primary" block round size="small" @click="handleSubmitCookingFeedback">
+                  记录这顿饭
                 </van-button>
               </div>
+            </van-cell-group>
 
-              <van-button type="primary" block round size="small" @click="handleSubmitCookingFeedback">
-                记录这顿饭
-              </van-button>
-            </div>
-          </van-cell-group>
-
-          <!-- 最近下厨记录 -->
-          <van-cell-group inset title="最近下厨记录" class="history-group">
-            <van-cell
-              v-for="(record, rIdx) in cookHistory"
-              :key="rIdx"
-              :title="record.recipeName"
-              :label="record.dateText + ' · ' + record.feedbackLabel"
-              :value="record.stars + ' 星'"
-              is-link
-              data-press-feedback
-              @click="handleOpenRecipe(record.recipeId)"
-            ></van-cell>
-          </van-cell-group>
+            <section class="history-group" aria-label="下厨记录">
+              <div class="history-heading">
+                <h2>下厨记录</h2>
+                <button v-if="cookHistory.length" type="button" class="history-remove" @click="askDeleteHistory()">清空记录</button>
+              </div>
+              <p v-if="!cookHistory.length" class="history-empty">记下第一顿饭，下次做时就能翻到心得</p>
+              <article v-for="row in historyRows" :key="row.key" class="history-entry">
+                <div class="history-heading">
+                  <button v-if="dishIndex[row.record.recipeId]" type="button" class="history-recipe" @click="handleOpenRecipe(row.record.recipeId)">
+                    {{ row.record.recipeName }} <van-icon name="arrow"></van-icon>
+                  </button>
+                  <strong v-else>{{ row.record.recipeName }}</strong>
+                  <span>{{ row.summary }}</span>
+                </div>
+                <template v-if="editingRecord === row.key">
+                  <p v-if="(row.record.reflection || '') !== originalReflection" class="history-reflection">最新心得 · {{ row.record.reflection || '已清空' }}</p>
+                  <textarea class="meal-reflection" rows="3" v-model="reflectionDraft" aria-label="编辑下厨心得"
+                    :maxlength="Math.max(reflectionLimit, (row.record.reflection || '').length)" placeholder="记下这一次的心得"></textarea>
+                  <div class="history-actions">
+                    <button type="button" @click="closeReflection">取消</button>
+                    <button type="button" @click="saveReflection(row)">保存心得</button>
+                  </div>
+                </template>
+                <template v-else>
+                  <p v-if="row.record.reflection" class="history-reflection">{{ row.record.reflection }}</p>
+                  <div class="history-actions">
+                    <button type="button" @click="editReflection(row)">
+                      <span v-if="row.record.reflection">编辑心得</span><span v-else>补写心得</span>
+                    </button>
+                    <button type="button" class="history-remove" @click="askDeleteHistory(row)">删除</button>
+                  </div>
+                </template>
+              </article>
+              <button type="button" v-if="cookHistory.length > historyRows.length" class="history-more" @click="moreHistory">查看更多记录</button>
+            </section>
+          </div>
         </div>
 
         <!-- 子视图：点设置齿轮图标进入的独立全屏个人信息设置页 -->
@@ -1933,32 +1941,6 @@
           <button v-if="pendingFoods.length" type="button" @click="clearPendingFoods">清空</button>
           <button type="button" class="creation-submit" @click="confirmFoods">选好了</button>
         </div>
-      </footer>
-    </van-popup>
-
-    <!-- 筛选条件先在面板里试选，点击完成后生效 -->
-    <van-popup v-model:show="pickOpen" position="bottom" round closeable class="recipe-workbench">
-      <header><h2>用什么做？</h2><p>多选食材时，找出每一种都用到的菜</p></header>
-      <div class="workbench-body">
-        <h3>手头的食材</h3>
-        <div class="workbench-options">
-          <button v-for="name in pickFoodOptions" :key="name" type="button" :aria-pressed="pendingFoods.includes(name)" @click="toggleFood(name)">{{ name }}</button>
-        </div>
-        <h3>想吃哪一味</h3>
-        <div class="workbench-options">
-          <button v-for="name in pickCuisineOptions" :key="name" type="button" :aria-pressed="pendingCuisine === name" @click="pickCuisine(name)">{{ name }}</button>
-        </div>
-        <button type="button" class="sauce-choice" :aria-pressed="pendingSauce" @click="pendingSauce = !pendingSauce">
-          <van-icon :name="sauceCheckIcon"></van-icon> 只看带调汁配方的做法
-        </button>
-        <p v-if="pickCount === 0" role="status">这一组暂时没有合适的菜，少选一种试试</p>
-      </div>
-      <footer>
-        <button type="button" @click="clearPendingPicks">重置</button>
-        <button type="button" class="workbench-submit" @click="applyPicks">
-          <span v-if="pickCount === null">完成筛选</span>
-          <span v-else>查看 {{ pickCount }} 道菜</span>
-        </button>
       </footer>
     </van-popup>
 
@@ -2496,7 +2478,7 @@
 
   <script src="data/photo_credits.js"></script>
   <script src="scripts/services/kitchen_service.js?v=1.8.0"></script>
-  <script src="scripts/services/recipe_picks.js?v=1.9.0"></script>
+  <script src="scripts/services/recipe_picks.js?v=1.13.0"></script>
   <script src="scripts/services/search_intent.js?v=1.8.0"></script>
   <script src="scripts/services/tag_reader.js"></script>
 
@@ -2505,8 +2487,8 @@
   <script src="scripts/services/cooking_motion.js?v=1.2.0"></script>
   <script src="scripts/services/measure_service.js?v=1.3.1"></script>
   <script src="scripts/services/nutrition_service.js?v=20261212m"></script>
-  <script src="scripts/services/taste_engine.js?v=1.8.0"></script>
-  <script src="scripts/services/taste_preferences.js?v=20261213a"></script>
+  <script src="scripts/services/taste_engine.js?v=1.13.0"></script>
+  <script src="scripts/services/taste_preferences.js?v=1.13.0"></script>
   <script src="scripts/services/reminder_access.js?v=1.7.1"></script>
   <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
   <script src="scripts/services/recipe_service.js?v=1.8.0"></script>
@@ -2524,8 +2506,8 @@
   <script src="scripts/services/cloud_account.js?v=1.12.0"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.3.1"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.11.1"></script>
-  <script src="scripts/services/kitchen_merge.js?v=1.7.0"></script>
+  <script src="scripts/services/storage_service.js?v=1.13.0"></script>
+  <script src="scripts/services/kitchen_merge.js?v=1.13.0"></script>
   <script src="scripts/services/kitchen_store.js?v=1.7.0"></script>
   <script src="scripts/services/kitchen_codec.js?v=1.7.0"></script>
   <script src="scripts/services/kitchen_capacity.js?v=1.7.0"></script>
@@ -2538,27 +2520,28 @@
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.2.0"></script>
   <script src="scripts/views/kitchen.js"></script>
-  <script src="scripts/views/navigation.js?v=1.12.0"></script>
+  <script src="scripts/views/navigation.js?v=1.13.0"></script>
   <script src="scripts/views/updates.js?v=1.8.1"></script>
-  <script src="scripts/views/home.js?v=1.8.0"></script>
-  <script src="scripts/views/studio.js?v=1.9.0"></script>
+  <script src="scripts/views/home.js?v=1.13.0"></script>
+  <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.11.0"></script>
   <script src="scripts/views/creation.js?v=1.12.0"></script>
   <script src="scripts/views/food_picker.js?v=1.12.0"></script>
-  <script src="scripts/views/market.js?v=20261212m"></script>
+  <script src="scripts/views/market.js?v=1.13.0"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.2.0"></script>
   <script src="scripts/views/cooking.js?v=1.8.0"></script>
-  <script src="scripts/views/timer.js?v=1.12.1"></script>
+  <script src="scripts/views/timer.js?v=1.13.0"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
-  <script src="scripts/views/taste.js?v=1.6.0"></script>
+  <script src="scripts/views/taste.js?v=1.13.0"></script>
+  <script src="scripts/views/history.js?v=1.13.0"></script>
   <script src="scripts/views/kitchen_backup.js?v=1.7.0"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.8.0"></script>
   <script src="scripts/views/account.js?v=1.12.0"></script>
   <script src="scripts/views/profile.js?v=1.12.1"></script>
   <script src="scripts/views/region.js?v=1.7.1"></script>
   <script src="scripts/views/editor.js?v=1.11.0"></script>
-  <script src="scripts/app.js?v=1.12.0"></script>
+  <script src="scripts/app.js?v=1.13.0"></script>
 </body>
 </html>

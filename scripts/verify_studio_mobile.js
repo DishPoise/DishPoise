@@ -36,14 +36,11 @@ async function verifyStudioMobile(browser, serveLocal, loaded) {
   await page.goto("http://localhost/index.html");
   await page.waitForFunction(loaded);
   var sheet = page.locator(".recipe-workbench:visible");
-  await page.getByText("选食材和菜系", { exact: true }).click();
-  await sheet.getByText("虾仁", { exact: true }).click();
-  await sheet.getByText("鸡蛋", { exact: true }).click();
-  await sheet.getByText("粤菜", { exact: true }).click();
-  await checkStudioWidth(page, sheet);
-  await sheet.locator(".workbench-submit").click();
+  assert.equal(await page.getByText("选食材和菜系", { exact: true }).count(), 0);
+  await page.locator("#home-recipe-search").fill("虾仁 鸡蛋 粤菜");
   await page.locator(".daily-content h2").filter({ hasText: "滑蛋虾仁" }).waitFor();
   await page.locator(".van-tabbar-item").getByText("自创", { exact: true }).click();
+  await page.locator(".creation-form").getByText("虾仁", { exact: true }).click();
   await page.getByText("离线试配", { exact: true }).click();
   await sheet.getByText("鱼香", { exact: true }).click();
   await sheet.getByText("盖饭", { exact: true }).click();

@@ -1,6 +1,5 @@
 /* 组装口味、忌口和下厨反馈的 Vue 配置，供主页面组合使用 */
 function createTasteView() {
-  var historyLimit = 10;
   var oppositeFeedback = {
     too_salty: "too_bland",
     too_bland: "too_salty",
@@ -17,7 +16,7 @@ function createTasteView() {
   function createTasteState() {
     return {
       userTasteProfile: loadUserTasteProfile(),
-      cookHistory: loadCookHistoryRecords(),
+      draftReflection: "",
       draftRatingStars: 5,
       draftFeedbackTags: [],
       tasteDraft: null,
@@ -59,6 +58,22 @@ function createTasteView() {
    */
   function computeAvoidedSummaryText() {
     return this.avoidedIngredientLabels.join("、");
+  }
+
+  /* 旧版没有这个字段，沿用开启推荐的默认设置 */
+  function personalized() {
+    return this.userTasteProfile.personalized !== false;
+  }
+
+  /* 开关单独保存，不提交未确认的口味草稿 */
+  function changePersonalization(enabled) {
+    var profile = clonePlainData(this.userTasteProfile);
+    profile.personalized = enabled;
+    if (!saveUserTasteProfile(profile)) {
+      vant.showToast("设置未保存，请检查本机空间");
+      return;
+    }
+    this.userTasteProfile = profile;
   }
 
   /* 滑条只修改草稿，首页和菜价仍然使用已经保存的偏好 */
@@ -255,28 +270,17 @@ function createTasteView() {
   function resetFeedback() {
     this.draftFeedbackTags = [];
     this.draftRatingStars = 5;
+    this.draftReflection = "";
   }
 
-  /*
-   * 提交做菜自评，微调偏好向量并写入最近下厨历史
-   */
+  /* 每次下厨单独保存心得，只有开启个性化时才从评价中学习 */
   function methodSubmitCookingFeedback() {
     if (!this.activeRecipe) {
       return;
     }
-    var nextProfile = applyCookingFeedbackToProfile(
-      this.userTasteProfile,
-      this.activeRecipe,
-      this.draftRatingStars,
-      this.draftFeedbackTags
-    );
-
     var labels = [];
     for (var tag of this.draftFeedbackTags) {
       labels.push(getFeedbackLabelById(tag));
-    }
-    if (!labels.length) {
-      labels.push("只评星级");
     }
     var history = this.cookHistory.slice();
     history.unshift({
@@ -286,25 +290,36 @@ function createTasteView() {
       recipeName: this.activeRecipe.name,
       dateText: formatTodayShortDate(),
       stars: this.draftRatingStars,
-      feedbackLabel: labels.join("、")
+      feedbackLabel: labels.join("、"),
+      reflection: this.draftReflection.trim()
     });
-    if (!activeKitchen && history.length > historyLimit) {
-      history.pop();
-    }
-    if (!saveKitchenFeedback(nextProfile, history)) {
+    if (this.personalized) {
+      var next = applyCookingFeedbackToProfile(
+        this.userTasteProfile, this.activeRecipe, this.draftRatingStars, this.draftFeedbackTags
+      );
+      if (!saveKitchenFeedback(next, history)) {
+        vant.showToast("记录未保存，请检查本机空间");
+        return;
+      }
+      this.userTasteProfile = next;
+    } else if (!saveCookHistoryRecords(history)) {
       vant.showToast("记录未保存，请检查本机空间");
       return;
     }
-    this.userTasteProfile = nextProfile;
     this.cookHistory = history;
     resetFeedback.call(this);
-    vant.showToast("已记下这次评价");
+    vant.showToast("已保存下厨记录");
   }
 
   return {
     data: createTasteState,
-    watch: { activeRecipeId: resetFeedback },
+    watch: {
+      activeRecipeId: resetFeedback,
+      "accountState.username": resetFeedback,
+      kitchenEnabled: resetFeedback
+    },
     computed: {
+      personalized: personalized,
       avoidedIngredientLabels: computeAvoidedIngredientLabels,
       avoidedSummaryText: computeAvoidedSummaryText,
       shownTasteProfile: shownTasteProfile,
@@ -315,6 +330,7 @@ function createTasteView() {
       radarDataPoints: computeRadarDataPoints
     },
     methods: {
+      changePersonalization: changePersonalization,
       prepareTasteDraft: prepareTasteDraft,
       setEveryTaste: setEveryTaste,
       changeTasteRange: changeTasteRange,

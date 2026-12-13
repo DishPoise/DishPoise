@@ -7,7 +7,7 @@ function createNavigationView() {
   var backListener = null;
   var layers = [
     "updateOpen", "timerListOpen", "focusCooking", "showUtensilPopup", "showScanPopup",
-    "showEditorPopup", "foodPickerOpen", "pickOpen", "kitchenOpen", "editingNote", "guideVideoOpen"
+    "showEditorPopup", "foodPickerOpen", "kitchenOpen", "editingNote", "guideVideoOpen"
   ];
 
   var TAB_PAGE_TITLES = {

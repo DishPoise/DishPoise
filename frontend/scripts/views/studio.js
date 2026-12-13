@@ -100,8 +100,12 @@ function createStudioView() {
     this.requestAll();
     var options = this.studioOptions;
     if (!this.studioDraft) {
-      this.studioMain = firstFood(options.mains, this.stockIndex, this.pickedFoods);
-      this.studioSide = firstFood(options.sides, this.stockIndex, this.pickedFoods);
+      var stock = {};
+      if (this.personalized) {
+        stock = this.stockIndex;
+      }
+      this.studioMain = firstFood(options.mains, stock, this.creationFoods);
+      this.studioSide = firstFood(options.sides, stock, this.creationFoods);
       if (options.sauces.length) {
         this.studioSauce = options.sauces[0].title;
       }

@@ -74,8 +74,9 @@ DishPoise/
 
 | 想改的功能 | 页面交互 | 计算逻辑或数据 |
 | --- | --- | --- |
-| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [食材与菜系筛选](../frontend/scripts/services/recipe_picks.js) · [推荐排序](../frontend/scripts/services/taste_engine.js) |
+| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [搜索条件](../frontend/scripts/services/search_intent.js) · [推荐排序](../frontend/scripts/services/taste_engine.js) |
 | 分类选食材 | [选料面板和搜索](../frontend/scripts/views/food_picker.js) | [食材分类和别名](../frontend/data/creation_foods.js) · [选料面板样式](../frontend/styles/food_picker.css) |
+| 下厨记录和心得 | [记录与编辑](../frontend/scripts/views/history.js) | [自评和个性化开关](../frontend/scripts/views/taste.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) |
 | AI 创作 | [原料和口味选择](../frontend/scripts/views/creation.js) | [调用模型](../frontend/scripts/services/creation_client.js) · [解析做法](../frontend/scripts/services/creation_recipe.js) |
 | AI 分步教程 | [导入与跟做](../frontend/scripts/views/tutorial.js) | [格式校验](../frontend/scripts/services/tutorial_schema.js) · [保存私房菜](../frontend/scripts/services/tutorial_import.js) |
 | 离线试配 | [试配面板](../frontend/scripts/views/studio.js) | [组合食材和调味汁](../frontend/scripts/services/recipe_studio.js) |

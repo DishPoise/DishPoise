@@ -1,0 +1,118 @@
+/* 在独立页面里检查心得与删除确认，不读取用户的真实厨房 */
+const assert = require("node:assert/strict");
+
+/* 只取本次测试的记录和口味偏好 */
+function savedJournal() {
+  return { records: loadCookHistoryRecords(), taste: loadUserTasteProfile() };
+}
+
+/* 模拟手机空间不足，验证删除失败时页面仍然保留原记录 */
+function blockHistoryWrite() {
+  window.normalHistorySave = window.saveCookHistoryRecords;
+  window.saveCookHistoryRecords = rejectSave;
+
+  /* 本轮不允许写入 */
+  function rejectSave() {
+    return false;
+  }
+}
+
+/* 恢复测试页面的写入能力 */
+function restoreHistoryWrite() {
+  window.saveCookHistoryRecords = window.normalHistorySave;
+}
+
+/* 比较对话框的出现、取消、确认以及刷新后的结果 */
+async function answerHistoryDialog(page, title, action) {
+  const dialog = page.locator(".van-dialog:visible");
+  await dialog.getByText(title, { exact: true }).waitFor();
+  await dialog.getByText(action, { exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+}
+
+/* 在隔离页面模拟最后一步已完成，不启动真实的灶台提醒 */
+function finishTestDish() {
+  const app = document.querySelector("#app")._vnode.component.proxy;
+  app.currentStepIndex = app.activeRecipe.steps.length - 1;
+  app.activeStep.timerSeconds = 0;
+  app.handlePrimaryStepAction();
+}
+
+/* 关闭推荐后记录同一道菜两次，分别保存、修改、取消和删除 */
+async function verifyJournal(browser, serveLocal, loaded) {
+  const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 360, height: 800 } });
+  page.setDefaultTimeout(9000);
+  await page.route("**/*", serveLocal);
+  await page.goto("http://localhost/index.html");
+  await page.waitForFunction(loaded);
+  const tabs = page.locator(".van-tabbar-item");
+  const profile = tabs.last();
+  const toggle = page.getByRole("switch", { name: "个性化推荐" });
+  const form = page.locator(".feedback-form");
+  const rows = page.locator(".history-entry");
+  const note = form.getByLabel("这次下厨的心得");
+  const submit = form.getByText("记录这顿饭");
+  await page.locator(".start-dish").click();
+  await page.getByText("专注跟做", { exact: true }).click();
+  await page.locator(".focus-body").waitFor();
+  await page.evaluate(finishTestDish);
+  await page.locator(".focus-screen").waitFor({ state: "hidden" });
+  await form.waitFor();
+  const box = await form.boundingBox();
+  assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height, "完成做菜后应看到记录入口");
+  assert.equal(await toggle.getAttribute("aria-checked"), "true");
+  await toggle.click();
+  await page.locator(".taste-panel").waitFor({ state: "hidden" });
+  const before = await page.evaluate(savedJournal);
+  assert.equal(before.taste.personalized, false);
+  assert.equal(before.records.length, 0);
+  await page.getByLabel("查看下厨记录").click();
+  await note.fill("第一次，葱最后放");
+  await submit.click();
+  await rows.first().getByText("第一次，葱最后放").waitFor();
+  assert.equal(await note.inputValue(), "");
+  await submit.click();
+  assert.equal(await rows.count(), 2);
+  assert.deepEqual((await page.evaluate(savedJournal)).taste, before.taste);
+  await rows.first().getByText("补写心得").click();
+  await page.getByLabel("编辑下厨心得").fill("第二次，少放一勺生抽");
+  await rows.first().getByText("保存心得").click();
+  await rows.first().getByText("编辑心得").click();
+  await page.getByLabel("编辑下厨心得").fill("取消这次修改");
+  await rows.first().getByText("取消").click();
+  await page.reload();
+  await page.waitForFunction(loaded);
+  await page.getByText("家常精选", { exact: true }).waitFor();
+  assert.equal(await page.locator(".daily-dish .pencil-score").count(), 0);
+  await profile.click();
+  assert.equal(await toggle.getAttribute("aria-checked"), "false");
+  await rows.first().getByText("第二次，少放一勺生抽").waitFor();
+  await rows.last().getByText("第一次，葱最后放").waitFor();
+  await rows.first().getByText("删除").click();
+  await answerHistoryDialog(page, "删除这次下厨记录？", "取消");
+  assert.equal(await rows.count(), 2);
+  await rows.last().getByText("删除").click();
+  await answerHistoryDialog(page, "删除这次下厨记录？", "确认删除");
+  assert.equal(await rows.count(), 1);
+  assert.equal((await page.evaluate(savedJournal)).records[0].reflection, "第二次，少放一勺生抽");
+  const clear = page.getByText("清空记录", { exact: true });
+  await clear.click();
+  await answerHistoryDialog(page, "清空下厨记录？", "取消");
+  assert.equal(await rows.count(), 1);
+  await page.evaluate(blockHistoryWrite);
+  await clear.click();
+  await answerHistoryDialog(page, "清空下厨记录？", "确认清空");
+  assert.equal(await rows.count(), 1);
+  await page.evaluate(restoreHistoryWrite);
+  await clear.click();
+  await answerHistoryDialog(page, "清空下厨记录？", "确认清空");
+  assert.equal(await rows.count(), 0);
+  await toggle.click();
+  await page.reload();
+  await page.waitForFunction(loaded);
+  await page.getByText("为你挑的", { exact: true }).waitFor();
+  assert.equal((await page.evaluate(savedJournal)).records.length, 0);
+  await page.close();
+}
+
+module.exports = verifyJournal;
