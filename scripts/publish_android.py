@@ -9,12 +9,16 @@ import shutil
 import subprocess
 from zipfile import ZipFile
 
+import android_mirror
 
+
+# 发布只读取个人主仓库。组织 Fork 用于协作，手机沿用原来的更新地址
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "Windy-Field/DishPoise"
 PACKAGE = "com.zaowei.recipe"
 OUTPUT = ROOT / "android/app/build/outputs/apk/preview"
 NOTES = ROOT / "docs/android_release.md"
+# 本机测试签名的证书摘要，必须与旧版相同才能覆盖安装
 CERTIFICATE = "6a0d0a256bea506bb8342166149e4625b17bb84e0dc810b6cb98d15f337b1422"
 BUILD_TOOLS = "35.0.0"
 
@@ -76,12 +80,13 @@ def check_package(apk, version, code):
                     raise SystemExit("打包资源与源码不符：" + entry)
 
 
-def public_download(tag, filename, digest):
+def public_download(tag, apk, digest):
     """发布完成后从正式记录读取下载链接，草稿的临时链接在发布时会改变"""
     endpoint = "repos/" + REPOSITORY + "/releases/tags/" + tag
     release = json.loads(read_command(["gh", "api", endpoint]))
     for asset in release["assets"]:
-        if asset["name"] == filename and asset.get("digest") == digest:
+        if asset["name"] == apk.name and asset.get("digest") == digest:
+            android_mirror.sync_mirror(release, asset, apk)
             return asset["browser_download_url"]
     raise SystemExit("已发布，请在 GitHub 发布页核对正式下载地址")
 
@@ -99,7 +104,7 @@ def publish(commit, tag, apk):
         if asset["name"] == apk.name and asset.get("digest") == digest:
             edit = ["gh", "release", "edit", tag, "--repo", REPOSITORY, "--draft=false", "--latest"]
             subprocess.run(edit, check=True)
-            address = public_download(tag, apk.name, digest)
+            address = public_download(tag, apk, digest)
             print("下载地址", address)
             print("校验值", digest)
             return
@@ -122,6 +127,8 @@ def main():
     code = metadata["elements"][0]["versionCode"]
     check_version(version, code)
     apk = OUTPUT / "app-preview.apk"
+    if apk.stat().st_size > android_mirror.MAX_FILE_BYTES:
+        raise SystemExit("安装包超过备用下载桶的单文件限制，请先调整包体或存储配置")
     check_package(apk, version, code)
     if check_commit() != commit:
         raise SystemExit("构建期间项目版本发生了变化")

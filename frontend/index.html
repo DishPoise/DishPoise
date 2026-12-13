@@ -1602,6 +1602,7 @@
           <p v-else>安装包已校验。请先保存正在编辑的菜谱，再打开系统安装页</p>
         </template>
         <p v-if="updateMessage">{{ updateMessage }}</p>
+        <small v-if="updateMessage && updateHistory">{{ updateHistory }}</small>
       </div>
       <div class="update-actions">
         <button v-if="updatePhase === 'downloading'" type="button" @click="cancelDownload">取消下载</button>
@@ -1613,7 +1614,7 @@
           </button>
           <button v-else type="button" class="update-main" @click="downloadUpdate">下载更新 · {{ downloadSize }}</button>
         </template>
-        <button v-else-if="!updateBusy" type="button" @click="checkUpdates">
+        <button v-else-if="!updateBusy" type="button" @click="checkUpdates()">
           <span v-if="updateMessage">重新检查</span>
           <span v-else>立即检查</span>
         </button>
@@ -2148,7 +2149,7 @@
   <script src="scripts/views/library.js?v=1.2.0"></script>
   <script src="scripts/views/kitchen.js?v=1.15.0"></script>
   <script src="scripts/views/navigation.js?v=1.14.1"></script>
-  <script src="scripts/views/updates.js?v=1.8.1"></script>
+  <script src="scripts/views/updates.js?v=1.16.0"></script>
   <script src="scripts/views/home.js?v=1.15.0"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.15.0"></script>

@@ -12,6 +12,7 @@ import java.util.Locale;
 
 /** 分块下载手机安装包，整份文件校验通过后才交给安装界面 */
 final class UpdateTransfer {
+    // 按 64 KiB 分段写入，最多跟随四次跳转。每前进五个百分点刷新一次界面
     private static final int BUFFER_BYTES = 64 * 1024;
     private static final int MAX_REDIRECTS = 4;
     private static final int PROGRESS_INTERVAL = 5;
@@ -22,12 +23,19 @@ final class UpdateTransfer {
         void report(int percent);
     }
 
+    private final UpdateSource source;
     private final UpdateFeed release;
     private final Progress progress;
     private volatile boolean cancelled;
 
     /** 一次下载只对应用户选中的一个版本 */
     UpdateTransfer(UpdateFeed release, Progress progress) {
+        this(release, progress, new UpdateSource());
+    }
+
+    /** 将网络连接和文件校验分开，测试时可以模拟主站中途断线 */
+    UpdateTransfer(UpdateFeed release, Progress progress, UpdateSource source) {
+        this.source = source;
         this.release = release;
         this.progress = progress;
     }
@@ -48,18 +56,21 @@ final class UpdateTransfer {
             return false;
         }
         String host = target.getHost();
+        if (host.equals(UpdateFeed.STORAGE_HOST)) {
+            return target.getPath().startsWith(UpdateFeed.STORAGE_PATH);
+        }
         return host.equals("github.com") || host.equals("release-assets.githubusercontent.com")
             || host.equals("objects.githubusercontent.com");
     }
 
     /** 跟随有限次数的下载跳转，只有成功响应才交给文件写入逻辑 */
-    private HttpURLConnection connect() throws IOException {
-        URL target = new URL(release.address);
+    private HttpURLConnection connect(String address) throws IOException {
+        URL target = new URL(address);
         for (int attempt = 0; attempt <= MAX_REDIRECTS; attempt = attempt + 1) {
             if (cancelled || !accepts(target)) {
                 break;
             }
-            HttpURLConnection connection = UpdateFeed.open(target.toString());
+            HttpURLConnection connection = source.openDownload(target.toString());
             try {
                 int status = connection.getResponseCode();
                 if (status == HttpURLConnection.HTTP_OK) {
@@ -111,9 +122,25 @@ final class UpdateTransfer {
         }
     }
 
-    /** 失败时清理本次临时文件，成功后由调用方核对安装包签名 */
+    /**
+     * 主站失败时只切换一次，备用文件要通过同一份长度和摘要检查
+     * 用户点了取消就结束本次下载，避免又从另一个站点消耗手机流量
+     */
     void download(File target) throws IOException, NoSuchAlgorithmException {
-        HttpURLConnection connection = connect();
+        try {
+            downloadFrom(release.address, target);
+        } catch (IOException failure) {
+            if (cancelled) {
+                throw failure;
+            }
+            progress.report(0);
+            downloadFrom(release.backupAddress, target);
+        }
+    }
+
+    /** 每个来源都从头写入临时文件，下载失败时丢弃不完整的文件 */
+    private void downloadFrom(String address, File target) throws IOException, NoSuchAlgorithmException {
+        HttpURLConnection connection = connect(address);
         try (InputStream input = connection.getInputStream()) {
             copy(input, target);
         } catch (IOException | NoSuchAlgorithmException error) {

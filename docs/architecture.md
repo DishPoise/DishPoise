@@ -159,9 +159,19 @@ python -B scripts/dev_server.py
 
 Android 的在线搜谱还需在 [api_client.js](../frontend/scripts/services/api_client.js) 的 `androidBaseUrl` 填写手机能访问的 HTTPS 服务地址。在线搜谱与「自创」的云函数分开配置。
 
+## Android 更新通道
+
+[版本查询](../android/app/src/main/java/com/zaowei/recipe/UpdateSource.java)先读东京项目公开桶 `dishpoise-updates` 的 `latest.json`。如果请求失败或格式有误，就读个人仓库的最新正式发布记录。手机只缓存上次成功检查的时间和版本摘要，缓存不能触发安装。
+
+[下载模块](../android/app/src/main/java/com/zaowei/recipe/UpdateTransfer.java)优先从 GitHub 下载。连接失败、文件不完整或摘要不符时，应用会从公开桶重新下载一次。系统安装前还会核对应用包名、版本和签名。用户取消下载后，本次任务就结束。
+
 ## 维护与打包
 
 - 修改家用配方后，运行 `python -B scripts/refresh_guides.py`，一并更新应用里的菜谱和[家用菜谱手册](beginner_recipes.md)。
 - 更新菜价周报用 `npm run prices`，生成桌面图标用 `npm run render:icon`。重绘动作短片需要 FFmpeg 和 libx264。只改了炒蛋和慢炖时，运行 `npm run render:motions -- egg simmer` 即可。
 - 小改动递增补丁版本（如 `1.0.0 → 1.0.1`），新增功能递增次版本（如 `1.0.0 → 1.1.0`）。同步更新 [package.json](../package.json)、[package-lock.json](../package-lock.json)，并将 [Android 版本编号](../android/app/build.gradle) `versionCode` 加 1。
 - 日常构建和推送代码都不会公开发布 APK。仅在维护者明确要求发布时，填写[发布说明](android_release.md)，在签名电脑上配置 `JAVA_HOME`、`ANDROID_HOME` 并登录 GitHub CLI。检查通过后运行 `npm run android:publish`。
+
+[发布脚本](../scripts/publish_android.py)会先检查安装包能否放入备用桶，随后创建 GitHub 草稿，核对远端文件摘要，再转为正式发布。普通提交和组织 Fork 同步都不会触发发布。
+
+[备用源同步脚本](../scripts/android_mirror.py)根据正式发布记录生成 `latest.json`。如果签名电脑的发布进程已配置项目的 `DISHPOISE_STORAGE_SECRET`，脚本会依次上传并回读验证 APK 和清单。该参数只在本机发布时使用。也可在 Supabase 控制台按脚本输出的路径先上传带版本号的 APK，核对下载内容后再替换清单。撤回版本时应同步恢复上一份清单，或在没有可用版本时移除清单。

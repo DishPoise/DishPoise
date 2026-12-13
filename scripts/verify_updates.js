@@ -51,6 +51,9 @@ function mockAndroidUpdates() {
   /* 只有发现新版时才提供下载信息 */
   function check() {
     window.updateTest.checks = window.updateTest.checks + 1;
+    if (localStorage.getItem("mock_unavailable")) {
+      throw new Error("测试网络中断");
+    }
     if (localStorage.getItem("mock_latest")) {
       return {};
     }
@@ -190,6 +193,44 @@ async function verifyStartupSwitch(page, sheet) {
   assert.equal(restored.checks, 1);
 }
 
+/* 模拟两条更新线路都断开，保持其他页面的网络条件不变 */
+function loseUpdateAccess() {
+  localStorage.setItem("mock_unavailable", "yes");
+}
+
+/* 手机恢复网络时，系统可能连续发来多个事件 */
+function reconnectUpdates() {
+  localStorage.removeItem("mock_unavailable");
+  window.dispatchEvent(new Event("online"));
+  window.dispatchEvent(new Event("online"));
+}
+
+/* 核对静默失败、上次成功记录、手动报错与联网重试 */
+async function verifyRecovery(page, sheet) {
+  await page.evaluate(loseUpdateAccess);
+  await page.reload();
+  await page.locator(".update-line").waitFor({ state: "attached" });
+  assert.equal((await page.evaluate(updateActions)).checks, 1);
+  assert.equal(await page.locator(".update-banner").count(), 0);
+  assert.equal(await sheet.isVisible(), false);
+  await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
+  await page.locator(".update-line button").click();
+  await sheet.getByText("联网后会自动重试").waitFor();
+  await sheet.getByText(/上次检查于/).waitFor();
+  await sheet.getByText("重新检查").click();
+  await sheet.getByText("暂时无法检查更新，请联网后重试").waitFor();
+  await page.evaluate(reconnectUpdates);
+  await sheet.getByText("已是最新版本").waitFor();
+  assert.equal((await page.evaluate(updateActions)).checks, 3);
+  await page.evaluate(loseUpdateAccess);
+  await sheet.getByText("重新检查").click();
+  await sheet.getByText("暂时无法检查更新，请联网后重试").waitFor();
+  await sheet.getByLabel("自动更新提示").click();
+  await sheet.getByText(/已停止启动和后台检查/).waitFor();
+  await page.evaluate(reconnectUpdates);
+  assert.equal((await page.evaluate(updateActions)).checks, 4);
+}
+
 /* 从首页提示进入更新页，验证稍后提醒、取消、授权和确认安装 */
 async function checkUpdatePage(page) {
   await page.addInitScript(mockAndroidUpdates);
@@ -226,6 +267,7 @@ async function checkUpdatePage(page) {
   await page.locator(".update-line button").click();
   await sheet.getByText("已是最新版本").waitFor();
   await verifyStartupSwitch(page, sheet);
+  await verifyRecovery(page, sheet);
 }
 
 module.exports = checkUpdatePage;

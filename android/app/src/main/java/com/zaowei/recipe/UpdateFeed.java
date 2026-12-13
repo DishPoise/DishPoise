@@ -4,26 +4,24 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 
 /** 只从项目的最新公开发布中选择与标签、版本编号匹配的安装包 */
 final class UpdateFeed {
-    private static final String REPOSITORY = "Windy-Field/DishPoise";
-    private static final String LATEST = "https://api.github.com/repos/" + REPOSITORY + "/releases/latest";
+    // 两个下载根目录随安装包发布。清单只提供版本和文件名，不能另选下载站点
+    static final String REPOSITORY = "Windy-Field/DishPoise";
+    static final String STORAGE_HOST = "bnhxopdzwpsdybhayqbt.supabase.co";
+    static final String STORAGE_PATH = "/storage/v1/object/public/dishpoise-updates/";
+    static final String STORAGE = "https://" + STORAGE_HOST + STORAGE_PATH;
     private static final String DOWNLOAD = "https://github.com/" + REPOSITORY + "/releases/download/";
-    private static final int TIMEOUT_MS = 15000;
-    private static final int MAX_FEED_BYTES = 512 * 1024;
+    // 限制单次下载的字节数。主站可容纳的文件比当前备用桶大
     private static final long MAX_APK_BYTES = 200L * 1024 * 1024;
 
     final String version;
     final int code;
     final String notes;
     final String address;
+    final String backupAddress;
     final long bytes;
     final String checksum;
 
@@ -33,6 +31,7 @@ final class UpdateFeed {
         code = number;
         notes = description;
         address = DOWNLOAD + tag + "/" + asset.getString("name");
+        backupAddress = STORAGE + asset.getString("name");
         bytes = asset.getLong("size");
         checksum = asset.getString("digest");
     }
@@ -75,47 +74,8 @@ final class UpdateFeed {
         throw new JSONException("发布中缺少对应版本的安装包");
     }
 
-    /** 前台检查和后台通知共用一个公开接口，当前版本已是最新时返回空值 */
+    /** 前台检查和系统后台提醒共用相同的版本选择规则 */
     static UpdateFeed latest(long installed) throws IOException, JSONException {
-        HttpURLConnection connection = open(LATEST);
-        try {
-            connection.setRequestProperty("Accept", "application/vnd.github+json");
-            int status = connection.getResponseCode();
-            // 全部测试版撤回后，GitHub 的最新发布接口会返回 404
-            if (status == HttpURLConnection.HTTP_NOT_FOUND) {
-                return null;
-            }
-            if (status != HttpURLConnection.HTTP_OK) {
-                throw new IOException("版本服务返回 " + status);
-            }
-            try (InputStream input = connection.getInputStream()) {
-                ByteArrayOutputStream output = new ByteArrayOutputStream();
-                byte[] buffer = new byte[8192];
-                int count = input.read(buffer);
-                while (count != -1) {
-                    if (output.size() + count > MAX_FEED_BYTES) {
-                        throw new IOException("版本说明过长");
-                    }
-                    output.write(buffer, 0, count);
-                    count = input.read(buffer);
-                }
-                String body = output.toString(StandardCharsets.UTF_8.name());
-                return parse(body, installed);
-            }
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    /** 限定连接与读取的等待时长，重定向由下载模块逐次处理 */
-    static HttpURLConnection open(String address) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
-        connection.setRequestProperty("User-Agent", "DishPoise-Android");
-        connection.setRequestProperty("Accept-Encoding", "identity");
-        connection.setUseCaches(false);
-        connection.setInstanceFollowRedirects(false);
-        connection.setConnectTimeout(TIMEOUT_MS);
-        connection.setReadTimeout(TIMEOUT_MS);
-        return connection;
+        return new UpdateSource().latest(installed);
     }
 }

@@ -1,9 +1,14 @@
 /* 手机只接收已发布的版本，前台提示和系统后台提醒分别控制 */
 function createUpdateView() {
+  // 延后提醒一天。检查失败后切回前台至少间隔一分钟再试，网络恢复时可以立即重试
+  var retryDelay = 60 * 1000;
+  var lastCheckKey = "dishpoise_last_update_check";
   var reminderDelay = 24 * 60 * 60 * 1000;
   var laterKey = "dishpoise_update_later";
   var releasePage = "https://github.com/Windy-Field/DishPoise/releases/latest";
   var startupPending = true;
+  var retryPending = false;
+  var retryAfter = 0;
   var progressListener = null;
   var plugin = null;
   var stopped = false;
@@ -17,6 +22,7 @@ function createUpdateView() {
       updateRelease: null,
       updatePhase: "idle",
       updateMessage: "",
+      updateHistory: "",
       updateProgress: 0,
       automaticUpdates: true,
       backgroundUpdates: false,
@@ -36,6 +42,7 @@ function createUpdateView() {
     plugin = bridge.Plugins.DishUpdates;
     this.updatesEnabled = true;
     document.addEventListener("visibilitychange", this.resumeUpdates);
+    window.addEventListener("online", this.retryUpdates);
     this.resumeUpdates();
     progressListener = await plugin.addListener("progress", this.showDownloadProgress);
     if (stopped) {
@@ -47,6 +54,7 @@ function createUpdateView() {
   function unmountUpdates() {
     stopped = true;
     document.removeEventListener("visibilitychange", this.resumeUpdates);
+    window.removeEventListener("online", this.retryUpdates);
     if (progressListener) {
       progressListener.remove();
     }
@@ -68,7 +76,8 @@ function createUpdateView() {
         this.backgroundUpdates = this.automaticUpdates && info.background;
       }
       this.installPermissionNeeded = info.needsPermission;
-      var shouldCheck = startupPending || info.fromNotification;
+      var retryDue = retryPending && Date.now() >= retryAfter && navigator.onLine !== false;
+      var shouldCheck = startupPending || info.fromNotification || retryDue;
       startupPending = false;
       if (!this.automaticUpdates) {
         return;
@@ -81,7 +90,7 @@ function createUpdateView() {
         return;
       }
       if (shouldCheck) {
-        await this.checkUpdates();
+        await this.checkUpdates(true);
       }
     } catch (error) {
       this.updateMessage = "读取更新设置失败，稍后可手动重试";
@@ -94,32 +103,75 @@ function createUpdateView() {
     return Boolean(saved && saved.code === release.code && saved.until > Date.now());
   }
 
-  /* 网络异常不打断做菜，打开更新页后可查看状态和重试 */
-  async function checkUpdates() {
-    if (this.updateBusy || this.updatePhase === "ready") {
+  /* 只有上一轮检查失败才监听这次恢复，不在用户关闭更新后偷偷联网 */
+  function retryUpdates() {
+    if (retryPending && !stopped && !document.hidden && this.automaticUpdates) {
+      this.checkUpdates(true);
+    }
+  }
+
+  /* 历史结果只用来解释上次检查时间，不凭旧清单启动下载或判断当前是最新版 */
+  function lastUpdateHint(installed) {
+    var saved = readStoredJson(lastCheckKey);
+    if (!saved || saved.installed !== installed || !Number.isSafeInteger(saved.time)) {
+      return "";
+    }
+    if (saved.time <= 0 || saved.time > Date.now()) {
+      return "";
+    }
+    var hint = "上次检查于 " + new Date(saved.time).toLocaleString("zh-CN");
+    if (typeof saved.version === "string" && /^\d+\.\d+\.\d+$/.test(saved.version)) {
+      hint = hint + "，当时发现 " + saved.version;
+    }
+    return hint;
+  }
+
+  /*
+   * 启动和联网重试由应用发起，手动检查由用户发起
+   * 自动检查失败时不弹窗，用户进入更新页后仍能看到上次成功的时间和重试入口
+   */
+  async function checkUpdates(automatic) {
+    if (stopped || this.updateBusy || this.updatePhase === "ready") {
       return;
     }
+    retryPending = false;
+    this.updateHistory = "";
     this.updatePhase = "checking";
     this.updateMessage = "";
     try {
       var next = await plugin.check();
+      if (stopped || (automatic && !this.automaticUpdates)) {
+        return;
+      }
+      var record = { installed: this.installedVersion, time: Date.now(), version: "" };
       if (next && next.code) {
         this.updateRelease = next;
         this.updateDeferred = !this.updateOpen && isDeferred(next);
+        record.version = next.version;
       } else {
         this.updateRelease = null;
         this.updateMessage = "已是最新版本";
       }
-      this.updatePhase = "idle";
+      writeStoredJson(lastCheckKey, record);
     } catch (error) {
+      retryPending = this.automaticUpdates;
+      retryAfter = Date.now() + retryDelay;
+      this.updateHistory = lastUpdateHint(this.installedVersion);
+      this.updateRelease = null;
+      if (!automatic || this.updateOpen) {
+        this.updateMessage = "暂时无法检查更新，请联网后重试";
+      }
+    } finally {
       this.updatePhase = "idle";
-      this.updateMessage = "暂时连不上 GitHub，稍后再试";
     }
   }
 
   /* 打开面板复用本次启动的结果，关闭自动提示后由用户点击按钮手动检查 */
   function openUpdatePage() {
     this.updateOpen = true;
+    if (retryPending && !this.updateMessage) {
+      this.updateMessage = "联网后会自动重试";
+    }
     this.updateDeferred = false;
   }
 
@@ -144,8 +196,10 @@ function createUpdateView() {
       this.automaticUpdates = enabled;
       if (!enabled) {
         this.backgroundUpdates = false;
+        retryPending = false;
+        this.updateMessage = "";
       } else if (!this.updateRelease) {
-        this.checkUpdates();
+        this.checkUpdates(true);
       }
     } catch (error) {
       vant.showToast("未能保存自动更新提示设置，请重试");
@@ -261,6 +315,7 @@ function createUpdateView() {
     },
     methods: {
       checkUpdates: checkUpdates,
+      retryUpdates: retryUpdates,
       openUpdatePage: openUpdatePage,
       remindLater: remindLater,
       changeAutomatic: changeAutomatic,
