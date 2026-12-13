@@ -52,6 +52,7 @@ DishPoise/
 │   ├── refresh_guides.py             从配方生成应用数据和菜谱手册
 │   ├── animation/                    烹饪短片的绘制和渲染脚本
 │   ├── verify_logic.js               核心功能测试入口
+│   ├── verify_recipe_quota.mjs        管理员和普通账号配额测试
 │   ├── verify_cloud_creation.mjs      云创作接口离线测试
 │   ├── verify_mobile.js              手机尺寸下的页面交互测试入口
 │   └── build_android.bat             在 Windows 上构建 APK

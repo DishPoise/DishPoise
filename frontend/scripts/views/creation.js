@@ -11,7 +11,7 @@ function createCreationView() {
     return {
       creationRules: CREATION_RULES,
       creationPhone: Boolean(getAndroidBridge()),
-      creationRemaining: null,
+      creationQuota: null,
       quotaMessage: "",
       creationInput: "",
       creationFoods: [],
@@ -169,12 +169,12 @@ function createCreationView() {
     try {
       var result = await this.useCloudCreation({ operation: "quota" }, request);
       if (!request.signal.aborted) {
-        this.creationRemaining = result.remaining;
+        this.creationQuota = result.quota;
         this.quotaMessage = "";
       }
     } catch (error) {
       if (!request.signal.aborted) {
-        this.creationRemaining = null;
+        this.creationQuota = null;
         this.quotaMessage = error.message;
       }
     } finally {
@@ -203,7 +203,7 @@ function createCreationView() {
     if (request.signal.aborted) {
       return null;
     }
-    this.creationRemaining = result.remaining;
+    this.creationQuota = result.quota;
     this.quotaMessage = "";
     var recipe = buildCreationDraft(result.recipe, selection, this.userTasteProfile.avoidIngredientIds);
     recentDishes.set(key, { recipe: recipe, created: Date.now() });
@@ -299,7 +299,7 @@ function createCreationView() {
             return;
           }
           if (this.creationPhone) {
-            this.creationRemaining = null;
+            this.creationQuota = null;
             this.quotaMessage = "";
           }
           failures.push(label + " · " + (error.message || "未能完成生成"));
@@ -335,8 +335,10 @@ function createCreationView() {
       this.creationBusy = false;
       this.creationMessage = "已停止等待";
       if (this.creationPhone) {
-        this.creationRemaining = null;
-        this.creationMessage = "已停止等待，已提交的菜谱仍可能占用次数";
+        if (!this.creationQuota || !this.creationQuota.unlimited) {
+          this.creationQuota = null;
+          this.creationMessage = "已停止等待，已提交的菜谱仍可能占用次数";
+        }
       }
     }
   }
@@ -356,7 +358,7 @@ function createCreationView() {
     cancelQuotaQuery();
     recentDishes.clear();
     this.resetCreation();
-    this.creationRemaining = null;
+    this.creationQuota = null;
     this.quotaMessage = "";
   }
 

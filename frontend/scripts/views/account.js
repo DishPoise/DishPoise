@@ -113,8 +113,9 @@ function createAccountView() {
       return;
     }
     var size = new TextEncoder().encode(password).length;
-    if (password.length < PROFILE_LIMITS.minPasswordLength || !password.trim()) {
-      this.authMessage = "密码至少需要 " + PROFILE_LIMITS.minPasswordLength + " 位字符";
+    // 表情等字符可能占两个编码单元，按实际字符数检查下限
+    if (Array.from(password).length < PROFILE_LIMITS.minPasswordLength || !password.trim()) {
+      this.authMessage = "密码至少需要 " + PROFILE_LIMITS.minPasswordLength + " 个字符";
       return;
     }
     if (size > CLOUD_ACCOUNT.maxPasswordBytes) {

@@ -174,6 +174,7 @@ async function checkPhone(browser, serveLocal, loaded) {
   var generate = target.locator(".creation-bar .creation-submit");
   var calls = 0;
   var checks = 0;
+  var unlimited = false;
 
   /* 只有生成请求使用调用次数，登录和余量查询不计入 */
   async function cloudResponse(route) {
@@ -182,6 +183,10 @@ async function checkPhone(browser, serveLocal, loaded) {
     var body = request.postDataJSON();
     if (body.operation === "quota") {
       checks = checks + 1;
+      if (unlimited) {
+        await route.fulfill({ json: { remaining: 0, unlimited: true } });
+        return;
+      }
       await route.fulfill({ json: { remaining: 5 } });
       return;
     }
@@ -196,6 +201,10 @@ async function checkPhone(browser, serveLocal, loaded) {
     }
     if (calls === 2) {
       await route.fulfill({ status: 502, json: { error: "invalid" } });
+      return;
+    }
+    if (unlimited) {
+      await route.fulfill({ json: { recipe: eggRecipe("家常"), remaining: 0, unlimited: true } });
       return;
     }
     await route.fulfill({ json: { recipe: eggRecipe("家常"), remaining: 4 } });
@@ -221,11 +230,18 @@ async function checkPhone(browser, serveLocal, loaded) {
   await target.getByText(/未扣成功次数/).waitFor();
   assert.equal(calls, 2);
   assert.equal((await page.evaluate(tutorialIds)).length, 0);
+
+  // 模拟管理员开通后重新进入自创页，不依赖本机的旧状态
+  unlimited = true;
+  await page.locator(".van-tabbar-item").first().click();
+  await page.locator(".van-tabbar-item").nth(1).click();
+  await target.getByText("管理员 · 创作次数不限").waitFor();
   await generate.click();
   await page.locator(".dish-headline h1").filter({ hasText: "家常香菇炒蛋" }).waitFor();
   var ids = await page.evaluate(tutorialIds);
   assert.equal(ids.length, 1);
   await page.getByLabel("返回上一页").click();
+  await target.getByText("管理员 · 创作次数不限").waitFor();
   await generate.click();
   await page.locator(".recipe-book").waitFor();
   assert.equal(calls, 3);

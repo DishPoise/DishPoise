@@ -21,7 +21,7 @@ SESSION_SECONDS = 7 * 24 * 60 * 60
 MAX_BODY = 4096
 MAX_NICKNAME = 12
 MAX_BIO = 30
-MIN_PASSWORD = 12
+MIN_PASSWORD = 6
 MAX_PASSWORD = 128
 POOL_SIZE = 6
 MAX_ATTEMPTS = 15
@@ -129,7 +129,7 @@ def authenticate(cursor, body, register):
     if not re.fullmatch(r"1[3-9][0-9]{9}", phone):
         raise AccountError(400, "请输入 11 位手机号")
     if len(password) < MIN_PASSWORD or len(password) > MAX_PASSWORD or not password.strip():
-        raise AccountError(400, "密码长度需为 12 至 128 位")
+        raise AccountError(400, f"密码长度需为 {MIN_PASSWORD} 至 {MAX_PASSWORD} 个字符")
     if not LOGIN_SLOTS.acquire(blocking=False):
         raise AccountError(429, "登录服务繁忙，请稍后再试")
     try:

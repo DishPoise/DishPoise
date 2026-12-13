@@ -43,6 +43,7 @@ async function serviceAvailable(route) {
 async function alreadyRegistered(route) {
   var body = route.request().postDataJSON();
   assert.equal(body.username, "烧饭abc");
+  assert.equal(Array.from(body.password).length, 6);
   await route.fulfill({ status: 409, json: { error: "taken" } });
 }
 
@@ -63,8 +64,17 @@ async function checkCloud(page) {
   await page.getByPlaceholder("给自己起个厨房昵称").fill("小葱");
   await password.fill("short");
   await submit.click();
-  assert.match(await message.innerText(), /至少需要 12 位/);
-  await password.fill("仅用于离线模拟服务的测试字符");
+  assert.match(await message.innerText(), /至少需要 6 个字符/);
+  await password.fill("🍅🍅🍅🍅🍅");
+  await submit.click();
+  assert.match(await message.innerText(), /至少需要 6 个字符/);
+  await password.fill("      ");
+  await submit.click();
+  assert.match(await message.innerText(), /至少需要 6 个字符/);
+  await password.fill("甲".repeat(25));
+  await submit.click();
+  assert.match(await message.innerText(), /72 字节/);
+  await password.fill("六个测试字符");
   await page.context().setOffline(true);
   await submit.click();
   assert.match(await message.innerText(), /当前离线/);

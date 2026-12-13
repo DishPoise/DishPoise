@@ -68,20 +68,22 @@ taste_preferences.js 只比较用户限定且菜谱有数值的维度。例如�
 
 [云函数](../supabase/functions/create-recipe/index.ts)通过 Supabase Auth 核实身份。它只将做菜要求和教程格式交给 DeepSeek。登录凭据和用户编号不会发给模型。手机在当前登录期间复用 5 分钟内条件相同的结果，切换账号后清空。
 
-[配额函数](../supabase/migrations/20261213122413_ai_recipe_quota.sql)按北京时间零点重置。每人每天最多生成 5 道，最多请求模型 10 次，全平台每天最多请求模型 100 次。同一账号一次只能生成一道，异常中断时预留名额在两分钟后释放。模型失败或教程检查未通过时只计尝试次数。云端生成成功后，即使手机断网或停止等待也会计入成功次数。
+[配额函数](../supabase/migrations/20261213130124_recipe_admin_quota.sql)按北京时间零点重置。普通账号每天最多生成 5 道，最多请求模型 10 次。所有普通账号每天合计最多请求 100 次。同一账号一次只能生成一道，异常中断时预留名额在两分钟后释放。模型失败或教程检查未通过时只计尝试次数。云端生成成功后，即使手机断网或停止等待也会计入成功次数。
 
-用量表只存请求编号、账号编号、时间和成功标记，只有服务端可以读写。生成时清理昨天之前的记录。这些记录与厨房同步额度分开计算。
+创作管理员没有每日次数限制，也不占普通用户的共享名额。每次调用仍由项目方付费。项目维护者在 Supabase 控制台核对登录账号后，将该用户的 Auth UUID 加入 `ai_recipe_admins.account`。移出名单后，下一次申请即恢复普通额度。账号删除时自动移除授权，重新注册同名账号需要重新授权。此名单只影响创作次数。
 
-部署到新项目时，先执行配额脚本，再在 [Edge Function Secrets](https://supabase.com/docs/guides/functions/secrets) 设置 `DEEPSEEK_API_KEY`。密钥留空时停止生成。模型调用按项目方的 DeepSeek 账户计费。修改教程规则后，在仓库根目录重新构建并部署云函数。
+用量表只存请求编号、账号编号、时间、成功标记和发起时是否免计次数，只有服务端可以读写。生成时清理昨天之前的记录。这些记录与厨房同步额度分开计算。
+
+部署到新项目时，先依次执行[用量表脚本](../supabase/migrations/20261213122413_ai_recipe_quota.sql)和[管理员配额脚本](../supabase/migrations/20261213130124_recipe_admin_quota.sql)，再在 [Edge Function Secrets](https://supabase.com/docs/guides/functions/secrets) 设置 `DEEPSEEK_API_KEY`。密钥留空时停止生成。模型调用按项目方的 DeepSeek 账户计费。修改教程规则后，在仓库根目录重新构建并部署云函数。
 
 ```powershell
 python -B scripts/build_cloud_tutorial.py
 supabase functions deploy create-recipe --project-ref "你的项目编号"
 ```
 
-在本机运行 `deno run --allow-env scripts/verify_cloud_creation.mjs` 可用模拟登录、配额和模型响应测试云函数，不消耗生成次数。
+用 `deno run --node-modules-dir=none --allow-read scripts/verify_recipe_quota.mjs` 在内存数据库中测试管理员和普通账号的次数限制。运行 `deno run --node-modules-dir=none --allow-env scripts/verify_cloud_creation.mjs` 可用模拟登录、配额和模型响应测试云函数，不消耗生成次数。
 
-登录用户发送 `{"operation":"quota"}` 可以查询剩余次数，不调用模型。生成时请求体沿用电脑端的食材和口味字段，返回 `recipe` 和 `remaining`。
+登录用户发送 `{"operation":"quota"}` 可以查询剩余次数，不调用模型。生成时请求体沿用电脑端的食材和口味字段，生成结果在 `recipe` 字段里。查询和生成都返回 `unlimited` 和 `remaining`。`unlimited` 为真时，手机显示「管理员 · 创作次数不限」。`remaining` 仅用于显示普通名额，旧版手机仍能读取这个数字。
 
 ### 从模型输出到分步教程
 

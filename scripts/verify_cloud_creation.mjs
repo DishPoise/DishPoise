@@ -7,6 +7,7 @@ const sample = { ingredients: ["番茄", "鸡蛋"], flavors: ["清淡"], idea: "
 const results = [];
 let handler;
 let quotaError = "";
+let unlimited = false;
 let modelCalls = 0;
 let dish = CREATION_RULES.example;
 
@@ -24,6 +25,10 @@ async function offlineResponse(url, options) {
   if (target.pathname === "/rest/v1/rpc/recipe_quota") {
     const input = JSON.parse(options.body);
     assert.equal(input.account_id, "local-user");
+    assert.equal(input.unlimited, undefined);
+    if (unlimited) {
+      return Response.json({ remaining: 0, unlimited: true, ticket: "sample" });
+    }
     return Response.json({ remaining: 5, ticket: "sample", error: quotaError });
   }
   if (target.pathname === "/rest/v1/ai_recipe_calls") {
@@ -72,11 +77,24 @@ quotaError = "project_limit";
 assert.equal((await invoke(sample)).error, quotaError);
 assert.equal(modelCalls, 0);
 quotaError = "";
-const first = await invoke(sample);
+// 客户端自行声明的身份不参与配额计算
+const ordinary = Object.assign({}, sample, { unlimited: true, account_id: "other" });
+const first = await invoke(ordinary);
+assert.equal(first.unlimited, false);
 assert.equal(first.remaining, 4);
 assert.equal(first.recipe.name, dish.name);
 dish = { name: "缺少步骤" };
 assert.equal((await invoke(sample)).error, "invalid");
 assert.equal(modelCalls, 2);
 assert.deepEqual(results, [true, false]);
+// 普通额度耗尽后，管理员查询和生成都应保留不限次状态
+unlimited = true;
+dish = CREATION_RULES.example;
+const quota = await invoke({ operation: "quota" });
+assert.equal(quota.unlimited, true);
+const created = await invoke(sample);
+assert.equal(created.unlimited, true);
+assert.equal(created.remaining, 0);
+assert.equal(created.recipe.name, dish.name);
+assert.equal(modelCalls, 3);
 console.log("CLOUD_CREATION_OK");

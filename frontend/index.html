@@ -634,8 +634,9 @@
             <div v-if="creationPhone" class="creation-note">
               <p v-if="!accountState.isLoggedIn">登录后每天可创作 5 道菜，也可以直接用离线试配</p>
               <p v-else-if="quotaMessage" role="status">{{ quotaMessage }}</p>
-              <p v-else-if="creationRemaining !== null">今天还可创作 {{ creationRemaining }} 道 · 北京时间零点更新</p>
-              <p v-else>每个菜系生成一道菜，每天最多 5 道</p>
+              <p v-else-if="creationQuota && creationQuota.unlimited">管理员 · 创作次数不限</p>
+              <p v-else-if="creationQuota">今天还可创作 {{ creationQuota.remaining }} 道 · 北京时间零点更新</p>
+              <p v-else>每个菜系生成一道菜</p>
               <p>生成时会将所选食材、菜系、口味、忌口和备注发给 DeepSeek</p>
             </div>
             <p v-else class="creation-note">电脑本地生成 · 两人份 · 首次加载模型需要一点时间</p>
@@ -1783,7 +1784,7 @@
                 label="密码"
                 type="password"
                 :maxlength="profileLimits.maxPasswordLength"
-                :placeholder="'至少 ' + profileLimits.minPasswordLength + ' 位字符'"
+                :placeholder="'至少 ' + profileLimits.minPasswordLength + ' 个字符'"
               ></van-field>
             </van-cell-group>
 
@@ -2458,13 +2459,13 @@
   <script src="scripts/services/tutorial_schema.js?v=1.11.0"></script>
   <script src="scripts/services/creation_recipe.js?v=1.11.0"></script>
   <script src="scripts/services/tutorial_import.js?v=1.11.0"></script>
-  <script src="scripts/services/creation_client.js?v=1.11.0"></script>
+  <script src="scripts/services/creation_client.js?v=1.11.1"></script>
   <script src="scripts/services/market_service.js?v=20261212m"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
   <script src="scripts/services/cloud_account.js?v=1.11.0"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.3.1"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.8.0"></script>
+  <script src="scripts/services/storage_service.js?v=1.11.1"></script>
   <script src="scripts/services/kitchen_merge.js?v=1.7.0"></script>
   <script src="scripts/services/kitchen_store.js?v=1.7.0"></script>
   <script src="scripts/services/kitchen_codec.js?v=1.7.0"></script>
@@ -2483,7 +2484,7 @@
   <script src="scripts/views/home.js?v=1.8.0"></script>
   <script src="scripts/views/studio.js?v=1.9.0"></script>
   <script src="scripts/views/tutorial.js?v=1.11.0"></script>
-  <script src="scripts/views/creation.js?v=1.11.0"></script>
+  <script src="scripts/views/creation.js?v=1.11.1"></script>
   <script src="scripts/views/market.js?v=20261212m"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.2.0"></script>
@@ -2494,7 +2495,7 @@
   <script src="scripts/views/taste.js?v=1.6.0"></script>
   <script src="scripts/views/kitchen_backup.js?v=1.7.0"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.8.0"></script>
-  <script src="scripts/views/account.js?v=1.11.0"></script>
+  <script src="scripts/views/account.js?v=1.11.1"></script>
   <script src="scripts/views/profile.js?v=1.5.0"></script>
   <script src="scripts/views/region.js?v=1.7.1"></script>
   <script src="scripts/views/editor.js?v=1.11.0"></script>

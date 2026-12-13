@@ -58,7 +58,9 @@ async function requestCloudRecipe(auth, username, body, controller) {
   if (!Number.isInteger(result.remaining) || result.remaining < 0) {
     throw new Error("未收到完整的创作结果");
   }
-  return result;
+  // 手机只显示云端核实的次数和身份，缓存中不保存管理员标记
+  var quota = { unlimited: result.unlimited === true, remaining: result.remaining };
+  return { quota: quota, recipe: result.recipe };
 }
 
 /* 浏览器只给本机预览服务发送食材和做菜要求 */

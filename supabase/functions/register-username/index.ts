@@ -1,5 +1,7 @@
 import * as api from "jsr:@supabase/server@^1";
 
+const minPasswordLength = 6;
+const maxPasswordBytes = 72;
 const maxRequests = 12;
 const minute = 60000;
 const visits = new Map<string, number>();
@@ -43,8 +45,11 @@ async function register(request: Request, context: api.SupabaseContext) {
     if (!/^[a-z0-9_一-龥]{3,15}$/.test(name) || !nickname || nickname.length > 12) {
       return Response.json({ error: "name" }, { status: 400 });
     }
+    if (typeof password !== "string" || !password.trim()) {
+      return Response.json({ error: "password" }, { status: 400 });
+    }
     const size = new TextEncoder().encode(password).length;
-    if (typeof password !== "string" || password.length < 12 || !password.trim() || size > 72) {
+    if (Array.from(password).length < minPasswordLength || size > maxPasswordBytes) {
       return Response.json({ error: "password" }, { status: 400 });
     }
     const result = await context.supabaseAdmin.auth.admin.createUser({

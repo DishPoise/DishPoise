@@ -104,7 +104,7 @@ var PROFILE_LIMITS = {
   nickname: 12,
   biography: 30,
   maxUsernameLength: 15,
-  minPasswordLength: 12,
+  minPasswordLength: 6,
   maxPasswordLength: 128,
   minServings: 1,
   maxServings: 12,

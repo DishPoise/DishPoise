@@ -184,11 +184,13 @@ async function createRecipe(request: Request) {
     return reply(503, { error: "quota" });
   }
   const slot = quota.data;
+  // 给旧版保留普通名额字段，新版根据云端名单显示不限次数
+  const unlimited = slot.unlimited === true;
   if (slot.error) {
     return reply(429, { error: slot.error, remaining: slot.remaining });
   }
   if (!selection) {
-    return reply(200, { remaining: slot.remaining });
+    return reply(200, { unlimited: unlimited, remaining: slot.remaining });
   }
   if (!slot.ticket) {
     return reply(503, { error: "quota" });
@@ -209,7 +211,11 @@ async function createRecipe(request: Request) {
   if (!dish) {
     return reply(502, { error: failure });
   }
-  return reply(200, { recipe: dish, remaining: slot.remaining - 1 });
+  let remaining = slot.remaining;
+  if (!unlimited) {
+    remaining = remaining - 1;
+  }
+  return reply(200, { recipe: dish, unlimited: unlimited, remaining: remaining });
 }
 
 // 不向客户端或日志输出可能包含账号和请求内容的异常

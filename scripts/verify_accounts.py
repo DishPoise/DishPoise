@@ -23,7 +23,10 @@ def expect_error(cursor, action, body, token, status):
 def check_accounts(cursor):
     """在一笔事务里模拟注册、换设备、保存资料、退出和统一停用"""
     phone = "190" + str(secrets.randbelow(90000000) + 10000000)
-    body = {"phone": phone, "nickname": "联调用户", "password": secrets.token_urlsafe(24)}
+    body = {"phone": phone, "nickname": "联调用户"}
+    body["password"] = secrets.token_hex(3)[:5]
+    expect_error(cursor, "register", body, "", 400)
+    body["password"] = secrets.token_hex(3)
     first = accounts.dispatch(cursor, "register", body, "")
     assert first[0]["phone"] == phone[:3] + "****" + phone[-4:]
     expect_error(cursor, "register", body, "", 409)
