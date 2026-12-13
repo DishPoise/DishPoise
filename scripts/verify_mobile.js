@@ -35,9 +35,44 @@ function loaded() {
   return root._vnode && root._vnode.component.proxy.loadedLibraries === 2;
 }
 
+/* 顶栏最后一项应为本地日期和分钟，不能挡住旁边的快捷入口 */
+async function checkClockPosition(page) {
+  const clock = page.locator(".van-nav-bar__right > time:last-child");
+  const box = await clock.boundingBox();
+  const lastButton = await page.locator(".van-nav-bar__right button").last().boundingBox();
+  const bar = await page.locator(".van-nav-bar__content").boundingBox();
+  assert.ok(lastButton.x + lastButton.width <= box.x, "顶栏时间遮挡了快捷入口");
+  assert.ok(box.x + box.width <= bar.x + bar.width, "顶栏时间超出屏幕");
+  assert.match(await clock.locator("span").innerText(), /^\d{1,2}月\d{1,2}日$/);
+  assert.match(await clock.locator("strong").innerText(), /^\d{2}:\d{2}$/);
+}
+
+/* 模拟从后台返回，沿用应用的校时事件 */
+function resumeHeaderClock() {
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
+/* 使用独立浏览器时钟验证跨年和后台恢复，不改变设备时间或后续计时测试 */
+async function checkHeaderClock(browser) {
+  const page = await browser.newPage({ timezoneId: "Asia/Shanghai", viewport: { width: 360, height: 800 } });
+  await page.route("**/*", serveLocal);
+  await page.clock.install({ time: new Date("2026-12-31T23:59:30+08:00") });
+  await page.goto("http://localhost/index.html");
+  await page.waitForFunction(loaded);
+  const clock = page.locator(".nav-clock");
+  assert.equal(await clock.getAttribute("aria-label"), "12月31日 23:59");
+  await page.clock.fastForward(31000);
+  assert.equal(await clock.getAttribute("aria-label"), "1月1日 00:00");
+  await page.clock.setFixedTime(new Date("2027-01-01T08:05:29+08:00"));
+  await page.evaluate(resumeHeaderClock);
+  assert.equal(await clock.getAttribute("aria-label"), "1月1日 08:05");
+  await page.close();
+}
+
 /* 在当前视口检查首页没有超出手机屏幕 */
 async function checkWidth(page, width) {
   await page.setViewportSize({ width: width, height: 844 });
+  await checkClockPosition(page);
   const card = await page.locator(".daily-dish").boundingBox();
   assert.ok(card.x >= 0 && card.x + card.width <= width, "推荐卡超出屏幕");
   const photo = await page.locator(".daily-photo").boundingBox();
@@ -52,6 +87,7 @@ async function checkWidth(page, width) {
 
 /* 页面两侧的文字长度不同时，检查页名是否仍居中且没有碰到按钮 */
 async function checkPageHeading(page) {
+  await checkClockPosition(page);
   const header = await page.locator(".van-nav-bar__content").boundingBox();
   const title = await page.locator(".van-nav-bar__title").boundingBox();
   const left = await page.locator(".van-nav-bar__left button").boundingBox();
@@ -514,6 +550,7 @@ async function verifyMobile() {
     for (const width of [320, 360, 390, 430, 440]) {
       await checkWidth(page, width);
     }
+    await checkHeaderClock(browser);
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);
     await checkCloud(page);

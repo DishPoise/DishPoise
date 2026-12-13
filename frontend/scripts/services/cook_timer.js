@@ -1,7 +1,15 @@
 /* 每道菜的每一步独立计时，返回前台后按结束时刻校正剩余时间 */
 var TIMER_TICK_MS = 1000;
+var MINUTE_MS = 60 * TIMER_TICK_MS;
 var MAX_ACTIVE_TIMERS = 12;
 var TIMER_NOTICE_LIMIT = 2000000000;
+
+/* 顶栏和个人设置都按设备的本地时间显示到分钟 */
+function formatLocalTime(date) {
+  var hours = String(date.getHours()).padStart(2, "0");
+  var minutes = String(date.getMinutes()).padStart(2, "0");
+  return hours + ":" + minutes;
+}
 
 /*
  * 把长计时显示为时、分、秒，短计时显示为分、秒

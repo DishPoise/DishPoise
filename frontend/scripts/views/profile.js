@@ -196,21 +196,13 @@ function createProfileView() {
     this.accountState.bio = biography.slice(0, PROFILE_LIMITS.biography);
     this.currentServings = this.accountState.defaultServings;
 
-    var nowDate = new Date();
-    var hoursText = String(nowDate.getHours());
-    if (hoursText.length < 2) {
-      hoursText = "0" + hoursText;
-    }
-    var minsText = String(nowDate.getMinutes());
-    if (minsText.length < 2) {
-      minsText = "0" + minsText;
-    }
+    var saveTime = formatLocalTime(new Date());
     var previousTime = this.accountState.updatedAtText;
     try {
       if (this.accountState.isLoggedIn) {
         await this.saveOnlineProfile();
       }
-      this.accountState.updatedAtText = hoursText + ":" + minsText + " 已保存";
+      this.accountState.updatedAtText = saveTime + " 已保存";
       if (!saveUserAccountState(this.accountState)) {
         throw new Error("本机设置保存失败，请检查可用空间");
       }

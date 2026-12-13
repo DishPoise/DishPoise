@@ -8,9 +8,9 @@
   <link rel="preload" href="assets/fonts/KitchenBrush.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
-  <link rel="stylesheet" href="styles/app_custom.css?v=1.2.0">
+  <link rel="stylesheet" href="styles/app_custom.css?v=1.12.1">
   <link rel="stylesheet" href="styles/page_details.css?v=1.7.0">
-  <link rel="stylesheet" href="styles/kitchen.css?v=20261212m">
+  <link rel="stylesheet" href="styles/kitchen.css?v=1.12.1">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.2.0">
   <link rel="stylesheet" href="styles/cooking_film.css?v=1.2.0">
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
@@ -238,7 +238,13 @@
     </div>
 
     <!-- 顶部品牌与快捷入口导航栏 -->
-    <van-nav-bar v-if="activeTab !== 'cook'" :title="currentPageTitle" :border="false" :safe-area-inset-top="true">
+    <van-nav-bar
+      v-if="activeTab !== 'cook'"
+      :class="{ 'nav-studio': activeTab === 'studio' }"
+      :title="currentPageTitle"
+      :border="false"
+      :safe-area-inset-top="true"
+    >
       <template #left>
         <button
           v-if="activeTab === 'profile' && profileSubPage === 'settings'"
@@ -286,6 +292,10 @@
           <van-icon name="user-o" size="19"></van-icon>
           <span>{{ accountTopLabel }}</span>
         </button>
+        <time class="nav-clock" :datetime="navigationClock.timestamp" :aria-label="navigationClock.label">
+          <span>{{ navigationClock.date }}</span>
+          <strong>{{ navigationClock.time }}</strong>
+        </time>
       </template>
     </van-nav-bar>
 
@@ -2498,7 +2508,7 @@
   <script src="scripts/services/taste_engine.js?v=1.8.0"></script>
   <script src="scripts/services/taste_preferences.js?v=20261213a"></script>
   <script src="scripts/services/reminder_access.js?v=1.7.1"></script>
-  <script src="scripts/services/cook_timer.js?v=1.7.1"></script>
+  <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
   <script src="scripts/services/recipe_service.js?v=1.8.0"></script>
   <script src="scripts/services/cover_service.js?v=20261212m"></script>
   <script src="scripts/services/editor_service.js?v=1.9.0"></script>
@@ -2539,14 +2549,14 @@
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.2.0"></script>
   <script src="scripts/views/cooking.js?v=1.8.0"></script>
-  <script src="scripts/views/timer.js?v=1.7.1"></script>
+  <script src="scripts/views/timer.js?v=1.12.1"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/taste.js?v=1.6.0"></script>
   <script src="scripts/views/kitchen_backup.js?v=1.7.0"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.8.0"></script>
   <script src="scripts/views/account.js?v=1.12.0"></script>
-  <script src="scripts/views/profile.js?v=1.5.0"></script>
+  <script src="scripts/views/profile.js?v=1.12.1"></script>
   <script src="scripts/views/region.js?v=1.7.1"></script>
   <script src="scripts/views/editor.js?v=1.11.0"></script>
   <script src="scripts/app.js?v=1.12.0"></script>

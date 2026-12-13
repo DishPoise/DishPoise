@@ -113,6 +113,68 @@ body {
   width: 40px;
 }
 
+/* 顶栏最右侧的日期和时间共用一列，等宽数字避免换分钟时抖动 */
+.nav-clock {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--zw-border);
+  color: var(--zw-ink-sub);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-clock strong {
+  color: var(--leaf);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.user-pill-trigger span {
+  max-width: min(14vw, 72px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 自创页标题有四个字，给居中的标题留出足够宽度 */
+.nav-studio .user-pill-trigger span {
+  max-width: clamp(28px, calc(50vw - 150px), 72px);
+}
+
+@media (max-width: 425px) {
+  .app-shell .van-nav-bar__right {
+    padding-right: 12px;
+  }
+
+  .nav-clock {
+    margin-left: 7px;
+    padding-left: 7px;
+  }
+}
+
+@media (max-width: 359px) {
+  .app-shell .van-nav-bar__right {
+    padding-right: 8px;
+  }
+
+  .nav-clock {
+    margin-left: 5px;
+    padding-left: 5px;
+  }
+
+  .user-pill-trigger {
+    margin-left: 2px;
+    gap: 3px;
+  }
+}
+
 .van-tabbar {
   border-top: 1px solid var(--zw-border);
 }
@@ -157,6 +219,18 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+
+@media (max-width: 375px) {
+  .nav-save-pill {
+    padding-inline: 9px;
+  }
+}
+
+@media (max-width: 340px) {
+  .nav-save-pill {
+    padding-inline: 6px;
+  }
 }
 
 /* ================================================================ */

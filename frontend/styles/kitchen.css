@@ -387,13 +387,6 @@
   flex: 1;
 }
 
-.user-pill-trigger span {
-  max-width: min(15vw, 80px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 @media (max-width: 359px) {
   .recipe-row-inner {
     grid-template-columns: 58px minmax(0, 1fr) auto;

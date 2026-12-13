@@ -7,6 +7,7 @@ function createTimerView() {
   function createTimerState() {
     return {
       timers: restoreTimers(),
+      currentMinute: Math.floor(Date.now() / MINUTE_MS),
       focusCooking: false,
       timerListOpen: false,
       supportsReminders: Boolean(notificationPlugin()),
@@ -246,6 +247,7 @@ function createTimerView() {
   /* 逐个检查结束时间，多个任务到点时通过列表查看 */
   function refreshTimers() {
     var now = Date.now();
+    this.currentMinute = Math.floor(now / MINUTE_MS);
     for (var index = 0; index < this.timers.length; index = index + 1) {
       var timer = this.timers[index];
       if (advanceTimer(timer, now)) {
@@ -326,6 +328,14 @@ function createTimerView() {
     this.currentStepIndex = timer.stepIndex;
   }
 
+  /* 只在分钟变化时重新计算顶栏，跨过午夜时一起更新日期 */
+  function navigationClock() {
+    var now = new Date(this.currentMinute * MINUTE_MS);
+    var date = (now.getMonth() + 1) + "月" + now.getDate() + "日";
+    var time = formatLocalTime(now);
+    return { date: date, time: time, timestamp: now.toISOString(), label: date + " " + time };
+  }
+
   /* 进入专注模式时尝试保持屏幕点亮，退出时释放 */
   async function updateWakeLock() {
     if (wakeLock) {
@@ -368,6 +378,7 @@ function createTimerView() {
     beforeUnmount: stopClock,
     watch: { focusCooking: updateWakeLock },
     computed: {
+      navigationClock: navigationClock,
       timerSnapshot: timerSnapshot,
       nextTimer: nextTimer,
       isAnyTimerRunning: computeIsAnyTimerRunning,
