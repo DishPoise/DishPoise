@@ -82,7 +82,7 @@ function studioIngredient(dish, step, name, grams, main, source) {
     item = { id: id, name: name, grams: 0, isMain: main, avoidGroup: group };
     dish.ingredients.push(item);
   }
-  item.grams = item.grams + grams;
+  item.grams = Math.round((item.grams + grams) * 100) / 100;
   step.addGrams[id] = grams;
   return name + " " + grams + " 克";
 }

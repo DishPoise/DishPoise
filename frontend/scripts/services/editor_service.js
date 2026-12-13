@@ -123,7 +123,7 @@ function inferTasteVectorFromTags(tags) {
     light: 66,
     wokAroma: 64
   };
-  if (joined.indexOf("辣") >= 0) {
+  if (joined.includes("辣") && !joined.includes("不辣") && !joined.includes("微辣")) {
     vector.spicy = 86;
     vector.light = 34;
     vector.wokAroma = 88;
@@ -134,6 +134,11 @@ function inferTasteVectorFromTags(tags) {
   if (joined.indexOf("清淡") >= 0 || joined.indexOf("低卡") >= 0 || joined.indexOf("蒸") >= 0) {
     vector.light = 90;
     vector.spicy = 12;
+  }
+  if (joined.includes("不辣")) {
+    vector.spicy = 0;
+  } else if (joined.includes("微辣")) {
+    vector.spicy = 40;
   }
   if (joined.indexOf("锅气") >= 0 || joined.indexOf("爆炒") >= 0) {
     vector.wokAroma = 92;

@@ -4,6 +4,7 @@ const checkUpdatePage = require("./verify_updates");
 const checkCloud = require("./verify_cloud");
 const verifyPermissions = require("./verify_permissions");
 const verifyStudioMobile = require("./verify_studio_mobile");
+const verifyCreation = require("./verify_creation");
 const verifyKitchenSync = require("./verify_kitchen_sync");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -68,6 +69,8 @@ async function checkHeaderNavigation(page, width) {
   const tabs = page.locator(".van-tabbar-item");
   await tabs.nth(1).click();
   await checkPageHeading(page);
+  await tabs.filter({ hasText: "菜价" }).click();
+  await checkPageHeading(page);
   await page.locator(".user-pill-trigger").click();
   await checkPageHeading(page);
   await page.getByLabel("个人信息设置", { exact: true }).click();
@@ -112,7 +115,7 @@ function setLocationScenario(scenario) {
 
 /* 检查系统设置返回、手动选择和两个保存入口 */
 async function checkProfileSettings(page) {
-  await page.locator(".van-tabbar-item").nth(3).click();
+  await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
   const settings = page.getByLabel("个人信息设置", { exact: true });
   const locate = page.getByText("一键定位当前地区", { exact: true });
   const main = page.locator(".profile-main-view");
@@ -191,7 +194,7 @@ async function swipeAndSaveTaste(page, spice, save) {
 
 /* 在手机宽度下验证点按、拖动、取消和重启后的真实选择 */
 async function checkTasteControls(page) {
-  const profile = page.locator(".van-tabbar-item").nth(3);
+  const profile = page.locator(".van-tabbar-item").filter({ hasText: "我的" });
   await profile.click();
   const panel = page.locator(".taste-panel");
   const spice = panel.locator('[data-group="spiceLevel"]');
@@ -481,7 +484,7 @@ async function checkOldTomatoRecipe(page) {
   await page.evaluate(storeOldTomatoExamples);
   await page.reload();
   await page.waitForFunction(loaded);
-  await page.locator(".van-tabbar-item").nth(2).click();
+  await page.locator(".van-tabbar-item").filter({ hasText: "烹饪" }).click();
   await page.getByText("专注跟做", { exact: true }).click();
   const focus = page.locator(".focus-screen");
   const copy = focus.locator(".focus-copy");
@@ -537,6 +540,7 @@ async function verifyMobile() {
     await page.waitForFunction(loaded);
     await verifyKitchenSync(page);
     await verifyStudioMobile(browser, serveLocal, loaded);
+    await verifyCreation(browser, serveLocal, loaded);
     assert.deepEqual(errors, []);
     console.log("MOBILE_TESTS_PASSED");
   } finally {

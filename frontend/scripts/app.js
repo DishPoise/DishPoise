@@ -53,6 +53,7 @@ var zaoweiAppConfig = {
     createAccountView(),
     createRegionView(),
     createStudioView(),
+    createCreationView(),
     createEditorView()
   ],
   mounted: startPressFeedback,

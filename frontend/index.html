@@ -15,7 +15,8 @@
   <link rel="stylesheet" href="styles/cooking_film.css?v=1.2.0">
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
   <link rel="stylesheet" href="styles/updates.css?v=1.8.1">
-  <link rel="stylesheet" href="styles/recipe_studio.css?v=1.8.0">
+  <link rel="stylesheet" href="styles/recipe_studio.css?v=1.9.0">
+  <link rel="stylesheet" href="styles/creation.css?v=1.9.0">
   <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
 </head>
 <body>
@@ -249,7 +250,7 @@
         </button>
         <button v-else type="button" class="nav-brand-trigger" @click="handleReplaySplash" aria-label="饭事有谱，重播开屏">
           <img src="assets/icons/rice.svg" alt="">
-          <span class="nav-brand-name">饭事有谱</span>
+          <span v-if="activeTab !== 'studio'" class="nav-brand-name">饭事有谱</span>
         </button>
       </template>
       <template #right>
@@ -323,7 +324,6 @@
         ></van-search>
         <div v-if="homeLibraryMode !== 'archive'" class="recipe-shortcuts">
           <button type="button" @click="openPicks"><van-icon name="filter-o"></van-icon>选食材和菜系</button>
-          <button type="button" @click="openStudio"><van-icon name="edit"></van-icon>自创一道</button>
         </div>
         <div v-if="pickSummary && homeLibraryMode !== 'archive'" class="pick-summary">
           <span>{{ pickSummary }}</span>
@@ -585,7 +585,136 @@
         </van-empty>
       </section>
 
-      <!-- ==================== TAB 1：今日菜价 ==================== -->
+      <!-- 自创页保留两种入口，选料后才会向模型发起请求 -->
+      <section v-if="activeTab === 'studio'" class="studio-page">
+        <nav class="studio-modes" aria-label="自创方式">
+          <button type="button" :aria-pressed="studioMode === 'ai'" @click="studioMode = 'ai'">AI 创作</button>
+          <button type="button" :aria-pressed="studioMode === 'local'" @click="openStudio">离线试配</button>
+        </nav>
+
+        <div v-if="studioMode === 'ai'" class="creation-form">
+          <div class="creation-inputs">
+            <header class="creation-intro">
+              <h1>手边有什么？</h1>
+              <img src="assets/icons/basket.svg" alt="">
+            </header>
+            <div class="creation-field">
+              <input v-model="creationInput" aria-label="输入食材" :disabled="creationBusy" maxlength="160" placeholder="输入食材，用逗号隔开" @keyup.enter="addCreationFoods" @input="clearCreationResult">
+              <button type="button" :disabled="creationBusy || !creationInput.trim()" @click="addCreationFoods">加入</button>
+            </div>
+            <div v-if="creationFoods.length" class="creation-selected">
+              <button v-for="name in creationFoods" :key="name" type="button" :aria-label="'移除' + name" :disabled="creationBusy" @click="toggleCreationOption(creationFoods, name, creationRules.maxFoods)">
+                {{ name }} <van-icon name="cross"></van-icon>
+              </button>
+            </div>
+            <div class="creation-caption">
+              <span v-if="stock.length">冰箱里的食材和常用食材</span><span v-else>常用食材</span>
+              <small>{{ creationFoods.length }} / {{ creationRules.maxFoods }}</small>
+            </div>
+            <div class="creation-choices">
+              <button v-for="name in suggestedFoods" :key="name" type="button" :disabled="creationBusy" :aria-pressed="Boolean(selectedCreationName(creationFoods, name))" @click="toggleCreationOption(creationFoods, name, creationRules.maxFoods)">{{ name }}</button>
+            </div>
+            <p v-if="avoidedIngredientLabels.length" class="creation-note">已选忌口 · {{ avoidedSummaryText }}</p>
+            <div class="creation-caption">
+              <h2>想吃哪一味？</h2>
+              <button type="button" class="row-action" @click="moreStyles = !moreStyles">
+                <span v-if="moreStyles">收起</span><span v-else>更多菜系</span>
+              </button>
+            </div>
+            <p class="creation-note">可只选口味，或选最多 {{ creationRules.maxStyles }} 个菜系，各做一道</p>
+            <div class="creation-choices">
+              <button v-for="style in visibleCuisines" :key="style" type="button" :aria-pressed="creationStyles.includes(style)" :disabled="creationBusy" @click="toggleCreationOption(creationStyles, style, creationRules.maxStyles)">{{ style }}</button>
+            </div>
+            <div class="creation-choices flavor-choices">
+              <button v-for="flavor in creationRules.flavors" :key="flavor" type="button" :aria-pressed="creationFlavors.includes(flavor)" :disabled="creationBusy" @click="toggleCreationOption(creationFlavors, flavor, creationRules.maxFlavors)">{{ flavor }}</button>
+            </div>
+            <label for="creation-idea" class="creation-idea-label">还有什么讲究？</label>
+            <textarea id="creation-idea" v-model="creationIdea" :maxlength="creationRules.maxIdea" :disabled="creationBusy" rows="2" placeholder="比如只用一口锅，少油，想留点汤汁拌饭" @input="clearCreationResult"></textarea>
+
+            <div v-if="creationPhone" class="creation-provider">
+              <div class="creation-field">
+                <input ref="providerKey" v-model="creationKey" type="password" maxlength="256" :disabled="creationBusy" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="DeepSeek API 密钥" placeholder="填写自己的 DeepSeek API 密钥">
+                <button type="button" :disabled="creationBusy || !creationKey" @click="creationKey = ''">清除</button>
+              </div>
+              <p class="creation-note">生成时直连 DeepSeek，发送所选食材、菜系、口味、忌口和备注。每道菜单独计费，密钥仅在本次运行中使用，停止等待后已提交的请求仍可能计费</p>
+            </div>
+            <p v-else class="creation-note">电脑本地生成 · 两人份 · 首次加载模型需要一点时间</p>
+            <div class="creation-bar">
+              <div class="creation-actions">
+                <button v-if="creationBusy" type="button" class="row-action" @click="cancelCreation">停止等待</button>
+                <button v-else type="button" class="row-action" @click="resetCreation">重新选</button>
+                <button type="button" class="creation-submit" :disabled="creationBusy" @click="generateCreation">
+                  <span v-if="creationBusy">正在做第 {{ creationNumber }} 道…</span>
+                  <span v-else>{{ creationButton }}</span>
+                </button>
+              </div>
+              <p v-if="creationMessage" role="status" class="creation-message">{{ creationMessage }}</p>
+            </div>
+          </div>
+          <div ref="creationOutput">
+            <article v-for="result in creationResults" :key="result.label" class="studio-preview creation-result">
+              <h3>{{ result.recipe.name }}</h3>
+              <p>{{ result.label || '按口味创作' }} · 2 人份 · 约 {{ result.recipe.cookMinutes }} 分钟</p>
+              <details>
+                <summary>备料清单 · {{ result.recipe.ingredients.length }} 项</summary>
+                <div v-for="item in result.recipe.ingredients" :key="item.id" class="creation-amount">
+                  <span>{{ item.name }}</span><strong>{{ item.grams }} 克</strong>
+                </div>
+              </details>
+              <ol>
+                <li v-for="(step, index) in result.recipe.steps" :key="index">
+                  <strong>{{ step.title }} · {{ step.heat }}</strong>
+                  <div>{{ step.action }}</div>
+                </li>
+              </ol>
+              <p class="creation-note">AI 草稿，先核对用量和熟度，再保存跟做</p>
+              <button type="button" class="creation-submit" @click="editCreation(result.recipe)">编辑私房菜</button>
+            </article>
+          </div>
+        </div>
+
+        <div v-else class="recipe-workbench studio-local">
+          <header><p>按两人份试配，先挑主料，再选配菜和调味</p></header>
+          <div class="workbench-body studio-options">
+            <h3>主料</h3>
+            <div class="workbench-options">
+              <button v-for="food in studioOptions.mains" :key="food.name" type="button" :aria-pressed="studioMain === food.name" @click="studioMain = food.name">{{ food.name }}</button>
+            </div>
+            <h3>配菜</h3>
+            <div class="workbench-options">
+              <button v-for="food in studioOptions.sides" :key="food.name" type="button" :aria-pressed="studioSide === food.name" @click="studioSide = food.name">{{ food.name }}</button>
+            </div>
+            <h3>调味</h3>
+            <div class="workbench-options">
+              <button v-for="sauce in studioOptions.sauces" :key="sauce.title" type="button" :aria-pressed="studioSauce === sauce.title" @click="studioSauce = sauce.title">{{ sauce.title }}</button>
+            </div>
+            <h3>怎么吃</h3>
+            <div class="workbench-options">
+              <button v-for="choice in servingChoices" :key="choice" type="button" :aria-pressed="studioServing === choice" @click="studioServing = choice">{{ choice }}</button>
+            </div>
+            <p v-if="libraryError">{{ libraryError }} <button class="row-action" type="button" @click="requestAll">重试</button></p>
+            <p v-else-if="loadedLibraries < 2">正在翻调味配方…</p>
+            <p v-if="userTasteProfile.avoidIngredientIds.length">已按忌口筛选可用搭配</p>
+            <article v-if="studioDraft" class="studio-preview">
+              <h3 aria-live="polite">{{ studioDraft.name }}<small>{{ studioDraft.cookMinutes }} 分钟</small></h3>
+              <p>碗汁参考「{{ studioReference }}」</p>
+              <ol>
+                <li v-for="step in studioDraft.steps" :key="step.title">
+                  <strong>{{ step.title }} · {{ step.heat }}</strong>
+                  <div>{{ step.action }}</div>
+                </li>
+              </ol>
+            </article>
+            <p v-else-if="loadedLibraries === 2">当前没有合适的搭配，可以换种食材或手写菜谱</p>
+          </div>
+          <footer>
+            <button type="button" :disabled="!studioDraft" @click="shuffleStudio">保留主料换搭配</button>
+            <button type="button" class="workbench-submit" :disabled="!studioDraft" @click="editCreation(studioDraft)">编辑私房菜</button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- 今日菜价 -->
       <section v-if="activeTab === 'market'" class="market-page">
         <div class="market-scan-card">
           <img src="assets/icons/basket.svg" alt="">
@@ -1024,7 +1153,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3：我的（个人名片 + 口味画像 + 独立设置子页） ==================== -->
+      <!-- 个人名片、口味偏好和设置 -->
       <section v-show="activeTab === 'profile'" class="profile-page-section">
         <!-- 主视图：个人厨房名片 + 口味画像雷达与忌口自评 -->
         <div v-show="profileSubPage === 'main'" class="profile-main-view">
@@ -1680,6 +1809,7 @@
     <!-- 底部 Vant 原生 Tabbar -->
     <van-tabbar v-model="activeTab" :fixed="true" :border="true" :safe-area-inset-bottom="true" :z-index="120">
       <van-tabbar-item name="home" icon="fire-o">今日</van-tabbar-item>
+      <van-tabbar-item name="studio" icon="edit" :dot="creationBusy">自创</van-tabbar-item>
       <van-tabbar-item name="market" icon="shopping-cart-o">菜价</van-tabbar-item>
       <van-tabbar-item name="cook" icon="clock-o" :dot="isAnyTimerRunning">烹饪</van-tabbar-item>
       <van-tabbar-item name="profile" icon="user-o" @click="handleClickProfileTab">我的</van-tabbar-item>
@@ -1756,47 +1886,6 @@
           <span v-if="pickCount === null">完成筛选</span>
           <span v-else>查看 {{ pickCount }} 道菜</span>
         </button>
-      </footer>
-    </van-popup>
-
-    <!-- 创作只生成临时草稿，点进编辑器后才可以保存 -->
-    <van-popup v-model:show="studioOpen" position="bottom" round closeable class="recipe-workbench">
-      <header><h2>自创一道</h2><p>按两人份试配，先挑主料，再选配菜和调味</p></header>
-      <div v-if="studioOpen" class="workbench-body studio-options">
-        <h3>主料</h3>
-        <div class="workbench-options">
-          <button v-for="food in studioOptions.mains" :key="food.name" type="button" :aria-pressed="studioMain === food.name" @click="studioMain = food.name">{{ food.name }}</button>
-        </div>
-        <h3>配菜</h3>
-        <div class="workbench-options">
-          <button v-for="food in studioOptions.sides" :key="food.name" type="button" :aria-pressed="studioSide === food.name" @click="studioSide = food.name">{{ food.name }}</button>
-        </div>
-        <h3>调味</h3>
-        <div class="workbench-options">
-          <button v-for="sauce in studioOptions.sauces" :key="sauce.title" type="button" :aria-pressed="studioSauce === sauce.title" @click="studioSauce = sauce.title">{{ sauce.title }}</button>
-        </div>
-        <h3>怎么吃</h3>
-        <div class="workbench-options">
-          <button v-for="choice in servingChoices" :key="choice" type="button" :aria-pressed="studioServing === choice" @click="studioServing = choice">{{ choice }}</button>
-        </div>
-        <p v-if="libraryError">{{ libraryError }} <button class="row-action" type="button" @click="requestAll">重试</button></p>
-        <p v-else-if="loadedLibraries < 2">正在翻调味配方…</p>
-        <p v-if="userTasteProfile.avoidIngredientIds.length">已按忌口筛选可用搭配</p>
-        <article v-if="studioDraft" class="studio-preview">
-          <h3 aria-live="polite">{{ studioDraft.name }}<small>{{ studioDraft.cookMinutes }} 分钟</small></h3>
-          <p>碗汁参考「{{ studioReference }}」</p>
-          <ol>
-            <li v-for="step in studioDraft.steps" :key="step.title">
-              <strong>{{ step.title }} · {{ step.heat }}</strong>
-              <div>{{ step.action }}</div>
-            </li>
-          </ol>
-        </article>
-        <p v-else-if="loadedLibraries === 2">当前没有合适的搭配，可以换种食材或手写菜谱</p>
-      </div>
-      <footer>
-        <button type="button" :disabled="!studioDraft" @click="shuffleStudio">保留主料换搭配</button>
-        <button type="button" class="workbench-submit" :disabled="!studioDraft" @click="editStudioDraft">编辑私房菜</button>
       </footer>
     </van-popup>
 
@@ -2334,7 +2423,7 @@
 
   <script src="data/photo_credits.js"></script>
   <script src="scripts/services/kitchen_service.js?v=1.8.0"></script>
-  <script src="scripts/services/recipe_picks.js?v=1.8.0"></script>
+  <script src="scripts/services/recipe_picks.js?v=1.9.0"></script>
   <script src="scripts/services/search_intent.js?v=1.8.0"></script>
   <script src="scripts/services/tag_reader.js"></script>
 
@@ -2349,8 +2438,11 @@
   <script src="scripts/services/cook_timer.js?v=1.7.1"></script>
   <script src="scripts/services/recipe_service.js?v=1.8.0"></script>
   <script src="scripts/services/cover_service.js?v=20261212m"></script>
-  <script src="scripts/services/editor_service.js?v=1.8.0"></script>
-  <script src="scripts/services/recipe_studio.js?v=1.8.0"></script>
+  <script src="scripts/services/editor_service.js?v=1.9.0"></script>
+  <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
+  <script src="data/creation_rules.js?v=1.9.0"></script>
+  <script src="scripts/services/creation_recipe.js?v=1.9.0"></script>
+  <script src="scripts/services/creation_client.js?v=1.9.0"></script>
   <script src="scripts/services/market_service.js?v=20261212m"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
   <script src="scripts/services/cloud_account.js?v=1.6.0"></script>
@@ -2370,10 +2462,11 @@
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.2.0"></script>
   <script src="scripts/views/kitchen.js"></script>
-  <script src="scripts/views/navigation.js?v=1.8.0"></script>
+  <script src="scripts/views/navigation.js?v=1.9.0"></script>
   <script src="scripts/views/updates.js?v=1.8.1"></script>
   <script src="scripts/views/home.js?v=1.8.0"></script>
-  <script src="scripts/views/studio.js?v=1.8.0"></script>
+  <script src="scripts/views/studio.js?v=1.9.0"></script>
+  <script src="scripts/views/creation.js?v=1.9.0"></script>
   <script src="scripts/views/market.js?v=20261212m"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.2.0"></script>
@@ -2388,6 +2481,6 @@
   <script src="scripts/views/profile.js?v=1.5.0"></script>
   <script src="scripts/views/region.js?v=1.7.1"></script>
   <script src="scripts/views/editor.js?v=1.8.0"></script>
-  <script src="scripts/app.js?v=1.8.0"></script>
+  <script src="scripts/app.js?v=1.9.0"></script>
 </body>
 </html>

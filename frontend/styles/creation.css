@@ -1,0 +1,243 @@
+/* 自创页沿用菜谱的纸色、宋体和橙色主按钮 */
+.studio-page {
+  padding: 6px var(--gutter) 32px;
+  color: var(--zw-ink);
+}
+
+.studio-modes {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--zw-border);
+  margin-bottom: 14px;
+}
+
+.studio-modes button {
+  background: none;
+  border: 0;
+  padding: 8px 0 11px;
+  border-bottom: 3px solid transparent;
+  color: var(--zw-ink-sub);
+  font: 700 17px/1.4 var(--book);
+}
+
+.studio-modes button[aria-pressed="true"] {
+  color: var(--leaf);
+  border-color: var(--leaf);
+}
+
+.creation-intro,
+.creation-caption,
+.creation-field,
+.creation-actions,
+.creation-amount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.creation-intro img {
+  width: 48px;
+  height: 48px;
+}
+
+.creation-intro h1 {
+  margin: 0;
+  font: 500 28px/1.35 var(--brush);
+}
+
+.creation-caption {
+  margin: 16px 0 8px;
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+}
+
+.creation-caption h2,
+.creation-idea-label {
+  display: block;
+  margin: 0;
+  color: var(--zw-ink);
+  font: 700 18px/1.5 var(--book);
+}
+
+.creation-field,
+.creation-form textarea {
+  background: var(--zw-warm-tint);
+  border: 1px solid var(--zw-border);
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.creation-field input,
+.creation-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--zw-ink);
+  line-height: 1.5;
+}
+
+.creation-field input {
+  border: 0;
+  background: transparent;
+}
+
+.creation-field button {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  min-height: 44px;
+  color: var(--action-orange);
+  background: transparent;
+  border: 0;
+  font-weight: 650;
+}
+
+.creation-selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.creation-selected button {
+  padding: 5px 9px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  min-height: 36px;
+  background: var(--leaf-wash);
+  border: 0;
+  color: var(--leaf);
+  border-radius: 6px;
+}
+
+.creation-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+
+.creation-choices button {
+  font: inherit;
+  font-size: 14px;
+  min-height: 42px;
+  padding: 6px 3px;
+  border: 1px solid var(--zw-border);
+  color: var(--zw-ink);
+  background: transparent;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+}
+
+.creation-choices [aria-pressed="true"] {
+  background: var(--leaf);
+  color: white;
+  border-color: var(--leaf);
+}
+
+.flavor-choices {
+  border-top: 1px dashed var(--zw-border);
+  padding-top: 12px;
+}
+
+.flavor-choices [aria-pressed="true"] {
+  color: var(--action-orange);
+  border-color: currentColor;
+  background: var(--zw-warm-tint);
+  font-weight: 650;
+}
+
+.creation-note,
+.creation-result p {
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 6px 0;
+}
+
+.creation-message {
+  color: var(--tomato);
+  margin: 10px 0;
+  font-size: 14px;
+}
+
+.creation-submit {
+  width: 100%;
+  flex: 1;
+  background: var(--action-orange);
+  border: 0;
+  border-radius: 8px;
+  min-height: 46px;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+}
+
+.studio-page button {
+  cursor: pointer;
+}
+
+.studio-page button:disabled {
+  opacity: 0.55;
+}
+
+.creation-bar {
+  position: sticky;
+  bottom: calc(var(--van-tabbar-height) + env(safe-area-inset-bottom));
+  background: var(--zw-paper);
+  margin-top: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--zw-border);
+  z-index: 1;
+}
+
+.creation-form textarea {
+  resize: vertical;
+}
+
+.creation-form input,
+.creation-form textarea {
+  scroll-margin-bottom: 165px;
+}
+
+.creation-result {
+  overflow-wrap: anywhere;
+  padding: 5px 0 18px;
+}
+
+.creation-result summary {
+  cursor: pointer;
+  color: var(--leaf);
+  padding: 10px 0;
+}
+
+.creation-amount {
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--zw-border);
+  font-size: 14px;
+}
+
+.studio-page .recipe-workbench header,
+.studio-page .recipe-workbench footer,
+.studio-page .workbench-body {
+  padding-inline: 0;
+}
+
+.studio-page .recipe-workbench header {
+  padding-top: 0;
+}
+
+.studio-page .recipe-workbench footer {
+  position: sticky;
+  bottom: calc(var(--van-tabbar-height) + env(safe-area-inset-bottom));
+  background: var(--zw-paper);
+}
+
+@media (max-width: 350px) {
+  .creation-choices {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

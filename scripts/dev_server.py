@@ -17,7 +17,7 @@ PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
 
 sys.path.insert(0, PROJECT_DIR)
-from backend import catalog_api, recipe_search
+from backend import catalog_api, recipe_creation, recipe_search
 
 
 class MultiThreadPreviewServer(http.server.ThreadingHTTPServer):
@@ -31,8 +31,8 @@ class MultiThreadPreviewServer(http.server.ThreadingHTTPServer):
 class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
     """继承标准静态文件处理器，固定根目录并禁用浏览器缓存"""
 
-    # 将预览服务的文件范围限制在前端目录
     def __init__(self, request, client_address, server):
+        """只提供前端目录里的文件，模型和服务端配置留在电脑上"""
         http.server.SimpleHTTPRequestHandler.__init__(
             self,
             request,
@@ -85,12 +85,30 @@ class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
         response = accounts.handle_account(self)
         self.send_json(response[0], response[1], response[2])
 
+    def serve_creation(self, selection):
+        """在本机生成一道菜，区分未安装、正在使用和生成超时"""
+        try:
+            result = recipe_creation.generate_recipe(selection)
+        except FileNotFoundError:
+            self.send_json(503, {"error": "电脑尚未安装本机模型，请先按项目说明安装"})
+            return
+        except BlockingIOError:
+            self.send_json(429, {"error": "模型还在处理上一道菜，请稍后重试"})
+            return
+        except TimeoutError:
+            self.send_json(504, {"error": "这次生成超时，请精简要求后重试"})
+            return
+        except (RuntimeError, OSError, ValueError, KeyError, IndexError, TypeError):
+            self.send_json(502, {"error": "本机生成未完成，请重试或切换离线试配"})
+            return
+        self.send_json(200, result)
+
     def do_POST(self):
-        """分发账号和搜谱请求"""
+        """分发账号、搜谱和自创菜请求"""
         if self.path.startswith("/api/v1/account/"):
             self.serve_account()
             return
-        if self.path != recipe_search.AI_SEARCH_PATH:
+        if self.path not in (recipe_search.AI_SEARCH_PATH, recipe_creation.CREATE_PATH):
             self.send_error(404)
             return
         if self.headers.get_content_type() != "application/json":
@@ -101,9 +119,13 @@ class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
             if length <= 0 or length > recipe_search.MAX_REQUEST_BYTES:
                 raise ValueError("请求长度无效")
             request_data = json.loads(self.rfile.read(length))
+            if self.path == recipe_creation.CREATE_PATH:
+                selection = recipe_creation.validate_creation(request_data)
+                self.serve_creation(selection)
+                return
             recipe_search.validate_recipe_search(request_data)
         except ValueError:
-            self.send_json(400, {"error": "搜谱参数有误"})
+            self.send_json(400, {"error": "请检查食材、菜系和口味要求"})
             return
 
         api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()

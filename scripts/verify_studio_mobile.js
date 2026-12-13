@@ -43,7 +43,8 @@ async function verifyStudioMobile(browser, serveLocal, loaded) {
   await checkStudioWidth(page, sheet);
   await sheet.locator(".workbench-submit").click();
   await page.locator(".daily-content h2").filter({ hasText: "滑蛋虾仁" }).waitFor();
-  await page.getByText("自创一道", { exact: true }).click();
+  await page.locator(".van-tabbar-item").getByText("自创", { exact: true }).click();
+  await page.getByText("离线试配", { exact: true }).click();
   await sheet.getByText("鱼香", { exact: true }).click();
   await sheet.getByText("盖饭", { exact: true }).click();
   await checkStudioWidth(page, sheet);

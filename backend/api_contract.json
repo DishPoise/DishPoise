@@ -96,6 +96,25 @@
         "candidate_id": "string | null"
       }
     },
+    "create_recipe_ai": {
+      "method": "POST",
+      "path": "/api/v1/ai/create-recipe",
+      "purpose": "电脑预览服务通过本机模型生成一份两人份菜谱，每次请求一个菜系",
+      "request_schema": {
+        "ingredients": ["食材名"],
+        "cuisine": "菜系，可留空",
+        "flavors": ["口味"],
+        "idea": "其他要求，可留空",
+        "avoid": ["忌口名称"]
+      },
+      "response_schema": {
+        "name": "菜名",
+        "minutes": "总分钟数",
+        "steps": [
+          { "title": "步骤名", "heat": "火候", "action": "含【食材名 数量 克】的具体操作" }
+        ]
+      }
+    },
     "generate_dish_image_ai": {
       "status": "planned",
       "method": "POST",

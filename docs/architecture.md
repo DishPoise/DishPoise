@@ -6,7 +6,11 @@
 
 ```mermaid
 flowchart TD
-    UI[今日、菜价、烹饪、我的] --> Search[全库推荐和中文检索]
+    UI[今日、自创、菜价、烹饪、我的] --> Search[全库推荐和中文检索]
+    UI --> Studio[自创一道]
+    Studio --> Offline[离线试配]
+    Studio --> Local[电脑本机 Qwen]
+    Studio --> Personal[手机直连 DeepSeek]
     Search --> Library[分批载入的本地菜谱]
     Search --> Stock[冰箱库存]
     UI --> Week[七天菜单]
@@ -51,6 +55,14 @@ taste_preferences.js 只比较用户限定且菜谱有数值的维度。例如�
 
 导入器依次调用 recipe_quality.py 和 recipe_review.py。按名称补回原方的文字用量，区间和毫升保留单位。reviewReason 记录首个待补项目，包含调味步骤、反向缺料、用量和操作完整性等检查。文字筛查会漏掉含糊表述，也可能把别名或省略写法列为待补。动态菜单和推荐只选通过筛查的做法，全部菜谱保留原始编号和来源。
 
+## 自创一道
+
+「AI 创作」每次最多选 10 种原料、3 个菜系和 3 种口味。只写要求也可以指定风味。多菜系按顺序生成，前一份草稿可先查看。停止等待会取消后续请求并忽略迟到的结果，已经提交的请求仍可能执行或计费。
+
+- 网页将做菜要求传给同源的 `/api/v1/ai/create-recipe`。本地预览服务按需启动只监听回环地址的 llama.cpp，使用 Qwen3 1.7B Q8 模型，空闲三分钟后休眠。模型输出格式不合格时，网页可以再请求一次
+- Android 通过 CapacitorHttp 直连 DeepSeek，发送所选原料、菜系、口味、忌口和备注。个人密钥只用于本次运行的授权头，退出账号或关闭应用进程后清除。手机不自动重试付费请求
+- 两端共用 `creation_rules.js` 和 `creation_recipe.js`。解析步骤中的克重与时长，遇到主料重复出现时只计算一次，调料按步骤累计。检查选料、忌口和用量后才可进入私房菜编辑器。AI 草稿仍需人工核对做法与熟度
+
 ## 冰箱、菜单与采购
 
 库存按食材编号保存克重，重复录入时采用最新总量。菜单记录日期、菜谱编号和份数。自动规划只补空白日，每天一道，尽量错开主料，预算按有估价的菜进行筛选。耗时缺失的菜在时间表中标记为待核对。开饭时间表按各道菜同时开灶计算。
@@ -73,5 +85,5 @@ taste_preferences.js 只比较用户限定且菜谱有数值的维度。例如�
 
 - 参考 [HowToCook-Web](https://github.com/BotonJ/HowToCook-Web) 的食材相似度应用场景。推荐排序结合口味匹配分和冰箱库存覆盖率。
 - 复用 [Tesseract.js](https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md) 和简体中文预训练识别文件。模型、工作线程和运行时放在 frontend/libs/ocr 中，价签照片在本机识别。
-- 复用后端的 [DeepSeek JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)，密钥只由服务端读取。ml_cluster 中的神经网络训练仍是将来的可选研究方向。
+- [DeepSeek JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)用于在线搜谱和手机自创。在线搜谱的密钥由服务端读取。ml_cluster 中的神经网络训练仍是将来的可选研究方向。
 - 新增参考图来自 Wikimedia Commons，图片文件和逐图署名分别位于 frontend/assets/images/commons 和 frontend/data/photo_credits.js。详情页保留原图和许可链接。

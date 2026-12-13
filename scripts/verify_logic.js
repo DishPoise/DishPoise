@@ -5,6 +5,7 @@ var path = require("path");
 var vm = require("vm");
 var verifyMotion = require("./verify_motion");
 var verifyStudio = require("./verify_studio");
+var verifyGeneratedRecipe = require("./verify_generated_recipe");
 var verifyKitchenDelta = require("./verify_kitchen_delta");
 
 var FRONTEND_DIR = path.join(path.dirname(__dirname), "frontend");
@@ -465,6 +466,7 @@ function runAllVerifications() {
   var ctx = createFrontendSandbox();
   verifyKitchenDelta(ctx);
   verifyStudio(ctx, verifyGuideAmounts);
+  verifyGeneratedRecipe(ctx);
   verifyHomeView(ctx);
   verifyMarketView(ctx);
   verifyShopping(ctx);

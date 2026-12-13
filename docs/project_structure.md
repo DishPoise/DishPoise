@@ -37,12 +37,15 @@ DishPoise/
 ├── backend/
 │   ├── api_contract.json             接口路径和请求、响应格式
 │   ├── catalog_api.py                查询菜谱和菜价
-│   └── recipe_search.py              调用 DeepSeek 挑选相似菜谱
+│   ├── recipe_search.py              调用 DeepSeek 挑选相似菜谱
+│   ├── recipe_creation.py            校验选料并生成新菜谱
+│   └── local_model.py                按需启动本机 Qwen
 ├── supabase/
 │   ├── functions/register-username/   用户名注册服务
 │   └── migrations/                   厨房同步表、访问规则和增量同步函数
 ├── scripts/
 │   ├── dev_server.py                 启动本地网页和接口服务
+│   ├── setup_local_ai.py             下载并校验本机模型和推理程序
 │   ├── data/                         两人份家用菜谱的原始配方
 │   ├── refresh_guides.py             从配方生成应用数据和菜谱手册
 │   ├── animation/                    烹饪短片的绘制和渲染脚本
@@ -68,7 +71,8 @@ DishPoise/
 | 想改的功能 | 页面交互 | 计算逻辑或数据 |
 | --- | --- | --- |
 | 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [食材与菜系筛选](../frontend/scripts/services/recipe_picks.js) · [推荐排序](../frontend/scripts/services/taste_engine.js) |
-| 自创一道 | [试配面板](../frontend/scripts/views/studio.js) | [组合食材和调味汁](../frontend/scripts/services/recipe_studio.js) |
+| AI 创作 | [原料和口味选择](../frontend/scripts/views/creation.js) | [调用模型](../frontend/scripts/services/creation_client.js) · [解析做法](../frontend/scripts/services/creation_recipe.js) |
+| 离线试配 | [试配面板](../frontend/scripts/views/studio.js) | [组合食材和调味汁](../frontend/scripts/services/recipe_studio.js) |
 | 编辑私房菜 | [菜谱编辑器](../frontend/scripts/views/editor.js) | [校验配方和分配用量](../frontend/scripts/services/editor_service.js) · [本机存储](../frontend/scripts/services/storage_service.js) |
 | 冰箱、菜单和采购 | [厨房工具](../frontend/scripts/views/kitchen.js) | [库存抵扣和菜单安排](../frontend/scripts/services/kitchen_service.js) |
 | 拍价签 | [菜价页](../frontend/scripts/views/market.js) | [识别价签](../frontend/scripts/services/tag_reader.js) · [折算单价](../frontend/scripts/services/market_service.js) |

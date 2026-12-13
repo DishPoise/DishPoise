@@ -12,6 +12,13 @@ function recipeCuisine(recipe) {
   if (recipe.cuisine) {
     return recipe.cuisine;
   }
+  if (recipe.isCustom && recipe.flavorTags) {
+    for (var tag of recipe.flavorTags) {
+      if (RECIPE_CUISINES.includes(tag) || CREATION_RULES.cuisines.includes(tag)) {
+        return tag;
+      }
+    }
+  }
   if (!recipe.isCustom && Object.prototype.hasOwnProperty.call(HOUSE_CUISINES, recipe.id)) {
     return HOUSE_CUISINES[recipe.id];
   }

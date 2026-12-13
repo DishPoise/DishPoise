@@ -167,7 +167,7 @@ async function verifyStartupSwitch(page, sheet) {
 
   await page.reload();
   await page.locator(".update-line").waitFor({ state: "attached" });
-  await page.locator(".van-tabbar-item").nth(3).click();
+  await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
   await page.locator(".update-line button").click();
   assert.equal(await automatic.getAttribute("aria-checked"), "false");
   var restarted = await page.evaluate(resumeTwice);
@@ -202,7 +202,7 @@ async function checkUpdatePage(page) {
   await page.reload();
   await page.waitForSelector(".update-line", { state: "attached" });
   assert.equal(await page.locator(".update-banner").count(), 0);
-  await page.locator(".van-tabbar-item").nth(3).click();
+  await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
   await page.locator(".update-line button").click();
   const sheet = page.locator(".update-sheet");
   const download = sheet.getByText("下载更新 · 47.8 MB");
@@ -222,7 +222,7 @@ async function checkUpdatePage(page) {
   assert.equal(after.installed, 1);
   await page.evaluate(useLatestVersion);
   await page.reload();
-  await page.locator(".van-tabbar-item").nth(3).click();
+  await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
   await page.locator(".update-line button").click();
   await sheet.getByText("已是最新版本").waitFor();
   await verifyStartupSwitch(page, sheet);

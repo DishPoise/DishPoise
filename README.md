@@ -11,7 +11,7 @@
 <p>
   <img src="docs/screenshots/seasoning_order.png" width="31%" alt="两人份番茄炒蛋，按下锅顺序列出调料用量">
   <img src="docs/screenshots/portions.png" width="31%" alt="换成四人份后，番茄刚出汁时加 6 克盐和 10 克糖">
-  <img src="docs/screenshots/studio.png" width="31%" alt="用北豆腐和洋葱试配糖醋盖饭">
+  <img src="docs/screenshots/creation.png" width="31%" alt="自创一道，给同一组食材选两种菜系">
 </p>
 
 [看做菜演示](docs/cooking_demo.mp4) · [翻阅 120 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
@@ -22,7 +22,9 @@
 
 「为你挑的」会从 10 道招牌菜和 120 道家用菜谱中挑出合你口味的做法。你可以在「我的」里给辣度划个范围，从微辣拖到重辣，中辣也会选中。勾选忌口后，含这些食材的菜就不会出现在推荐里。
 
-想换个吃法，点「自创一道」。北豆腐配洋葱，淋上糖醋汁，就成了[糖醋洋葱煎豆腐盖饭](docs/screenshots/studio_steps.png)。点「保留主料换搭配」，还能试试这块豆腐的其他做法。满意了，再把配方存为私房菜。
+想换个吃法，点底栏第二项「自创」。输入手边的食材，选一个口味，或同时选几个菜系。比如同一份鸡胸肉、胡萝卜和西蓝花，选上粤菜和川菜，就能比较[两种做法](docs/screenshots/creation_results.png)。满意了再编辑、保存为私房菜。
+
+电脑预览用本机模型生成，手机端可以填写自己的 DeepSeek 密钥。切到「离线试配」也能用现成的调汁比例配菜，比如[糖醋洋葱煎豆腐盖饭](docs/screenshots/studio_steps.png)。
 
 「全部菜谱」里有 2,846 条记录，同一道菜的不同做法可以对照着看。这里也保留了视频和步骤待补的版本。「古籍档案」另收录了 4,923 条原文。
 
@@ -58,6 +60,12 @@ python scripts/dev_server.py
 
 用浏览器打开 [http://127.0.0.1:18080/](http://127.0.0.1:18080/)，切到手机模式即可预览。建议将窗口设为 `390 × 844`。
 
+### 自创一道
+
+在 Windows x64 上，运行一次 `python -B scripts/setup_local_ai.py` 安装[千问 Qwen3 1.7B](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) 和 [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)，下载约 1.87 GB。首次点生成时加载模型，之后可断网使用。模型放在 `.local/ai/`，不打进 APK。
+
+Android 端在「自创 → AI 创作」输入自己的 DeepSeek API 密钥。每道菜单独请求，服务商按用量计费。密钥只在本次运行中使用，可随时清除。没有密钥也能使用离线试配。
+
 ## 开发与测试
 
 想知道某个功能写在哪儿，可以先看[项目目录树](docs/project_structure.md)。推荐算法和菜谱整理流程见[系统架构](docs/architecture.md)，后端请求格式见[接口契约](backend/api_contract.json)。
@@ -77,7 +85,7 @@ npm run test:mobile
 <details>
 <summary>配置在线搜谱（可选）</summary>
 
-本地搜索和「自创一道」无需密钥。开启在线搜谱后，点「AI 帮选」或使用「找相似菜谱」时，服务端会把本次输入和候选菜谱摘要发给 DeepSeek，请它从中选一道。
+本地搜索无需密钥。开启在线搜谱后，点「AI 帮选」或使用「找相似菜谱」时，服务端会把本次输入和候选菜谱摘要发给 DeepSeek，请它从中选一道。
 
 如果预览服务正在运行，先按 Ctrl+C 停止。然后在 PowerShell 7 中设置密钥并重启服务。
 
@@ -86,7 +94,7 @@ $env:DEEPSEEK_API_KEY = Read-Host '请输入 DeepSeek API Key' -MaskInput
 python -B scripts/dev_server.py
 ```
 
-Android 端还需在 [api_client.js](frontend/scripts/services/api_client.js) 的 `androidBaseUrl` 填写手机能访问的 HTTPS 服务地址。密钥只放在服务端。
+Android 的在线搜谱还需在 [api_client.js](frontend/scripts/services/api_client.js) 的 `androidBaseUrl` 填写手机能访问的 HTTPS 服务地址。该服务的密钥由服务端保管，与「自创」使用的个人密钥相互独立。
 
 </details>
 

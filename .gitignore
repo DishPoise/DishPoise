@@ -1,5 +1,6 @@
 # 本地依赖、缓存与开发环境
 node_modules/
+/.local/
 /supabase/.temp/
 __pycache__/
 *.pyc

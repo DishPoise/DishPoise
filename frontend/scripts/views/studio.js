@@ -5,7 +5,7 @@ function createStudioView() {
   /* 初始选项与草稿只在当前页面保留 */
   function studioState() {
     return {
-      studioOpen: false,
+      studioMode: "ai",
       studioMain: "",
       studioSide: "",
       studioSauce: "",
@@ -96,6 +96,7 @@ function createStudioView() {
 
   /* 保留刚才试配的内容，第一次打开才根据手头的食材选择 */
   function openStudio() {
+    this.cancelCreation();
     this.requestAll();
     var options = this.studioOptions;
     if (!this.studioDraft) {
@@ -105,7 +106,7 @@ function createStudioView() {
         this.studioSauce = options.sauces[0].title;
       }
     }
-    this.studioOpen = true;
+    this.studioMode = "local";
   }
 
   /* 候选中至少有两个选项时，不重复上一项 */
@@ -129,12 +130,11 @@ function createStudioView() {
   }
 
   /* 预览不写入库，编辑器最终保存时分配一个全新编号 */
-  function editStudioDraft() {
-    if (!this.studioDraft) {
+  function editCreation(draft) {
+    if (!draft) {
       return;
     }
-    var recipe = clonePlainData(this.studioDraft);
-    this.studioOpen = false;
+    var recipe = clonePlainData(draft);
     this.handleOpenCreateRecipe();
     this.editorForm = createEditorFormFromRecipe(recipe);
     this.aiAssist.dishName = recipe.name;
@@ -142,7 +142,7 @@ function createStudioView() {
 
   /* 公开库分批载入，首批到达后才有可用的碗汁配方 */
   function selectAvailableSauce(options) {
-    if (this.studioOpen && !this.studioSauce && options.sauces.length) {
+    if (this.studioMode === "local" && !this.studioSauce && options.sauces.length) {
       this.studioSauce = options.sauces[0].title;
     }
   }
@@ -154,7 +154,7 @@ function createStudioView() {
     methods: {
       openStudio: openStudio,
       shuffleStudio: shuffleStudio,
-      editStudioDraft: editStudioDraft
+      editCreation: editCreation
     }
   };
 }

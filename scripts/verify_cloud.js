@@ -51,7 +51,7 @@ async function checkCloud(page) {
   assert.deepEqual(await page.evaluate(checkRetries), [2, 200, 1, 503]);
   await page.route("**/auth/v1/health", serviceAvailable);
   await page.route("**/functions/v1/register-username", alreadyRegistered);
-  await page.locator(".van-tabbar-item").nth(3).click();
+  await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
   await page.getByText("登录 / 注册", { exact: true }).click();
   await page.getByText("测试连接", { exact: true }).click();
   await page.getByText(/已连上登录服务/).waitFor();

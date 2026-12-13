@@ -7,11 +7,12 @@ function createNavigationView() {
   var backListener = null;
   var layers = [
     "updateOpen", "timerListOpen", "focusCooking", "showUtensilPopup", "showScanPopup",
-    "showEditorPopup", "studioOpen", "pickOpen", "kitchenOpen", "editingNote", "guideVideoOpen"
+    "showEditorPopup", "pickOpen", "kitchenOpen", "editingNote", "guideVideoOpen"
   ];
 
   var TAB_PAGE_TITLES = {
     home: "",
+    studio: "自创一道",
     market: "菜价",
     cook: "分步烹饪",
     profile: "我的"

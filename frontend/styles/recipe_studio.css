@@ -1,4 +1,4 @@
-/* 首页沿用纸色底和原有字形，只给创作入口加橙色 */
+/* 首页选材入口和离线试配共用选项样式 */
 .recipe-shortcuts {
   margin: -5px var(--gutter) 8px;
   padding-bottom: 4px;
@@ -24,12 +24,6 @@
   margin-right: 4px;
   vertical-align: -2px;
   font-size: 17px;
-}
-
-.recipe-shortcuts button:last-child {
-  color: var(--action-orange);
-  margin-left: auto;
-  font-weight: 650;
 }
 
 .pick-summary {
