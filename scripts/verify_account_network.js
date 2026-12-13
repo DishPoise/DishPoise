@@ -4,6 +4,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const origin = "https://localhost";
+const healthPath = "/auth/v1/health";
 
 /* 读取安装包里同一份公开地址和项目配置 */
 function loadSettings() {
@@ -18,7 +19,7 @@ function loadSettings() {
 async function checkNetwork() {
   const settings = loadSettings();
   const start = Date.now();
-  const health = await fetch(settings.url + settings.health, {
+  const health = await fetch(settings.url + healthPath, {
     headers: { apikey: settings.publishableKey },
     signal: AbortSignal.timeout(settings.timeoutMs)
   });

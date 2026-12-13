@@ -8,9 +8,7 @@ function createAccountView() {
     return {
       accountConfigured: false,
       authBusy: false,
-      authMessage: "",
-      checkingConnection: false,
-      connectionMessage: ""
+      authMessage: ""
     };
   }
 
@@ -20,17 +18,6 @@ function createAccountView() {
       throw new Error("登录后即可创作，也可以使用离线试配");
     }
     return cloud.createDish(this.accountState.username, body, controller);
-  }
-
-  /* 在当前网络测试登录服务，不触发注册或登录 */
-  async function checkConnection() {
-    if (this.checkingConnection) {
-      return;
-    }
-    this.checkingConnection = true;
-    this.connectionMessage = "正在连接登录服务";
-    this.connectionMessage = await checkAccountConnection();
-    this.checkingConnection = false;
   }
 
   /* 从个人名片直达登录表单 */
@@ -205,7 +192,6 @@ function createAccountView() {
     watch: { profileSubPage: clearPassword, authTabMode: clearPassword },
     methods: {
       useCloudCreation: useCloudCreation,
-      checkConnection: checkConnection,
       useAccount: useAccount,
       restoreAccount: restoreAccount,
       reconnectAccount: reconnectAccount,

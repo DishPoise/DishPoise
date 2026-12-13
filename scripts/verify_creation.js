@@ -1,5 +1,6 @@
 /* 通过浏览器里的模拟接口测试自创页，不需要安装模型或购买额度 */
 const assert = require("node:assert/strict");
+const verifyFoodPicker = require("./verify_food_picker");
 
 /* 固定配方既包含重复提到的鸡蛋，也包含分两次加入的盐 */
 function eggRecipe(style) {
@@ -318,6 +319,8 @@ async function checkImportPreference(browser, serveLocal, loaded) {
 
 /* 分别核对两个入口，测试过程中所有请求均由临时浏览器拦截 */
 async function verifyCreation(browser, serveLocal, loaded) {
+  var picker = await openCreation(browser, serveLocal, loaded, false);
+  await verifyFoodPicker(picker);
   await checkComputer(browser, serveLocal, loaded);
   await checkPartialImport(browser, serveLocal, loaded);
   await checkPhone(browser, serveLocal, loaded);

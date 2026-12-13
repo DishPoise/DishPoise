@@ -68,7 +68,11 @@ var CREATION_RULES = {
     "虾仁",
     "豆腐",
     "牛肉",
-    "西蓝花"
+    "西蓝花",
+    "五花肉",
+    "黄瓜",
+    "香菇",
+    "洋葱"
   ],
   "initialCuisines": 8,
   "tutorialVersion": 1,

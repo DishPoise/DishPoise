@@ -51,7 +51,7 @@ Android 通过 SecureStorage 和系统密钥库保存加密会话，浏览器使
 - 官方 SDK 随 App 打包。升级依赖后将 `node_modules/@supabase/supabase-js/dist/umd/supabase.js` 更新到 `frontend/libs/supabase.min.js`，一并更新许可证和页面版本
 - 运行 `npm test` 和 `npm run test:mobile` 验证字符转换、旧版迁移、离线状态、重名提示和请求重试，测试不创建真实账号
 - 运行 `node scripts/verify_account_network.js` 或在 GitHub Actions 手动运行「项目检查」，验证登录服务和注册跨域预检，不发送登录凭据
-- 真机上分别用 Wi-Fi 和移动数据点「测试连接」，再用一端注册、另一端登录，核对昵称和签名。一端退出后，另一端仍能重新打开应用恢复会话。单次测速只反映当前线路
+- 真机上用 Wi-Fi 注册，换另一台设备通过移动数据登录，核对昵称和签名。一端退出后，另一端仍能重新打开应用恢复会话
 
 ## 旧版本地联调
 

@@ -16,8 +16,33 @@ function makeResponse() {
   };
 }
 
+/* 选项必须能独立计量，避免把名字接近的两种食材合并 */
+function verifyCatalog(app) {
+  var ids = new Set();
+  var names = [];
+  for (var section of app.CREATION_FOOD_GROUPS) {
+    for (var name of section.foods) {
+      var food = app.creationFood(name);
+      assert.ok(!ids.has(food.id), name + "和其他食材共用编号");
+      ids.add(food.id);
+      names.push(name);
+    }
+  }
+  assert.ok(ids.size >= 300);
+  for (var quick of app.CREATION_RULES.quickFoods) {
+    assert.ok(names.includes(quick));
+  }
+  for (var alias of Object.keys(app.CREATION_FOOD_ALIASES)) {
+    assert.ok(app.selectedCreationName(names, alias), alias);
+  }
+  assert.equal(app.matchesFoodSearch("土豆", "马铃薯"), true);
+  assert.equal(app.matchesFoodSearch("鲈鱼", "龙利鱼"), false);
+  assert.equal(app.selectedCreationName(["花椰菜"], "花菜"), "花椰菜");
+}
+
 /* 校验未选菜系的口味创作、计时、缺料与忌口处理 */
 function verifyGeneratedRecipe(app) {
+  verifyCatalog(app);
   var selection = { ingredients: ["青椒", "鸡蛋"], cuisine: "", flavors: ["咸鲜"] };
   var raw = makeResponse();
   var dish = app.buildCreationDraft(raw, selection, []);

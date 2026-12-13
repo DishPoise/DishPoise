@@ -36,16 +36,6 @@ function creationAvoided(name, avoid) {
   return false;
 }
 
-/* 比较常用别名，选过西红柿后不再重复添加番茄 */
-function selectedCreationName(names, value) {
-  for (var name of names) {
-    if (normalizeSearchWords(name) === normalizeSearchWords(value)) {
-      return name;
-    }
-  }
-  return "";
-}
-
 /* 模型只提供文字，链接、脚本和超长内容都不能进入草稿 */
 function creationText(value, limit) {
   if (typeof value !== "string" || !value.trim() || value.length > limit || /[<>]|https?:\/\//i.test(value)) {

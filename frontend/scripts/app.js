@@ -55,6 +55,7 @@ var zaoweiAppConfig = {
     createStudioView(),
     createTutorialView(),
     createCreationView(),
+    createFoodPickerView(),
     createEditorView()
   ],
   mounted: startPressFeedback,

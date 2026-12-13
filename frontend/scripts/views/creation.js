@@ -26,29 +26,6 @@ function createCreationView() {
     };
   }
 
-  /* 冰箱中的原料排在常用食材前，只展示名字，不发送整份库存 */
-  function suggestedFoods() {
-    var names = [];
-    for (var item of this.stock) {
-      if (item.grams > 0) {
-        names.push(item.name);
-      }
-    }
-    var seen = new Set();
-    var choices = [];
-    for (var name of names.concat(CREATION_RULES.quickFoods)) {
-      if (creationAvoided(name, this.userTasteProfile.avoidIngredientIds)) {
-        continue;
-      }
-      var food = creationFood(name);
-      if (!seen.has(food.id)) {
-        choices.push(name);
-        seen.add(food.id);
-      }
-    }
-    return choices;
-  }
-
   /* 展开时显示全部菜系，收起后仍能看到已选的其他菜系 */
   function visibleCuisines() {
     var styles = CREATION_RULES.cuisines;
@@ -403,7 +380,6 @@ function createCreationView() {
     data: creationState,
     computed: {
       visibleCuisines: visibleCuisines,
-      suggestedFoods: suggestedFoods,
       creationButton: creationButton
     },
     beforeUnmount: releaseCreation,

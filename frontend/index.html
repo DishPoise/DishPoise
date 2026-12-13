@@ -16,7 +16,8 @@
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
   <link rel="stylesheet" href="styles/updates.css?v=1.8.1">
   <link rel="stylesheet" href="styles/recipe_studio.css?v=1.9.0">
-  <link rel="stylesheet" href="styles/creation.css?v=1.11.0">
+  <link rel="stylesheet" href="styles/creation.css?v=1.12.0">
+  <link rel="stylesheet" href="styles/food_picker.css?v=1.12.0">
   <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
 </head>
 <body>
@@ -607,9 +608,14 @@
                 {{ name }} <van-icon name="cross"></van-icon>
               </button>
             </div>
-            <div class="creation-caption">
-              <span v-if="stock.length">冰箱里的食材和常用食材</span><span v-else>常用食材</span>
-              <small>{{ creationFoods.length }} / {{ creationRules.maxFoods }}</small>
+            <div class="creation-caption food-shortcut">
+              <div>
+                <span v-if="fridgeFoods.length">冰箱与常用</span><span v-else>常用食材</span>
+                <span class="food-counter">{{ creationFoods.length }} / {{ creationRules.maxFoods }}</span>
+              </div>
+              <button type="button" :disabled="creationBusy" aria-haspopup="dialog" @click="openFoodPicker">
+                分类选食材 <van-icon name="arrow"></van-icon>
+              </button>
             </div>
             <div class="creation-choices">
               <button v-for="name in suggestedFoods" :key="name" type="button" :disabled="creationBusy" :aria-pressed="Boolean(selectedCreationName(creationFoods, name))" @click="toggleCreationOption(creationFoods, name, creationRules.maxFoods)">{{ name }}</button>
@@ -1745,11 +1751,7 @@
         <div ref="accountSection" class="profile-section-card account-card">
           <div class="profile-section-header">
             <div>
-              <div class="account-heading">
-                <div class="profile-section-title">账号与本机数据</div>
-                <button v-if="accountConfigured" type="button" class="row-action" :disabled="checkingConnection" @click="checkConnection">测试连接</button>
-              </div>
-              <div v-if="connectionMessage" class="profile-inline-note" role="status">{{ connectionMessage }}</div>
+              <div class="profile-section-title">账号与本机数据</div>
               <div v-if="accountConfigured" class="profile-section-sub">昵称和签名随账号同步。登录后可在「我的」开启厨房云同步</div>
               <div v-else class="profile-section-sub">{{ authMessage || "可以继续使用访客模式" }}</div>
             </div>
@@ -1876,6 +1878,52 @@
       </div>
       <small v-if="automaticUpdates">开启后，系统约每 6 小时检查一次，有新版时发送通知</small>
       <a :href="releasePage" target="_blank" rel="noopener noreferrer">查看 GitHub 发布页 ↗</a>
+    </van-popup>
+
+    <!-- 分类面板里的选择在确认后才会写回创作页 -->
+    <van-popup v-model:show="foodPickerOpen" position="bottom" round class="food-picker" aria-label="分类选食材" @closed="discardFoodPicker">
+      <header class="food-picker-head">
+        <h2>选食材</h2>
+        <button type="button" class="food-cancel" @click="foodPickerOpen = false">取消</button>
+      </header>
+      <div class="food-search">
+        <van-icon name="search" aria-hidden="true"></van-icon>
+        <input v-model="foodSearch" type="search" aria-label="搜索全部食材" placeholder="搜食材，比如西红柿" :maxlength="creationRules.maxName" @input="pickerNotice = ''">
+        <button v-if="foodSearch" type="button" aria-label="清空搜索" @click="foodSearch = ''"><van-icon name="clear"></van-icon></button>
+      </div>
+      <div class="food-browser">
+        <nav v-if="!foodSearch.trim()" aria-label="食材分类" class="food-categories">
+          <button v-for="group in foodSections" :key="group.label" type="button" :aria-pressed="group.label === foodSection" @click="pickSection(group.label)">
+            {{ group.label }}
+          </button>
+        </nav>
+        <div :key="foodSection + ':' + foodSearch" class="food-catalog">
+          <div class="food-list-title">
+            <strong v-if="foodSearch.trim()">搜索结果</strong>
+            <strong v-else>{{ foodSection }}</strong>
+            <span>{{ visibleFoods.length }} 种</span>
+          </div>
+          <div v-if="visibleFoods.length" class="food-grid">
+            <button v-for="name in visibleFoods" :key="name" type="button" :aria-pressed="Boolean(selectedCreationName(pendingFoods, name))" @click="togglePendingFood(name)">
+              {{ name }}
+            </button>
+          </div>
+          <p v-else class="creation-note">没找到合适的食材，回到创作页也能手动添加</p>
+        </div>
+      </div>
+      <footer>
+        <div v-if="pendingFoods.length" ref="foodBasket" class="food-basket">
+          <button v-for="name in pendingFoods" :key="name" type="button" :aria-label="'取消选择' + name" @click="togglePendingFood(name)">
+            {{ name }} <van-icon name="cross"></van-icon>
+          </button>
+        </div>
+        <p v-if="pickerNotice" role="status" class="creation-message">{{ pickerNotice }}</p>
+        <div class="food-picker-actions">
+          <span aria-live="polite">已选 {{ pendingFoods.length }} / {{ creationRules.maxFoods }}</span>
+          <button v-if="pendingFoods.length" type="button" @click="clearPendingFoods">清空</button>
+          <button type="button" class="creation-submit" @click="confirmFoods">选好了</button>
+        </div>
+      </footer>
     </van-popup>
 
     <!-- 筛选条件先在面板里试选，点击完成后生效 -->
@@ -2455,14 +2503,15 @@
   <script src="scripts/services/cover_service.js?v=20261212m"></script>
   <script src="scripts/services/editor_service.js?v=1.9.0"></script>
   <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
-  <script src="data/creation_rules.js?v=1.11.0"></script>
+  <script src="data/creation_rules.js?v=1.12.0"></script>
+  <script src="data/creation_foods.js?v=1.12.0"></script>
   <script src="scripts/services/tutorial_schema.js?v=1.11.0"></script>
-  <script src="scripts/services/creation_recipe.js?v=1.11.0"></script>
+  <script src="scripts/services/creation_recipe.js?v=1.12.0"></script>
   <script src="scripts/services/tutorial_import.js?v=1.11.0"></script>
   <script src="scripts/services/creation_client.js?v=1.11.1"></script>
   <script src="scripts/services/market_service.js?v=20261212m"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
-  <script src="scripts/services/cloud_account.js?v=1.11.0"></script>
+  <script src="scripts/services/cloud_account.js?v=1.12.0"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.3.1"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
   <script src="scripts/services/storage_service.js?v=1.11.1"></script>
@@ -2479,12 +2528,13 @@
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.2.0"></script>
   <script src="scripts/views/kitchen.js"></script>
-  <script src="scripts/views/navigation.js?v=1.9.0"></script>
+  <script src="scripts/views/navigation.js?v=1.12.0"></script>
   <script src="scripts/views/updates.js?v=1.8.1"></script>
   <script src="scripts/views/home.js?v=1.8.0"></script>
   <script src="scripts/views/studio.js?v=1.9.0"></script>
   <script src="scripts/views/tutorial.js?v=1.11.0"></script>
-  <script src="scripts/views/creation.js?v=1.11.1"></script>
+  <script src="scripts/views/creation.js?v=1.12.0"></script>
+  <script src="scripts/views/food_picker.js?v=1.12.0"></script>
   <script src="scripts/views/market.js?v=20261212m"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.2.0"></script>
@@ -2495,10 +2545,10 @@
   <script src="scripts/views/taste.js?v=1.6.0"></script>
   <script src="scripts/views/kitchen_backup.js?v=1.7.0"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.8.0"></script>
-  <script src="scripts/views/account.js?v=1.11.1"></script>
+  <script src="scripts/views/account.js?v=1.12.0"></script>
   <script src="scripts/views/profile.js?v=1.5.0"></script>
   <script src="scripts/views/region.js?v=1.7.1"></script>
   <script src="scripts/views/editor.js?v=1.11.0"></script>
-  <script src="scripts/app.js?v=1.11.0"></script>
+  <script src="scripts/app.js?v=1.12.0"></script>
 </body>
 </html>

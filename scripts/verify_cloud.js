@@ -33,12 +33,6 @@ async function checkRetries() {
   }
 }
 
-/* 连接测试只读取服务状态 */
-async function serviceAvailable(route) {
-  assert.equal(route.request().method(), "GET");
-  await route.fulfill({ status: 200, json: { name: "Auth" } });
-}
-
 /* 模拟用户名已注册，核对输入法转换后的用户名 */
 async function alreadyRegistered(route) {
   var body = route.request().postDataJSON();
@@ -50,12 +44,11 @@ async function alreadyRegistered(route) {
 /* 验证错误提示、离线保护、重复用户名和密码清除 */
 async function checkCloud(page) {
   assert.deepEqual(await page.evaluate(checkRetries), [2, 200, 1, 503]);
-  await page.route("**/auth/v1/health", serviceAvailable);
   await page.route("**/functions/v1/register-username", alreadyRegistered);
   await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
   await page.getByText("登录 / 注册", { exact: true }).click();
-  await page.getByText("测试连接", { exact: true }).click();
-  await page.getByText(/已连上登录服务/).waitFor();
+  await page.getByText("账号与本机数据", { exact: true }).waitFor();
+  assert.equal(await page.getByText(/测试连接|已连上登录服务/).count(), 0);
   await page.getByText("新用户注册", { exact: true }).click();
   var password = page.locator(".login-fields input[type=password]");
   var submit = page.locator(".login-actions button");
@@ -82,7 +75,6 @@ async function checkCloud(page) {
   await submit.click();
   await message.filter({ hasText: "用户名已被使用" }).waitFor();
   assert.equal(await password.inputValue(), "");
-  await page.unroute("**/auth/v1/health", serviceAvailable);
   await page.unroute("**/functions/v1/register-username", alreadyRegistered);
   await page.reload();
 }

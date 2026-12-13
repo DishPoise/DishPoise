@@ -3,7 +3,6 @@ var CLOUD_ACCOUNT = {
   url: "https://bnhxopdzwpsdybhayqbt.supabase.co",
   publishableKey: "sb_publishable_nNckRZd-SjxJR31slrzfRg_stCMBuH7",
   registration: "/functions/v1/register-username",
-  health: "/auth/v1/health",
   usernamePattern: /^[a-z0-9_一-龥]{3,15}$/,
   sessionKey: "dishpoise.auth.v1",
   timeoutMs: 18000,
@@ -129,25 +128,6 @@ function accountError(error) {
     return expired;
   }
   return new Error("暂时连不上账号服务，换个网络再试，离线菜谱仍可使用");
-}
-
-/* 只检查认证服务的往返时间，不发送表单内容或登录凭据 */
-async function checkAccountConnection() {
-  if (navigator.onLine === false) {
-    return "设备已离线，请检查 Wi-Fi 或移动数据";
-  }
-  var start = Date.now();
-  var headers = { apikey: CLOUD_ACCOUNT.publishableKey };
-  try {
-    var response = await timedAccountFetch(CLOUD_ACCOUNT.url + CLOUD_ACCOUNT.health, { headers: headers });
-    if (response.ok) {
-      var duration = Date.now() - start;
-      return "已连上登录服务，用时 " + duration + " 毫秒";
-    }
-    return "登录服务暂时不可用，请稍后再试";
-  } catch (error) {
-    return "暂时连不上，请切换 Wi-Fi 或移动数据再试";
-  }
 }
 
 /* 只在用户点注册时调用云函数，网络中断时不自动重发 */
