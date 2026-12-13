@@ -20,7 +20,7 @@
   display: flex;
   gap: 10px;
   position: absolute;
-  inset: calc(14px + env(safe-area-inset-top)) var(--gutter) auto;
+  inset: 14px var(--gutter) auto;
 }
 
 .photo-actions button {

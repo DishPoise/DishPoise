@@ -82,8 +82,8 @@ function readSelection(body: Selection) {
     throw new Error("备注不合适");
   }
   const idea = body.idea.trim();
-  if (!ingredients.length || !(idea || cuisine || flavors.length)) {
-    throw new Error("缺少食材或做法要求");
+  if (!ingredients.length) {
+    throw new Error("请至少选择一种食材");
   }
   const styles: Record<string, string> = rules.styles;
   return {

@@ -71,6 +71,8 @@ assert.equal(visitor.status, 401);
 assert.equal((await invoke(sample)).error, "disabled");
 Deno.env.set("DEEPSEEK_API_KEY", "local-test");
 assert.equal((await invoke({ operation: "quota" })).remaining, 5);
+const noIngredients = Object.assign({}, sample, { ingredients: [] });
+assert.equal((await invoke(noIngredients)).error, "input");
 const conflict = Object.assign({}, sample, { avoid: ["番茄"] });
 assert.equal((await invoke(conflict)).error, "input");
 quotaError = "project_limit";
@@ -78,7 +80,7 @@ assert.equal((await invoke(sample)).error, quotaError);
 assert.equal(modelCalls, 0);
 quotaError = "";
 // 客户端自行声明的身份不参与配额计算
-const ordinary = Object.assign({}, sample, { unlimited: true, account_id: "other" });
+const ordinary = Object.assign({}, sample, { flavors: [], unlimited: true, account_id: "other" });
 const first = await invoke(ordinary);
 assert.equal(first.unlimited, false);
 assert.equal(first.remaining, 4);

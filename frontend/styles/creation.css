@@ -60,6 +60,12 @@
   font: 700 18px/1.5 var(--book);
 }
 
+.creation-caption h2 small {
+  margin-left: 6px;
+  color: var(--zw-ink-sub);
+  font: 400 12px/1.5 sans-serif;
+}
+
 .creation-field,
 .creation-form textarea {
   background: var(--zw-warm-tint);
@@ -197,11 +203,45 @@
 .creation-bar {
   position: sticky;
   bottom: calc(var(--van-tabbar-height) + env(safe-area-inset-bottom));
+  z-index: 2;
+  margin: 14px calc(-1 * var(--gutter)) 0;
+  padding: 12px var(--gutter);
   background: var(--zw-paper);
-  margin-top: 12px;
-  padding: 10px 0;
   border-top: 1px solid var(--zw-border);
-  z-index: 1;
+}
+
+.creation-bar .creation-actions {
+  gap: 12px;
+}
+
+.creation-bar .row-action {
+  min-height: 46px;
+  padding: 0 15px;
+  background: var(--zw-warm-tint);
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--leaf);
+}
+
+.creation-bar .van-icon {
+  margin-right: 2px;
+  vertical-align: -1px;
+  font-size: 16px;
+}
+
+.creation-bar .creation-submit {
+  min-width: 0;
+  border-radius: 10px;
+}
+
+.creation-bar .creation-message {
+  margin: 9px 0 0;
+}
+
+@media (min-width: 540px) {
+  .creation-bar {
+    bottom: 58px;
+  }
 }
 
 .creation-form textarea {

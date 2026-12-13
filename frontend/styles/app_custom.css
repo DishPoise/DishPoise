@@ -39,6 +39,7 @@ body {
 
   .app-shell {
     height: calc(100vh - 32px);
+    min-height: 0;
     max-height: 920px;
     border-radius: 19px;
     border: 1px solid var(--zw-border);
@@ -75,6 +76,20 @@ body {
 
 .num-tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* 手机随文档滚动，宽屏时只有顶栏下方的内容区滚动 */
+.app-shell .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-shrink: 0;
+}
+
+@media (max-width: 539px) {
+  html {
+    scroll-padding-top: calc(var(--van-nav-bar-height) + env(safe-area-inset-top));
+  }
 }
 
 /* 顶部导航栏品牌与登录按钮 */
@@ -143,11 +158,6 @@ body {
   text-overflow: ellipsis;
 }
 
-/* 自创页标题有四个字，给居中的标题留出足够宽度 */
-.nav-studio .user-pill-trigger span {
-  max-width: clamp(28px, calc(50vw - 150px), 72px);
-}
-
 @media (max-width: 425px) {
   .app-shell .van-nav-bar__right {
     padding-right: 12px;
@@ -197,11 +207,19 @@ body {
   z-index: -1;
 }
 
+/* 设置操作跟随个人资料，切换栏目时公共顶栏保持不变 */
+.profile-settings-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .nav-back-trigger {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 4px 6px 4px 0;
+  min-height: 42px;
   border: none;
   background: transparent;
   color: var(--zw-terra-text);
@@ -211,7 +229,7 @@ body {
 }
 
 .nav-save-pill {
-  padding: 5px 14px;
+  padding: 7px 18px;
   border-radius: 999px;
   border: none;
   background-color: var(--action-orange);
@@ -219,18 +237,6 @@ body {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-}
-
-@media (max-width: 375px) {
-  .nav-save-pill {
-    padding-inline: 9px;
-  }
-}
-
-@media (max-width: 340px) {
-  .nav-save-pill {
-    padding-inline: 6px;
-  }
 }
 
 /* ================================================================ */
@@ -342,6 +348,11 @@ body {
 
 .subtle-icon-btn.is-active {
   color: var(--tomato);
+}
+
+/* 预留透明边距，避免缩放时收起的按钮在裁切边缘露出一列像素 */
+.recipe-swipe-card .van-swipe-cell__right {
+  padding-left: 2px;
 }
 
 .swipe-btn-tall {
@@ -704,9 +715,18 @@ body {
   padding: 10px 5px 0;
 }
 
-.profile-bowl {
-  width: 58px;
-  transform: rotate(8deg);
+.profile-settings-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--leaf);
+  font-size: 14px;
+  cursor: pointer;
 }
 
 .profile-hero-top {

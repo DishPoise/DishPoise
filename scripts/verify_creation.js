@@ -74,6 +74,44 @@ function tutorialIds() {
   return ids;
 }
 
+/* 只选一种食材也能生成，主动取消口味后回到不限 */
+async function checkFreeChoice(browser, serveLocal, loaded) {
+  const page = await openCreation(browser, serveLocal, loaded, false);
+  const form = page.locator(".creation-form");
+  const requests = [];
+  await page.getByLabel("移除香菇").click();
+  const mild = form.getByText("清淡", { exact: true });
+  await mild.click();
+  await mild.click();
+  await form.getByLabel("生成后自动加入教程").click();
+
+  /* 模拟只使用鸡蛋和基础调料的配方 */
+  async function eggOnly(route) {
+    requests.push(route.request().postDataJSON());
+    const dish = eggRecipe("");
+    dish.name = "家常炒蛋";
+    dish.steps[0].action = "【鸡蛋 2 个】加【盐 1 克】打散。";
+    dish.steps[2].action = "倒回鸡蛋，轻推到完全凝固。";
+    dish.steps[2].timerSeconds = 30;
+    await route.fulfill({ json: dish });
+  }
+
+  await page.route("**/api/v1/ai/create-recipe", eggOnly);
+  for (const width of [320, 390, 440]) {
+    await page.setViewportSize({ width: width, height: 750 });
+    const first = await form.locator(".creation-bar .row-action").boundingBox();
+    const last = await form.locator(".creation-bar .creation-submit").boundingBox();
+    assert.ok(first.x >= 16 && Math.abs(first.x - (width - last.x - last.width)) < 1);
+  }
+  await form.getByText("生成一道菜").click();
+  await form.getByText(/自由搭配 · 2 人份/).waitFor();
+  assert.equal(requests.length, 1);
+  assert.deepEqual(requests[0].ingredients, ["鸡蛋"]);
+  assert.deepEqual(requests[0].flavors, []);
+  assert.equal(requests[0].cuisine, "");
+  await page.close();
+}
+
 /* 电脑版可按多个菜系依次获取不同草稿，改变选择后清除旧预览 */
 async function checkComputer(browser, serveLocal, loaded) {
   var page = await openCreation(browser, serveLocal, loaded, false);
@@ -89,9 +127,13 @@ async function checkComputer(browser, serveLocal, loaded) {
   }
 
   await page.route("**/api/v1/ai/create-recipe", recipeResponse);
+  await page.getByLabel("移除香菇").click();
+  await page.getByLabel("移除鸡蛋").click();
   await generate.click();
-  await target.getByText(/选个菜系/).waitFor();
+  await target.getByText("先加一种想吃的食材").waitFor();
   assert.equal(calls.length, 0);
+  await page.getByLabel("输入食材").fill("香菇，鸡蛋");
+  await target.getByText("加入", { exact: true }).click();
   await target.getByText("粤菜", { exact: true }).click();
   await target.getByText("苏菜", { exact: true }).click();
   await target.getByText("不辣", { exact: true }).click();
@@ -192,7 +234,9 @@ async function checkPhone(browser, serveLocal, loaded) {
       return;
     }
     assert.deepEqual(body.ingredients, ["香菇", "鸡蛋"]);
-    assert.deepEqual(body.flavors, ["清淡"]);
+    assert.deepEqual(body.flavors, []);
+    assert.equal(body.cuisine, "");
+    assert.match(body.idea, /菜系和口味不限/);
     assert.equal(body.messages, undefined);
     assert.equal(body.key, undefined);
     calls = calls + 1;
@@ -214,7 +258,6 @@ async function checkPhone(browser, serveLocal, loaded) {
   await page.route("**/auth/v1/token**", mockLogin);
   await page.route("**/functions/v1/create-recipe", cloudResponse);
   assert.equal(await target.locator("input[type=password]").count(), 0);
-  await target.getByText("清淡", { exact: true }).click();
   await target.getByText("登录后创作").click();
   assert.equal(calls, 0);
   assert.equal(checks, 0);
@@ -321,6 +364,7 @@ async function checkImportPreference(browser, serveLocal, loaded) {
 async function verifyCreation(browser, serveLocal, loaded) {
   var picker = await openCreation(browser, serveLocal, loaded, false);
   await verifyFoodPicker(picker);
+  await checkFreeChoice(browser, serveLocal, loaded);
   await checkComputer(browser, serveLocal, loaded);
   await checkPartialImport(browser, serveLocal, loaded);
   await checkPhone(browser, serveLocal, loaded);

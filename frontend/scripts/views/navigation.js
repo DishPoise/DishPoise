@@ -10,14 +10,6 @@ function createNavigationView() {
     "showEditorPopup", "foodPickerOpen", "kitchenOpen", "editingNote", "guideVideoOpen"
   ];
 
-  var TAB_PAGE_TITLES = {
-    home: "",
-    studio: "自创一道",
-    market: "菜价",
-    cook: "分步烹饪",
-    profile: "我的"
-  };
-
   var returnTab = "home";
   var scrollPositions = {};
 
@@ -56,21 +48,6 @@ function createNavigationView() {
       splashLeaving: false,
       splashSvgHtml: renderPotSteamSplashSvg()
     };
-  }
-
-  /*
-   * 返回当前激活标签页对应的顶部居中标题
-   * 返回中文页面标题字符串
-   */
-  function computeCurrentPageTitle() {
-    if (this.activeTab === "profile" && this.profileSubPage === "settings") {
-      return "个人信息设置";
-    }
-    var title = TAB_PAGE_TITLES[this.activeTab];
-    if (typeof title === "string") {
-      return title;
-    }
-    return "今日推荐";
   }
 
   /*
@@ -166,9 +143,6 @@ function createNavigationView() {
     mounted: mountNavigation,
     beforeUnmount: releaseNavigation,
     watch: { activeTab: rememberTab },
-    computed: {
-      currentPageTitle: computeCurrentPageTitle
-    },
     methods: {
       leaveRecipe: leaveRecipe,
       handleDeviceBack: handleDeviceBack,

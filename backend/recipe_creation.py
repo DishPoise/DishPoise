@@ -49,8 +49,8 @@ def validate_creation(body):
     correction = body.get("correction", "")
     if correction != "":
         correction = check_text(correction, MAX_CORRECTION)
-    if not foods or not (cuisine or flavors or idea):
-        raise ValueError("请选择食材和菜系，或写下口味要求")
+    if not foods:
+        raise ValueError("请至少选择一种食材")
     if set(foods).intersection(avoid):
         raise ValueError("选中的食材与忌口冲突")
     selection = {

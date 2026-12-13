@@ -99,11 +99,11 @@
     "create_recipe_ai": {
       "method": "POST",
       "path": "/api/v1/ai/create-recipe",
-      "purpose": "电脑预览服务通过本机模型生成一份两人份菜谱，每次请求一个菜系",
+      "purpose": "按至少一种食材生成两人份菜谱，菜系和口味留空时自由搭配",
       "request_schema": {
         "ingredients": ["食材名"],
         "cuisine": "菜系，可留空",
-        "flavors": ["口味"],
+        "flavors": ["口味，可留空"],
         "idea": "其他要求，可留空",
         "avoid": ["忌口名称"],
         "correction": "可选，仅本机重试时传入上次未通过的原因"

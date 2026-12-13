@@ -87,33 +87,58 @@ async function checkWidth(page, width) {
   assert.ok(change.height >= 42 && start.height >= 42, "首页按钮需要保留原来的触摸范围");
 }
 
-/* 页面两侧的文字长度不同时，检查页名是否仍居中且没有碰到按钮 */
-async function checkPageHeading(page) {
-  await checkClockPosition(page);
-  const header = await page.locator(".van-nav-bar__content").boundingBox();
-  const title = await page.locator(".van-nav-bar__title").boundingBox();
-  const left = await page.locator(".van-nav-bar__left button").boundingBox();
-  const right = await page.locator(".van-nav-bar__right button").boundingBox();
-  const center = header.x + header.width / 2;
-  const titleCenter = title.x + title.width / 2;
-  assert.ok(Math.abs(center - titleCenter) < 1, "页面标题应居中");
-  assert.ok(left.x + left.width < title.x, "左侧按钮遮挡了标题");
-  assert.ok(title.x + title.width < right.x, "右侧按钮遮挡了标题");
+/* 列表收起时，左滑操作的颜色必须完全退到裁切边缘之外 */
+async function checkSwipeEdge(page) {
+  const cell = page.locator(".recipe-swipe-card .van-swipe-cell").first();
+  const bounds = await cell.boundingBox();
+  const button = await cell.locator(".van-swipe-cell__right button").first().boundingBox();
+  assert.ok(button.x >= bounds.x + bounds.width + 1, "隐藏的编辑按钮露出了边线");
 }
 
-/* 在宽屏和窄屏上依次检查菜价、个人页和设置页，并返回首页 */
+/* 手机滚动的是整页，桌面预览只滚动内容区 */
+function scrollContent(offset) {
+  const content = document.querySelector(".page-scroll-area");
+  if (getComputedStyle(content).overflowY === "auto") {
+    content.scrollTop = offset;
+  } else {
+    document.scrollingElement.scrollTop = offset;
+  }
+}
+
+/* 五个栏目共用品牌和快捷入口，滚动时顶栏仍在原来的位置 */
+async function checkPageHeading(page) {
+  await checkClockPosition(page);
+  const bar = page.locator(".app-header");
+  const brand = bar.locator(".nav-brand-trigger");
+  const timer = bar.getByLabel("打开计时器");
+  const left = await brand.boundingBox();
+  const right = await timer.boundingBox();
+  assert.equal(await brand.innerText(), "饭事有谱");
+  assert.equal(await bar.locator(".van-nav-bar__title").innerText(), "");
+  assert.ok(await bar.locator(".user-pill-trigger").isVisible());
+  assert.ok(left.x + left.width < right.x, "品牌文字与计时器重叠");
+  await page.evaluate(scrollContent, 180);
+  const fixed = await bar.boundingBox();
+  assert.equal(fixed.y, 0, "滚动后公共顶栏应贴在屏幕顶部");
+  await page.evaluate(scrollContent, 0);
+}
+
+/* 在不同屏宽下检查各栏目、设置和返回路径 */
 async function checkHeaderNavigation(page, width) {
   await page.setViewportSize({ width: width, height: 956 });
   const tabs = page.locator(".van-tabbar-item");
-  await tabs.nth(1).click();
   await checkPageHeading(page);
-  await tabs.filter({ hasText: "菜价" }).click();
-  await checkPageHeading(page);
+  await checkSwipeEdge(page);
+  for (const index of [1, 2, 3]) {
+    await tabs.nth(index).click();
+    await checkPageHeading(page);
+  }
   await page.locator(".user-pill-trigger").click();
   await checkPageHeading(page);
   await page.getByLabel("个人信息设置", { exact: true }).click();
   await checkPageHeading(page);
-  await page.getByText("返回我的", { exact: true }).click();
+  await page.locator(".nav-back-trigger").click();
+  await page.locator(".profile-main-view").waitFor();
   await tabs.first().click();
 }
 

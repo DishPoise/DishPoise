@@ -123,12 +123,17 @@ function createCreationView() {
 
   /* 保存一个与界面独立的请求副本，防止生成期间数据跟着表单改变 */
   function currentSelection(cuisine) {
+    var idea = markdownText(this.creationIdea);
+    // 明确告诉模型可以自行搭配，保留用户手写的其他要求
+    if (!cuisine && !this.creationFlavors.length && !idea) {
+      idea = "菜系和口味不限，主料只用已选食材，可加必要的调料";
+    }
     return {
       ingredients: this.creationFoods.slice(),
       cuisine: cuisine,
       style: CREATION_RULES.styles[cuisine] || "",
       flavors: this.creationFlavors.slice(),
-      idea: markdownText(this.creationIdea),
+      idea: idea,
       avoid: this.avoidedIngredientLabels.slice()
     };
   }
@@ -221,15 +226,14 @@ function createCreationView() {
       this.creationMessage = "先加一种想吃的食材";
       return false;
     }
-    if (!this.creationStyles.length && !this.creationFlavors.length && !markdownText(this.creationIdea)) {
-      this.creationMessage = "选个菜系、口味，或写下你的想法";
-      return false;
-    }
     return true;
   }
 
   /* 一次只请求一道，多道中已有成功结果时继续保留 */
   async function generateCreation() {
+    if (!this.readyForCreation()) {
+      return;
+    }
     if (this.creationPhone && !this.accountState.isLoggedIn) {
       pendingLogin = {
         input: this.creationInput,
@@ -239,9 +243,6 @@ function createCreationView() {
         idea: this.creationIdea
       };
       this.openAccountSettings();
-      return;
-    }
-    if (!this.readyForCreation()) {
       return;
     }
     cancelQuotaQuery();
@@ -267,7 +268,8 @@ function createCreationView() {
           if (running !== request) {
             return;
           }
-          this.creationResults.push({ label: cuisine, recipe: recipe, tutorialId: "" });
+          var style = cuisine || selection.flavors.join(" · ") || "自由搭配";
+          this.creationResults.push({ label: style, recipe: recipe, tutorialId: "" });
           if (this.creationResults.length === 1) {
             this.$nextTick(this.showCreationResult);
           }
