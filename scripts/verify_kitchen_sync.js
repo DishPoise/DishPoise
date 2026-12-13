@@ -17,7 +17,7 @@ async function simulateKitchenSync() {
   }
 
   /* 模拟云端乐观锁，只接受版本号相符的写入 */
-  async function write(owner, revision, kitchen) {
+  async function write(owner, revision, plan) {
     writes = writes + 1;
     if (writes === 1) {
       cloud.kitchen.saved.push("steamed_bass");
@@ -30,9 +30,11 @@ async function simulateKitchenSync() {
     if (writes === 2) {
       page.handleToggleBookmark("garlic_broccoli");
     }
-    cloud.kitchen = clonePlainData(kitchen);
+    cloud.kitchen = clonePlainData(plan.target);
+    cloud.blocks = plan.blocks;
+    cloud.bytes = measureKitchenBlocks(plan.blocks, revision + 1).bytes;
     cloud.revision = revision + 1;
-    return true;
+    return { revision: cloud.revision, bytes: cloud.bytes };
   }
 
   var api = { read: read, write: write };

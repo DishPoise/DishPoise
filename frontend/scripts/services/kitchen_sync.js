@@ -1,61 +1,80 @@
-/* 复用已登录的 Supabase 客户端，所有读写都限定当前账号 */
+/* 服务端用版本号判断需要下发的块，账号仍由 Supabase 会话核对 */
 function createKitchenApi(client) {
-  /* 只有云端版本不同才下载整份内容 */
+  /* 旧缓存没有分块版本时请求完整内容，避免漏掉第一次升级前的变动 */
   async function read(owner, cache) {
-    var table = client.from(KITCHEN_SYNC.table);
-    var query = table.select("revision,kitchen").eq("owner_id", owner);
-    var result = await query.neq("revision", cache.revision).maybeSingle();
+    var known = 0;
+    if (cache.format === KITCHEN_FORMAT) {
+      known = cache.revision;
+    }
+    var result = await client.rpc("kitchen_delta", { p_owner: owner, p_known: known });
     if (result.error) {
       throw result.error;
     }
-    if (!result.data) {
-      return { revision: cache.revision, kitchen: cache.base };
+    return readKitchenResponse(cache, known, result.data);
+  }
+
+  /* 每次提交只包含变化的块和失效块的编号，冲突时由上层重新合并 */
+  async function write(owner, revision, plan) {
+    var result = await client.rpc("kitchen_delta", {
+      p_owner: owner,
+      p_known: revision,
+      p_put: plan.put,
+      p_remove: plan.remove
+    });
+    if (result.error) {
+      throw result.error;
     }
-    if (!validKitchen(result.data.kitchen)) {
+    if (result.data.conflict) {
+      return null;
+    }
+    if (result.data.revision !== revision + 1 || !Number.isInteger(result.data.bytes)) {
       throw new Error("format");
     }
     return result.data;
   }
 
-  /* 首次保存用插入，之后仅当服务器版本仍与刚才读取的一致才写入 */
-  async function write(owner, revision, kitchen) {
-    var bytes = new TextEncoder().encode(JSON.stringify(kitchen)).length;
-    if (bytes > KITCHEN_SYNC.maxBytes) {
-      throw new Error("size");
-    }
-    var table = client.from(KITCHEN_SYNC.table);
-    var row = { revision: revision + 1, kitchen: kitchen };
-    var query;
-    if (!revision) {
-      row.owner_id = owner;
-      query = table.insert(row);
-    } else {
-      query = table.update(row).eq("owner_id", owner);
-      query = query.eq("revision", revision);
-    }
-    var result = await query.select("revision").maybeSingle();
-    if (result.error) {
-      if (result.error.code === "23505") {
-        return false;
-      }
-      throw result.error;
-    }
-    return Boolean(result.data);
-  }
-
   return { read: read, write: write };
 }
 
-/* 当服务端版本变化时，重新读入双方改动再合并，避免后保存的整份覆盖 */
+/* 服务端只返回比本机更新的块。旧格式原样读取，确认身份和版本后再升级 */
+function readKitchenResponse(cache, known, response) {
+  var revision = response.revision;
+  if (!Number.isSafeInteger(revision) || revision < cache.revision || !Number.isInteger(response.bytes)) {
+    throw new Error("format");
+  }
+  if (response.legacy) {
+    if (!validKitchen(response.legacy)) {
+      throw new Error("format");
+    }
+    return { kitchen: response.legacy, revision: revision, bytes: response.bytes, legacy: true };
+  }
+  if (revision === 0) {
+    return { kitchen: emptyKitchen(), revision: 0, bytes: 0 };
+  }
+  if (revision === known) {
+    return { kitchen: cache.base, revision: revision, bytes: response.bytes, unchanged: true };
+  }
+  var blocks = {};
+  if (known) {
+    blocks = packKitchen(cache.base);
+  }
+  blocks = rebuildKitchenBlocks(blocks, response);
+  var kitchen = unpackKitchen(blocks);
+  return { kitchen: kitchen, revision: revision, bytes: response.bytes, blocks: blocks };
+}
+
+/* 版本冲突后重新读取，最多尝试三轮 */
 async function syncKitchenSession(session, choice) {
   for (var attempt = 0; attempt < KITCHEN_SYNC.attempts; attempt = attempt + 1) {
-    var cache = session.cache;
-    var cloud = await session.api.read(session.owner, cache);
+    var cloud = await session.api.read(session.owner, session.cache);
     if (session !== activeKitchen || session.cache.paused) {
       return "已暂停同步";
     }
-    cache = session.cache;
+    var cache = session.cache;
     var local = kitchenForCloud(cache.local);
+    if (cloud.unchanged && sameKitchenValue(local, cache.base) && cache.cloudBytes === cloud.bytes) {
+      return "已同步 · " + new Date().toTimeString().slice(0, 5);
+    }
     var decision = { choice: choice, needsChoice: false, copied: false };
     if (cloud.revision !== session.conflictRevision) {
       decision.choice = "";
@@ -69,31 +88,55 @@ async function syncKitchenSession(session, choice) {
       return "两端修改了同一项口味，请选择保留哪一端的改动";
     }
     session.conflictRevision = null;
-    var revision = cloud.revision;
-    if (revision === cache.revision && sameKitchenValue(merged, cache.base)) {
-      return "已同步 · " + new Date().toTimeString().slice(0, 5);
+    var confirmed = await saveKitchenChanges(session, cloud, merged);
+    if (session !== activeKitchen) {
+      return "";
     }
-    if (!sameKitchenValue(merged, cloud.kitchen)) {
-      var updated = await session.api.write(session.owner, revision, merged);
-      if (session !== activeKitchen) {
-        return "";
-      }
-      if (!updated) {
-        continue;
-      }
-      revision = revision + 1;
+    if (confirmed) {
+      return commitKitchenSync(session, cache, merged, confirmed, decision);
     }
-    return commitKitchenSync(session, cache, merged, revision, decision);
   }
   return "另一台设备也在保存，请稍后再同步";
 }
 
-/* 请求期间新增的操作同样要保留，下一轮再把它们送到云端 */
-function commitKitchenSync(session, sent, merged, revision, decision) {
+/* 首次转换先验证旧云端内容可以完整还原，其他情况只发送有变动的块 */
+async function saveKitchenChanges(session, cloud, merged) {
+  if (cloud.legacy) {
+    var roundTrip = unpackKitchen(packKitchen(cloud.kitchen));
+    if (!sameKitchenValue(roundTrip, cloud.kitchen)) {
+      throw new Error("format");
+    }
+  } else if (sameKitchenValue(merged, cloud.kitchen)) {
+    return cloud;
+  }
+  if (cloud.unchanged) {
+    cloud.blocks = packKitchen(cloud.kitchen);
+  }
+  var plan = planKitchenWrite(cloud, merged);
+  if (!Object.keys(plan.put).length && !plan.remove.length) {
+    cloud.pending = plan.pending;
+    return cloud;
+  }
+  var result = await session.api.write(session.owner, cloud.revision, plan);
+  if (!result) {
+    return null;
+  }
+  return {
+    revision: result.revision,
+    bytes: result.bytes,
+    kitchen: plan.target,
+    pending: plan.pending
+  };
+}
+
+/* 区分服务器确认的数据和手机上待同步的数据。请求期间的新修改留给下一轮 */
+function commitKitchenSync(session, sent, merged, confirmed, decision) {
   var current = session.cache;
   var next = Object.assign({}, current);
-  next.base = merged;
-  next.revision = revision;
+  next.base = confirmed.kitchen;
+  next.revision = confirmed.revision;
+  next.cloudBytes = confirmed.bytes;
+  next.format = KITCHEN_FORMAT;
   var result = merged;
   if (current !== sent) {
     var before = kitchenForCloud(sent.local);
@@ -102,11 +145,14 @@ function commitKitchenSync(session, sent, merged, revision, decision) {
     result = mergeKitchen(before, latest, merged, decision);
   }
   next.local = restoreKitchenPhotos(result, current.local, decision);
-  if (!storeKitchen(session, next)) {
+  if (!sameKitchenValue(next, current) && !storeKitchen(session, next)) {
     throw new Error("space");
   }
   if (!sameKitchenValue(current.local, next.local)) {
     session.render();
+  }
+  if (confirmed.pending && confirmed.pending.length) {
+    return "空间不足，" + confirmed.pending.join("、") + "的改动仅存本机";
   }
   if (decision.copied) {
     return "两端都改过同一道菜，已另存本机副本";

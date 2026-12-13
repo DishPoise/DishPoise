@@ -7,6 +7,7 @@ function createKitchenSyncView() {
   /* 开启前仍然使用访客厨房 */
   function createSyncState() {
     return {
+      capacity: null,
       kitchenEnabled: false,
       kitchenBusy: false,
       kitchenPaused: false,
@@ -19,6 +20,7 @@ function createKitchenSyncView() {
   /* 用账号缓存重建页面，不触发保存操作 */
   function renderKitchen() {
     var cache = session.cache;
+    this.capacity = kitchenCapacity(cache);
     this.savedRecipeIds = clonePlainData(cache.local.saved);
     this.cookHistory = clonePlainData(cache.local.history);
     this.userTasteProfile = clonePlainData(cache.local.taste);
@@ -115,7 +117,11 @@ function createKitchenSyncView() {
 
   /* 连续收藏或调整口味只发起一次请求 */
   function queueKitchen() {
-    if (!activeKitchen || this.kitchenPaused) {
+    if (!activeKitchen) {
+      return;
+    }
+    if (this.kitchenPaused) {
+      this.capacity = kitchenCapacity(session.cache);
       return;
     }
     window.clearTimeout(timer);
@@ -154,6 +160,9 @@ function createKitchenSyncView() {
     if (error.message === "space") {
       return "本机空间不足，已保留上次缓存";
     }
+    if (error.code === "PGRST202") {
+      return "服务端尚未启用分块同步，已保留本机内容";
+    }
     if (error.message === "format") {
       return "云端数据格式有变化，已保留本机内容";
     }
@@ -173,6 +182,7 @@ function createKitchenSyncView() {
       session.again = true;
       return;
     }
+    this.capacity = kitchenCapacity(session.cache);
     if (navigator.onLine === false) {
       this.kitchenMessage = "当前离线，联网后自动同步";
       return;
@@ -195,6 +205,7 @@ function createKitchenSyncView() {
     } finally {
       if (running === session) {
         this.kitchenBusy = false;
+        this.capacity = kitchenCapacity(session.cache);
         if (running.again) {
           running.again = false;
           this.queueKitchen();

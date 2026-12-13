@@ -49,6 +49,7 @@ var zaoweiAppConfig = {
     createTasteView(),
     createProfileView(),
     createKitchenSyncView(),
+    createKitchenBackupView(),
     createAccountView(),
     createRegionView(),
     createEditorView()

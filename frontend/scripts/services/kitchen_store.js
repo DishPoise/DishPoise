@@ -127,8 +127,13 @@ function validKitchen(value) {
   if (!Array.isArray(value.taste.avoidIngredientIds) || !Array.isArray(value.taste.presetIds)) {
     return false;
   }
+  var recipeIds = new Set();
   for (var recipe of value.recipes) {
-    if (!recipe || !recipe.isCustom || !recipe.id || !recipe.name) {
+    if (!recipe || !recipe.isCustom || typeof recipe.id !== "string" || !recipe.name || recipeIds.has(recipe.id)) {
+      return false;
+    }
+    recipeIds.add(recipe.id);
+    if (typeof recipe.name !== "string" || !recipe.id) {
       return false;
     }
     if (!Array.isArray(recipe.ingredients) || !Array.isArray(recipe.steps)) {

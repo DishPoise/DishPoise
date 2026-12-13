@@ -1,6 +1,6 @@
 /* 合并时用上次成功同步的内容区分“没有添加”和“主动取消” */
 var KITCHEN_SYNC = {
-  table: "kitchen_sync",
+  downloadDelay: 1000,
   key: "dishpoise.kitchen.v1.",
   maxBytes: 262144,
   delay: 2500,
@@ -193,6 +193,12 @@ function mergePrivateRecipes(base, local, remote, decision) {
 
 /* 三方合并只处理四类数据，结果不包含账号、定位和厨房其他设置 */
 function mergeKitchen(base, local, remote, decision) {
+  if (sameKitchenValue(base, local)) {
+    return clonePlainData(remote);
+  }
+  if (sameKitchenValue(base, remote) || sameKitchenValue(local, remote)) {
+    return clonePlainData(local);
+  }
   return {
     saved: mergeKitchenIds(base.saved, local.saved, remote.saved),
     recipes: mergePrivateRecipes(base.recipes, local.recipes, remote.recipes, decision),

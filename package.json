@@ -1,6 +1,6 @@
 {
   "name": "zaowei-recipe",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "dev": "python scripts/dev_server.py",
@@ -29,6 +29,7 @@
     "@capacitor/local-notifications": "^8.3.1",
     "@supabase/supabase-js": "2.120.0",
     "@tesseract.js-data/chi_sim": "^1.0.0",
+    "fflate": "0.8.4",
     "tesseract.js": "^6.0.1"
   },
   "devDependencies": {

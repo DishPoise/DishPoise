@@ -4,6 +4,7 @@ var fs = require("fs");
 var path = require("path");
 var vm = require("vm");
 var verifyMotion = require("./verify_motion");
+var verifyKitchenDelta = require("./verify_kitchen_delta");
 
 var FRONTEND_DIR = path.join(path.dirname(__dirname), "frontend");
 
@@ -460,6 +461,7 @@ function isScallionNoodles(entry) {
 /* 运行原有业务检查和页面模块回归测试 */
 function runAllVerifications() {
   var ctx = createFrontendSandbox();
+  verifyKitchenDelta(ctx);
   verifyHomeView(ctx);
   verifyMarketView(ctx);
   verifyShopping(ctx);
