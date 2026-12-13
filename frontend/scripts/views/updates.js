@@ -143,12 +143,9 @@ function createUpdateView() {
           vant.showToast("当前版本缺少通知功能");
           return;
         }
-        var permission = await notices.checkPermissions();
-        if (permission.display === "prompt") {
-          permission = await notices.requestPermissions();
-        }
-        if (permission.display !== "granted") {
-          vant.showToast("请先在系统设置中允许饭事有谱发送通知");
+        var allowed = await allowNotifications("updates", true);
+        if (!allowed) {
+          vant.showToast("未开启后台提醒，仍可手动检查更新");
           return;
         }
       }

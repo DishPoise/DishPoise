@@ -81,6 +81,10 @@ final class UpdateFeed {
         try {
             connection.setRequestProperty("Accept", "application/vnd.github+json");
             int status = connection.getResponseCode();
+            // 全部测试版撤回后，GitHub 的最新发布接口会返回 404
+            if (status == HttpURLConnection.HTTP_NOT_FOUND) {
+                return null;
+            }
             if (status != HttpURLConnection.HTTP_OK) {
                 throw new IOException("版本服务返回 " + status);
             }

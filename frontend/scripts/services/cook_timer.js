@@ -143,19 +143,18 @@ function notificationPlugin() {
 }
 
 /* 只有开启计时后才请求通知权限，权限被拒时保留前台提醒 */
-async function scheduleReminder(timer) {
+async function scheduleReminder(timer, access) {
   var plugin = notificationPlugin();
   if (!plugin) {
     return;
   }
   var end = timer.endsAt;
   try {
-    var permission = await plugin.checkPermissions();
-    if (permission.display === "prompt") {
-      permission = await plugin.requestPermissions();
+    if (!access) {
+      access = await timerAccess(false);
     }
-    if (permission.display !== "granted") {
-      vant.showToast("通知未开启，请保持烹饪页在前台");
+    if (!access.enabled) {
+      vant.showToast("前台计时中，可在计时任务里开启锁屏提醒");
       return;
     }
     if (timer.status !== "running" || timer.endsAt !== end || end <= Date.now()) {
@@ -163,11 +162,14 @@ async function scheduleReminder(timer) {
     }
     var notice = {
       id: timer.id, title: "饭事有谱 · 时间到", body: timer.label,
+      isExactNotification: access.exact,
       schedule: { at: new Date(end), allowWhileIdle: true }
     };
     await plugin.schedule({ notifications: [notice] });
+    return true;
   } catch (error) {
     vant.showToast("系统通知不可用，请保持页面在前台");
+    return false;
   }
 }
 

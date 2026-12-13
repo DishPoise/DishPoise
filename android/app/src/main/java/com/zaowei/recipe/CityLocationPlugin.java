@@ -55,8 +55,11 @@ public class CityLocationPlugin extends Plugin {
     /** 用户同意后接着定位，拒绝时保留手选入口 */
     @PermissionCallback
     private void afterPermission(PluginCall call) {
-        if (getPermissionState(LOCATION) == PermissionState.GRANTED) {
+        PermissionState state = getPermissionState(LOCATION);
+        if (state == PermissionState.GRANTED) {
             locateWithPermission(call);
+        } else if (state == PermissionState.DENIED) {
+            call.reject("请在系统设置中允许使用大致位置", "APP_SETTINGS");
         } else {
             call.reject("位置权限未开启，可以手动选择城市", "DENIED");
         }

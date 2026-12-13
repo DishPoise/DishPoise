@@ -248,7 +248,7 @@ npm run test:mobile
 
 ### 从电脑发布新版
 
-在签名电脑上设置 `JAVA_HOME`、`ANDROID_HOME`，登录 GitHub CLI。更新项目版本号和 Android 编号，填写 [本次发布说明](docs/android_release.md)，提交并推送到 main。确认检查通过后运行以下命令。
+日常修改只检查代码和构建本机测试包，版本号变更和推送 main 均不发布 APK。仅在维护者明确要求公开发布某个版本时，才在签名电脑上设置 `JAVA_HOME`、`ANDROID_HOME` 并登录 GitHub CLI。核对项目版本号和 Android 编号，填写 [本次发布说明](docs/android_release.md)，确认检查通过后运行以下命令。
 
 ```powershell
 npm run android:publish

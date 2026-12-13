@@ -162,6 +162,15 @@ function createRegionView() {
     try {
       return await plugin.locate();
     } catch (error) {
+      if (error.code === "DENIED") {
+        await vant.showConfirmDialog({
+          title: "使用大致位置",
+          message: "允许定位后可以自动选中附近城市，也可以自己选",
+          confirmButtonText: "重新申请",
+          cancelButtonText: "手动选择"
+        });
+        return plugin.locate();
+      }
       if (error.code !== "APP_SETTINGS" && error.code !== "LOCATION_SETTINGS") {
         throw error;
       }

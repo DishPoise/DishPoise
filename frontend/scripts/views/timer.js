@@ -5,7 +5,14 @@ function createTimerView() {
 
   /* 应用重开后保留未完成、已暂停和到点的任务 */
   function createTimerState() {
-    return { timers: restoreTimers(), focusCooking: false, timerListOpen: false };
+    return {
+      timers: restoreTimers(),
+      focusCooking: false,
+      timerListOpen: false,
+      supportsReminders: Boolean(notificationPlugin()),
+      checkingReminders: false,
+      reminderMessage: ""
+    };
   }
 
   /* 阅读当前步骤时可以在专注模式和完整菜谱间切换 */
@@ -16,7 +23,42 @@ function createTimerView() {
   /* 打开所有灶台任务，包括暂停和已经到点的任务 */
   function showTimers() {
     this.refreshTimers();
+    this.reminderMessage = "";
     this.timerListOpen = true;
+  }
+
+  /* 从计时面板重新授权后，为仍在运行的任务补上锁屏提醒 */
+  async function enableTimerReminders() {
+    if (this.checkingReminders) {
+      return;
+    }
+    this.checkingReminders = true;
+    this.reminderMessage = "";
+    try {
+      var access = await timerAccess(true);
+      this.refreshTimers();
+      if (!access.enabled) {
+        this.reminderMessage = "仅在前台计时，仍可随时开启通知";
+        return;
+      }
+      for (var timer of this.timers) {
+        if (timer.status === "running") {
+          var scheduled = await scheduleReminder(timer, access);
+          if (scheduled === false) {
+            this.reminderMessage = "部分提醒未能设置，请保持烹饪页在前台";
+            return;
+          }
+        }
+      }
+      this.reminderMessage = "已开启普通通知，锁屏后提醒可能延后";
+      if (access.exact) {
+        this.reminderMessage = "已开启通知和准时提醒";
+      }
+    } catch (error) {
+      this.reminderMessage = "请在手机设置中检查饭事有谱的通知开关";
+    } finally {
+      this.checkingReminders = false;
+    }
   }
 
   /* 用空状态表示尚未开始的步骤 */
@@ -347,6 +389,7 @@ function createTimerView() {
       handlePrevStep: methodPrevStep,
       handlePrimaryStepAction: methodPrimaryStepAction,
       showTimers: showTimers,
+      enableTimerReminders: enableTimerReminders,
       setCookingFocus: setCookingFocus,
       saveTimers: saveTimers,
       togglePause: togglePause,

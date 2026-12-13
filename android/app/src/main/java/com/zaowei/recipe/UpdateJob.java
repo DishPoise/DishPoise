@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 public class UpdateJob extends JobService {
     private static final int JOB_ID = 52061;
     private static final int NOTICE_ID = 52062;
-    private static final String CHANNEL = "dishpoise_updates";
+    static final String CHANNEL = "dishpoise_updates";
     private static final String ENABLED = "enabled";
     private static final String LAST_CODE = "notified";
     private static final long INTERVAL = TimeUnit.HOURS.toMillis(6);

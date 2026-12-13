@@ -2,6 +2,7 @@
 const playwright = require("playwright-core");
 const checkUpdatePage = require("./verify_updates");
 const checkCloud = require("./verify_cloud");
+const verifyPermissions = require("./verify_permissions");
 const verifyKitchenSync = require("./verify_kitchen_sync");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -117,6 +118,7 @@ async function checkProfileSettings(page) {
   await settings.click();
   await page.evaluate(setLocationScenario, "DENIED");
   await locate.click();
+  await page.locator(".van-dialog").getByText("重新申请").click();
   await page.locator(".profile-region-picker-box").waitFor();
   await page.evaluate(setLocationScenario, "APP_SETTINGS");
   await locate.click();
@@ -511,6 +513,8 @@ async function verifyMobile() {
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);
     await checkCloud(page);
+    await page.waitForFunction(loaded);
+    await verifyPermissions(page);
     await page.waitForFunction(loaded);
     await checkProfileSettings(page);
     await checkTasteControls(page);

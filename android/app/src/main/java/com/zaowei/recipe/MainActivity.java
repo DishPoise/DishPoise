@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle state) {
         registerPlugin(CityLocationPlugin.class);
+        registerPlugin(ReminderSettingsPlugin.class);
         registerPlugin(KitchenBackupPlugin.class);
         if (!"release".equals(BuildConfig.BUILD_TYPE)) {
             registerPlugin(DishUpdatesPlugin.class);
