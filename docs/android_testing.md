@@ -17,6 +17,14 @@ npm run android:debug
 
 调试包位于 `android/app/build/outputs/apk/debug/app-debug.apk`。连接已授权 USB 调试的设备后，可运行 `.\gradlew.bat :app:connectedDebugAndroidTest`，检查应用标识、内置菜谱库和中文 OCR 文件。
 
+## 更新通道验收
+
+- `npm run android:preview` 生成 `android/app/build/outputs/apk/preview/app-preview.apk`。公测包沿用本机测试签名，关闭调试。商店用 release 构建不注册直接更新插件。
+- 在 android 目录运行 `.\gradlew.bat :app:testPreviewUnitTest -PuseGoogleMirror`，检查版本比较、跳转地址、下载校验和取消流程。
+- 在手机保存一条测试笔记，覆盖安装同签名新版，确认笔记仍在。切换到移动数据，进入「我的 → 检查更新」。最新版显示当前版本，有更新时显示版本说明和文件大小。
+- 检查下载中取消、安装来源授权后返回、系统安装页取消，以及手机离线时使用本地菜谱。更新服务读取 GitHub 最新发布信息，下载前后均应保留现有安装。
+- 开启后台更新提醒后，联网等待系统调度。检查 OPPO 后台耗电管理、通知权限及点击通知后的更新页。关闭开关后停止系统定时任务。
+
 ## 在 OPPO 等设备上验证
 
 | 场景 | 操作与通过条件 |

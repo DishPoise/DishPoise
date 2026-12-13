@@ -6,7 +6,7 @@ function createNavigationView() {
   var splashHideTimerId = null;
   var backListener = null;
   var layers = [
-    "timerListOpen", "focusCooking", "showUtensilPopup", "showScanPopup",
+    "updateOpen", "timerListOpen", "focusCooking", "showUtensilPopup", "showScanPopup",
     "showEditorPopup", "kitchenOpen", "editingNote", "guideVideoOpen"
   ];
 

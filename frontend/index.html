@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="styles/cookbook.css?v=1.2.0">
   <link rel="stylesheet" href="styles/cooking_film.css?v=1.2.0">
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
+  <link rel="stylesheet" href="styles/updates.css?v=1.3.0">
   <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
 </head>
 <body>
@@ -301,6 +302,11 @@
     <main class="page-scroll-area">
       <!-- ==================== TAB 0：今日推荐 ==================== -->
       <section v-show="activeTab === 'home'" class="home-page">
+        <div v-if="updateRelease && !updateDeferred" class="update-banner">
+          <van-icon name="upgrade"></van-icon>
+          <button type="button" @click="openUpdatePage">饭事有谱 {{ updateRelease.version }} 可更新</button>
+          <button type="button" @click="remindLater">稍后</button>
+        </div>
         <label class="recipe-search-label" for="home-recipe-search">搜索菜谱</label>
         <van-search
           id="home-recipe-search"
@@ -1047,6 +1053,13 @@
             </div>
           </div>
 
+          <div v-if="updatesEnabled" class="update-line">
+            <van-icon name="upgrade"></van-icon>
+            <button type="button" @click="openUpdatePage">检查更新<small>当前 {{ installedVersion }}</small></button>
+            <span v-if="updateRelease" class="new-version">{{ updateRelease.version }}</span>
+            <van-icon name="arrow"></van-icon>
+          </div>
+
           <!-- 只有保存后，口味范围才会参与推荐 -->
           <section class="taste-panel" aria-label="口味偏好">
             <div class="taste-line taste-heading">
@@ -1601,7 +1614,45 @@
       <van-tabbar-item name="profile" icon="user-o" @click="handleClickProfileTab">我的</van-tabbar-item>
     </van-tabbar>
 
-    <!-- ==================== 弹层 1：菜谱增删改编辑器 ==================== -->
+    <!-- 直接安装的 Android 测试版使用系统确认页完成更新 -->
+    <van-popup v-if="updatesEnabled" v-model:show="updateOpen" position="bottom" round closeable class="update-sheet">
+      <h2 v-if="updateRelease">饭事有谱 {{ updateRelease.version }}</h2>
+      <h2 v-else>应用更新</h2>
+      <p class="update-muted">当前版本 {{ installedVersion }} · Android 测试版</p>
+      <p v-if="updateRelease" class="update-notes">{{ updateRelease.notes }}</p>
+      <div role="status" aria-live="polite">
+        <p v-if="updatePhase === 'checking'">正在检查新版本…</p>
+        <p v-else-if="updatePhase === 'cancelling'">正在取消下载…</p>
+        <template v-else-if="updatePhase === 'downloading'">
+          <p>下载中 {{ updateProgress }}% · {{ downloadSize }}</p>
+          <progress :value="updateProgress" max="100" aria-label="更新下载进度"></progress>
+        </template>
+        <template v-else-if="updatePhase === 'ready'">
+          <p v-if="installPermissionNeeded">安装包已校验。请在系统设置中允许饭事有谱安装应用，再返回这里继续。</p>
+          <p v-else>安装包已校验。请先保存正在编辑的菜谱，再打开系统安装页。</p>
+        </template>
+        <p v-if="updateMessage">{{ updateMessage }}</p>
+      </div>
+      <div class="update-actions">
+        <button v-if="updatePhase === 'downloading'" type="button" @click="cancelDownload">取消下载</button>
+        <template v-else-if="updateRelease && !updateBusy">
+          <button type="button" @click="remindLater">稍后提醒</button>
+          <button v-if="updatePhase === 'ready'" type="button" class="update-main" @click="installUpdate">
+            <span v-if="installPermissionNeeded">去系统设置</span>
+            <span v-else>继续安装</span>
+          </button>
+          <button v-else type="button" class="update-main" @click="downloadUpdate">下载更新 · {{ downloadSize }}</button>
+        </template>
+        <button v-else-if="!updateBusy" type="button" @click="checkUpdates">重新检查</button>
+      </div>
+      <div class="reminder-row">
+        <span>后台提醒我有新版本</span>
+        <van-switch :model-value="backgroundUpdates" :loading="changingUpdates" size="22" aria-label="后台更新提醒" @update:model-value="changeReminders"></van-switch>
+      </div>
+      <small>开启后由系统约每 6 小时联网检查一次。下载前会先征求你的同意。</small>
+      <a :href="releasePage" target="_blank" rel="noopener noreferrer">查看 GitHub 发布页 ↗</a>
+    </van-popup>
+
     <van-popup v-model:show="showEditorPopup" position="bottom" round closeable>
       <div class="popup-inner">
         <div class="popup-title-row">
@@ -2154,7 +2205,8 @@
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.2.0"></script>
   <script src="scripts/views/kitchen.js"></script>
-  <script src="scripts/views/navigation.js?v=20261212m"></script>
+  <script src="scripts/views/navigation.js?v=1.3.0"></script>
+  <script src="scripts/views/updates.js?v=1.3.0"></script>
   <script src="scripts/views/home.js?v=1.2.0"></script>
   <script src="scripts/views/market.js?v=20261212m"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
@@ -2167,6 +2219,6 @@
   <script src="scripts/views/profile.js?v=20261212m"></script>
   <script src="scripts/views/region.js?v=20261212m"></script>
   <script src="scripts/views/editor.js?v=1.2.0"></script>
-  <script src="scripts/app.js?v=1.2.0"></script>
+  <script src="scripts/app.js?v=1.3.0"></script>
 </body>
 </html>

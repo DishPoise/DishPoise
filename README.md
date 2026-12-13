@@ -227,6 +227,27 @@ npm run test:mobile
 
 移动回归测试使用本机 Edge 和独立临时浏览器配置，需先执行 `npm ci`。可通过环境变量 `RECIPE_BROWSER` 指定 `chrome`。参见 [Android 验收清单](docs/android_testing.md)。
 
+## 手机跨网络更新
+
+[下载安装最新 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [更新入口示例](docs/screenshots/android_update.png)
+
+1. 在手机上下载发布页的 APK，直接覆盖安装。1.2.1 及更早的版本需要手动安装一次带更新入口的版本。
+2. 打开「我的 → 检查更新」。应用启动或回到前台时会联网检查，在前台运行期间每 15 分钟检查一次。点「稍后提醒」可暂缓当前版本的首页提示一天。
+3. 后台提醒默认关闭。开启后，Android 约每 6 小时安排一次联网检查，同一版本只发一次通知。通知时间受系统后台策略和网络影响。
+4. 点「下载更新」，核对版本后点「继续安装」。系统若提示授权，按提示为饭事有谱开启安装来源权限，返回后继续。下载可以取消，系统安装页也可以取消。
+
+手机需要能访问 GitHub 和发布文件下载服务。电脑发布后可以关机。同步范围是应用版本和随包分发的内容。私房菜、笔记、库存等仍在各自设备保存。
+
+### 从电脑发布新版
+
+在签名电脑上设置 `JAVA_HOME`、`ANDROID_HOME`，登录 GitHub CLI。更新项目版本号和 Android 编号，填写 [本次发布说明](docs/android_release.md)，提交并推送到 main。确认检查通过后运行以下命令。
+
+```powershell
+npm run android:publish
+```
+
+发布脚本会构建关闭调试的测试包，核对本机签名、版本和前端资源，上传到 GitHub Release 草稿，核对远端 SHA-256 后发布为最新版。单独运行 `npm run android:preview` 只生成本机安装包。更新以发布为触发点，保存源码或推送提交不触发手机安装。妥善备份这台电脑的 Android 测试签名文件，保持它在仓库外。
+
 ## 打包到 OPPO 等 Android 手机
 
 项目已包含 Android 工程。使用 Node.js 22 或更新版本、JDK 21、Android Studio，并在 SDK Manager 中安装 Android SDK Platform 36 和配套 Build Tools。

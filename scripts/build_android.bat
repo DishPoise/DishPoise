@@ -21,6 +21,14 @@ if errorlevel 1 exit /b 1
 
 rem 使用项目自带的 Gradle 和本机 SDK 配置，镜像只对本次构建生效
 cd android
+if /I "%~1"=="preview" goto preview
 call gradlew.bat :app:assembleDebug -PuseGoogleMirror --console=plain
 if errorlevel 1 exit /b 1
 echo 调试安装包已生成 "%CD%\app\build\outputs\apk\debug\app-debug.apk"
+exit /b 0
+
+:preview
+rem 公测包使用本机已有签名，关闭调试并打包更新入口
+call gradlew.bat :app:assemblePreview -PuseGoogleMirror --console=plain
+if errorlevel 1 exit /b 1
+echo 测试安装包已生成 "%CD%\app\build\outputs\apk\preview\app-preview.apk"

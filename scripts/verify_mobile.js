@@ -1,5 +1,6 @@
 /* 用本机浏览器在隔离环境中检查移动端交互和离线中文识别 */
 const playwright = require("playwright-core");
+const checkUpdatePage = require("./verify_updates");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const folder = path.resolve(__dirname, "../frontend");
@@ -456,6 +457,7 @@ async function verifyMobile() {
     assert.equal(state.stock, 2);
     assert.deepEqual(await page.evaluate(checkOcr), [12.5, 500, "tomato"]);
     await checkOldTomatoRecipe(page);
+    await checkUpdatePage(page);
     assert.deepEqual(errors, []);
     console.log("MOBILE_TESTS_PASSED");
   } finally {

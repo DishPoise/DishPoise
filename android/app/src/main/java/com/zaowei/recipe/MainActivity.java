@@ -1,7 +1,24 @@
 package com.zaowei.recipe;
 
+import android.content.Intent;
+import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
 /* 使用 Capacitor 的网页容器，原生返回键和本地通知由插件处理 */
 public class MainActivity extends BridgeActivity {
+    /** 网页载入之前注册直接分发版本的更新入口 */
+    @Override
+    protected void onCreate(Bundle state) {
+        if (!"release".equals(BuildConfig.BUILD_TYPE)) {
+            registerPlugin(DishUpdatesPlugin.class);
+        }
+        super.onCreate(state);
+    }
+
+    /** 应用正在后台时也能读取本次点击的通知 */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        setIntent(intent);
+        super.onNewIntent(intent);
+    }
 }

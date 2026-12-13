@@ -1,6 +1,6 @@
 {
   "name": "zaowei-recipe",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "scripts": {
     "dev": "python scripts/dev_server.py",
@@ -12,6 +12,8 @@
     "test": "node scripts/verify_logic.js",
     "test:mobile": "node scripts/verify_mobile.js",
     "android:sync": "cap sync android",
+    "android:preview": "scripts\\build_android.bat preview",
+    "android:publish": "python -B scripts/publish_android.py",
     "prices": "python -B scripts/sync_prices.py",
     "android:debug": "scripts\\build_android.bat",
     "render:motions": "node scripts/animation/render.js"

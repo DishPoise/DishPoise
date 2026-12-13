@@ -38,6 +38,7 @@ var zaoweiAppConfig = {
   data: createInitialAppData,
   mixins: [
     createNavigationView(),
+    createUpdateView(),
     createLibraryView(),
     createKitchenView(),
     createHomeView(),
