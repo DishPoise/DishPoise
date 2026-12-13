@@ -4,17 +4,18 @@ var MAX_ACTIVE_TIMERS = 12;
 var TIMER_NOTICE_LIMIT = 2000000000;
 
 /*
- * 将秒数格式化为 mm:ss 文本
+ * 把长计时显示为时、分、秒，短计时显示为分、秒
  * 参数 seconds 为剩余秒数
- * 返回固定两位分秒格式字符串
+ * 返回计时器显示文字
  */
 function formatClockSeconds(seconds) {
   var safeSeconds = seconds;
   if (safeSeconds < 0) {
     safeSeconds = 0;
   }
-  var mins = Math.floor(safeSeconds / 60);
-  var secs = safeSeconds - mins * 60;
+  var hours = Math.floor(safeSeconds / 3600);
+  var mins = Math.floor(safeSeconds / 60) % 60;
+  var secs = safeSeconds % 60;
   var minText = String(mins);
   var secText = String(secs);
   if (mins < 10) {
@@ -22,6 +23,9 @@ function formatClockSeconds(seconds) {
   }
   if (secs < 10) {
     secText = "0" + secText;
+  }
+  if (hours > 0) {
+    return hours + ":" + minText + ":" + secText;
   }
   return minText + ":" + secText;
 }

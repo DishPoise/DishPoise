@@ -8,11 +8,11 @@
   <link rel="preload" href="assets/fonts/KitchenBrush.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
-  <link rel="stylesheet" href="styles/app_custom.css?v=20261213a">
+  <link rel="stylesheet" href="styles/app_custom.css?v=1.2.0">
   <link rel="stylesheet" href="styles/page_details.css?v=20261212m">
   <link rel="stylesheet" href="styles/kitchen.css?v=20261212m">
-  <link rel="stylesheet" href="styles/cookbook.css?v=20261212m">
-  <link rel="stylesheet" href="styles/cooking_film.css?v=1.1.0">
+  <link rel="stylesheet" href="styles/cookbook.css?v=1.2.0">
+  <link rel="stylesheet" href="styles/cooking_film.css?v=1.2.0">
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
   <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
 </head>
@@ -190,6 +190,30 @@
         >{{ option.label }}</button>
       </div>
     </div>
+  </template>
+
+  <!-- 勺中颜色表示装入的比例，右侧写明勺型和份数 -->
+  <template id="seasoning-dose-template">
+    <span class="seasoning-dose">
+      <img v-if="picture" class="dose-icon" :src="picture" alt="">
+      <svg v-else class="dose-icon" viewBox="0 0 34 32" fill="none" stroke="#394a3e" stroke-width="1.5" aria-hidden="true">
+        <path d="M4 13Q7 24 14 25L14 27H21L21 25Q29 23 30 12" fill="#e1e9de"/>
+        <ellipse cx="17" cy="12" rx="13" ry="5.6" fill="#fffdf7"/>
+        <ellipse cx="17" cy="13" rx="10" ry="3.5" fill="#c78147" stroke="none"/>
+        <path d="M7 18Q18 23 27 18" stroke="#8ba894"/>
+      </svg>
+      <span class="dose-name">{{ food.name }}</span>
+      <span class="dose-weight">{{ food.grams }} 克</span>
+      <span v-if="spoon" class="dose-spoons">
+        <svg v-if="spoon.level" viewBox="0 0 46 22" aria-hidden="true">
+          <path d="M24 9L42 3Q46 3 43 7L25 12" fill="#d2a975" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M2 9Q13 7 28 9Q25 19 14 19Q5 19 2 9Z" fill="#fffefa" stroke="currentColor" stroke-width="1.5"/>
+          <path :d="spoon.level" fill="#ce7319"/>
+        </svg>
+        <span class="dose-conversion">{{ spoon.text }}</span>
+      </span>
+      <span v-else-if="food.unitCount" class="dose-units">{{ food.summaryText }}</span>
+    </span>
   </template>
 
   <div id="app" class="app-shell" v-cloak>
@@ -697,6 +721,27 @@
               <button v-if="currentServings !== accountState.defaultServings" @click="handleSaveDefaultServings">设为默认</button>
             </div>
           </div>
+          <button v-if="tomatoGuideId" class="row-action" type="button" @click="handleOpenRecipe(tomatoGuideId)">
+            看番茄炒蛋分步调味 ›
+          </button>
+          <div v-if="activeRecipe.guideNote !== undefined" class="guide-origin">
+            两人份家用改编 · {{ activeRecipe.guideNote || '时间含备料和等待' }}
+            <span v-if="currentServings !== 2"> · 已换算到 {{ currentServings }} 人份，分批制作时每批单独计时</span>
+          </div>
+          <section v-if="seasoningPlan.length" class="seasoning-plan" aria-label="调味顺序">
+            <div class="seasoning-heading">
+              <h4>什么时候放调料</h4>
+              <small>点一下看这步</small>
+            </div>
+            <button v-for="row in seasoningPlan" :key="row.index + row.title" type="button" @click="openSeasoningStep(row.index)">
+              <strong>{{ row.title }}</strong>
+              <span class="seasoning-amounts">
+                <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food" :picture="foodPictures[food.id]"></seasoning-dose>
+              </span>
+              <van-icon name="arrow"></van-icon>
+            </button>
+            <small v-if="hasSpoonMeasure" class="spoon-key">小勺 5 毫升 · 汤匙 15 毫升，按平勺估算</small>
+          </section>
           <div class="prep-hint">
             <span>点食材看用量，备好了打个勾</span>
             <button v-if="activeStep" @click="jumpToDirections">看做法 <van-icon name="arrow-down"></van-icon></button>
@@ -809,14 +854,16 @@
           <div>
             <div class="cook-step-active-title">{{ activeStep.title }}</div>
             <div class="cook-action">
-              {{ activeStep.action }}
+              {{ stepInstructions }}
             </div>
           </div>
 
-          <p v-if="stepAdditions.length" class="step-additions">
-            <strong>本步加入</strong>
-            <span v-for="portion in stepAdditions" :key="portion.id">{{ portion.name }} {{ portion.grams }} 克</span>
-          </p>
+          <div v-if="currentSeasonings.length" class="step-additions">
+            <div v-for="row in currentSeasonings" :key="row.title" class="stage-dose">
+              <strong v-if="row.title !== activeStep.title">{{ row.title }}</strong>
+              <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food" :picture="foodPictures[food.id]"></seasoning-dose>
+            </div>
+          </div>
           <cooking-film v-if="!focusCooking"
             :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)"
             :key="activeRecipe.id + ':' + currentStepIndex"
@@ -1619,7 +1666,7 @@
 
           <van-cell title="参考耗时（分钟）" center>
             <template #right-icon>
-              <van-stepper v-model="editorForm.cookMinutes" :min="3" :max="120" integer button-size="26"></van-stepper>
+              <van-stepper v-model="editorForm.cookMinutes" :min="3" :max="1440" integer button-size="26"></van-stepper>
             </template>
           </van-cell>
 
@@ -1756,7 +1803,7 @@
                 v-model.number="stRow.timerSeconds"
                 type="number"
                 min="0"
-                max="10800"
+                max="86400"
                 class="editor-input timer-input"
                 placeholder="秒(0无)"
               >
@@ -1919,11 +1966,13 @@
         <van-progress :percentage="Math.round((currentStepIndex + 1) * 100 / activeRecipe.steps.length)" :show-pivot="false" color="var(--leaf)"></van-progress>
         <h2>{{ activeStep.title }}</h2>
         <strong v-if="activeStep.heat" class="focus-heat">{{ activeStep.heat }}</strong>
-        <p class="focus-copy">{{ activeStep.action }}</p>
-        <p v-if="stepAdditions.length" class="step-additions">
-          <strong>本步加入</strong>
-          <span v-for="portion in stepAdditions" :key="portion.id">{{ portion.name }} {{ portion.grams }} 克</span>
-        </p>
+        <p class="focus-copy">{{ stepInstructions }}</p>
+        <div v-if="currentSeasonings.length" class="step-additions">
+          <div v-for="row in currentSeasonings" :key="row.title" class="stage-dose">
+            <strong v-if="row.title !== activeStep.title">{{ row.title }}</strong>
+            <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food" :picture="foodPictures[food.id]"></seasoning-dose>
+          </div>
+        </div>
         <cooking-film
           :key="activeRecipe.id + ':' + currentStepIndex"
           :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)"
@@ -2068,52 +2117,53 @@
   <script src="data/ingredient_aliases.js?v=20261212m"></script>
   <script src="data/nutrition_table.js?v=20261212m"></script>
   <script src="data/kitchen_units.js?v=20261212m"></script>
-  <script src="data/recipes.js?v=1.1.0"></script>
+  <script src="data/recipes.js?v=1.2.0"></script>
   <script src="data/recipe_guides.js?v=20261212m"></script>
-  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.1.0"></script>
-  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.1.0"></script>
+  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.2.0"></script>
+  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.2.0"></script>
 
   <script src="data/photo_credits.js"></script>
-  <script src="scripts/services/kitchen_service.js?v=1.1.0"></script>
+  <script src="scripts/services/kitchen_service.js?v=1.2.0"></script>
   <script src="scripts/services/search_intent.js"></script>
   <script src="scripts/services/tag_reader.js"></script>
 
   <!-- 核心业务与持久化服务 -->
   <script src="scripts/services/heat_guide.js?v=20261212m"></script>
-  <script src="scripts/services/cooking_motion.js?v=1.1.0"></script>
-  <script src="scripts/services/measure_service.js?v=1.1.0"></script>
+  <script src="scripts/services/cooking_motion.js?v=1.2.0"></script>
+  <script src="scripts/services/measure_service.js?v=1.2.0"></script>
   <script src="scripts/services/nutrition_service.js?v=20261212m"></script>
-  <script src="scripts/services/taste_engine.js?v=1.1.0"></script>
+  <script src="scripts/services/taste_engine.js?v=1.2.0"></script>
   <script src="scripts/services/taste_preferences.js?v=20261213a"></script>
-  <script src="scripts/services/cook_timer.js?v=20261212m"></script>
-  <script src="scripts/services/recipe_service.js?v=1.1.0"></script>
+  <script src="scripts/services/cook_timer.js?v=1.2.0"></script>
+  <script src="scripts/services/recipe_service.js?v=1.2.0"></script>
   <script src="scripts/services/cover_service.js?v=20261212m"></script>
-  <script src="scripts/services/editor_service.js?v=1.1.0"></script>
+  <script src="scripts/services/editor_service.js?v=1.2.0"></script>
   <script src="scripts/services/market_service.js?v=20261212m"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
-  <script src="scripts/services/ai_recipe_resolver.js?v=1.1.0"></script>
+  <script src="scripts/services/ai_recipe_resolver.js?v=1.2.0"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.1.0"></script>
+  <script src="scripts/services/storage_service.js?v=1.2.0"></script>
 
   <!-- 定制厨具与开屏矢量插画 -->
   <script src="scripts/views/icons.js?v=20261212m"></script>
   <script src="scripts/views/press_feedback.js?v=20261212m"></script>
 
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
-  <script src="scripts/views/library.js?v=1.1.0"></script>
+  <script src="scripts/views/library.js?v=1.2.0"></script>
   <script src="scripts/views/kitchen.js"></script>
   <script src="scripts/views/navigation.js?v=20261212m"></script>
-  <script src="scripts/views/home.js?v=1.1.0"></script>
+  <script src="scripts/views/home.js?v=1.2.0"></script>
   <script src="scripts/views/market.js?v=20261212m"></script>
-  <script src="scripts/views/cooking_film.js?v=1.1.0"></script>
-  <script src="scripts/views/cooking.js?v=1.1.0"></script>
+  <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
+  <script src="scripts/views/cooking_film.js?v=1.2.0"></script>
+  <script src="scripts/views/cooking.js?v=1.2.0"></script>
   <script src="scripts/views/timer.js?v=20261212m"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/taste.js?v=20261213a"></script>
   <script src="scripts/views/profile.js?v=20261212m"></script>
   <script src="scripts/views/region.js?v=20261212m"></script>
-  <script src="scripts/views/editor.js?v=1.1.0"></script>
-  <script src="scripts/app.js?v=20261213a"></script>
+  <script src="scripts/views/editor.js?v=1.2.0"></script>
+  <script src="scripts/app.js?v=1.2.0"></script>
 </body>
 </html>

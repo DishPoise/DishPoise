@@ -175,6 +175,230 @@
   margin-right: 4px;
 }
 
+/* 顺着下锅时机读调料，每一行都能跳到对应步骤 */
+.guide-origin,
+.spoon-key,
+.seasoning-heading small {
+  color: var(--zw-ink-muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.guide-origin {
+  margin: 8px 0;
+}
+
+.seasoning-plan {
+  margin: 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--zw-border);
+}
+
+.seasoning-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+
+.seasoning-heading h4 {
+  position: relative;
+  margin: 0;
+  font: 760 18px/1.6 var(--book);
+}
+
+/* 像在纸上划的一道短线 */
+.seasoning-heading h4::after {
+  content: "";
+  position: absolute;
+  left: 54%;
+  bottom: -1px;
+  width: 43%;
+  height: 4px;
+  border-top: 3px solid #e8ad55;
+  border-radius: 50%;
+  transform: rotate(-3deg);
+}
+
+.seasoning-plan button {
+  position: relative;
+  display: grid;
+  width: 100%;
+  box-sizing: border-box;
+  grid-template-columns: 24% minmax(0, 1fr) 10px;
+  align-items: start;
+  text-align: left;
+  min-height: 46px;
+  gap: 7px;
+  padding: 6px 0 6px 16px;
+  background: transparent;
+  border: none;
+  color: var(--zw-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.seasoning-plan button > strong {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  overflow-wrap: anywhere;
+}
+
+.seasoning-plan button::before,
+.seasoning-plan button::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+}
+
+.seasoning-plan button::before {
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed #cdbfa9;
+}
+
+.seasoning-plan button:first-of-type::before {
+  top: 23px;
+}
+
+.seasoning-plan button:last-of-type::before {
+  bottom: auto;
+  height: 23px;
+}
+
+.seasoning-plan button:only-of-type::before {
+  display: none;
+}
+
+.seasoning-plan button::after {
+  left: 1px;
+  top: 19px;
+  width: 7px;
+  height: 8px;
+  background: var(--action-orange);
+  border-radius: 55% 40% 47% 60%;
+  transform: rotate(-25deg);
+}
+
+.seasoning-plan .van-icon {
+  line-height: 34px;
+  font-size: 10px;
+  color: var(--zw-ink-muted);
+}
+
+.seasoning-amounts,
+.stage-dose {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+/* 四列共享宽度，名称换行时克数和勺子仍在原列 */
+.seasoning-dose {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 48px 104px;
+  align-items: center;
+  column-gap: 4px;
+  min-height: 34px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.dose-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.dose-name {
+  overflow-wrap: anywhere;
+}
+
+.dose-weight {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dose-spoons,
+.dose-units {
+  text-align: right;
+  font-size: 12px;
+  color: var(--leaf);
+}
+
+.dose-spoons {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px;
+  padding-left: 3px;
+}
+
+.dose-conversion {
+  grid-column: 2;
+}
+
+.dose-spoons svg {
+  width: 100%;
+  height: 20px;
+  color: #64462f;
+}
+
+.spoon-key {
+  display: block;
+  margin-top: 5px;
+  text-align: right;
+}
+
+@media (max-width: 395px) {
+  .seasoning-plan .seasoning-dose {
+    grid-template-columns: 23px minmax(0, 1fr) 43px 93px;
+    column-gap: 3px;
+    font-size: 13px;
+  }
+
+  .seasoning-plan .dose-icon {
+    width: 23px;
+    height: 23px;
+  }
+
+  .seasoning-plan .dose-spoons {
+    grid-template-columns: 25px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 360px) {
+  .seasoning-plan button {
+    grid-template-columns: 24% minmax(0, 1fr) 10px;
+    gap: 4px;
+    font-size: 12px;
+    padding-left: 13px;
+  }
+
+  .seasoning-plan .seasoning-dose {
+    grid-template-columns: 20px minmax(0, 1fr) 39px 86px;
+    column-gap: 2px;
+    font-size: 12px;
+  }
+
+  .seasoning-plan .dose-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .seasoning-plan .dose-spoons,
+  .seasoning-plan .dose-units {
+    font-size: 11px;
+  }
+
+  .seasoning-plan .dose-spoons {
+    grid-template-columns: 22px minmax(0, 1fr);
+  }
+}
+
 .prep-section {
   margin-top: 19px;
 }

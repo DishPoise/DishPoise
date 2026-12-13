@@ -1,21 +1,32 @@
-/* 把分次投放的调料放到步骤旁边，整道菜合计保留在下方 */
+/* 步骤旁用调料插图和量勺展示用量 */
 .step-additions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  margin: 8px 0 12px;
-  padding: 8px 12px;
-  border-left: 3px solid var(--leaf);
-  background: var(--leaf-wash);
-  color: var(--zw-ink);
-  font-size: 14px;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
+  display: grid;
+  gap: 7px;
+  margin: 0 0 6px;
+  padding-bottom: 6px;
 }
 
-.step-additions strong {
-  color: var(--leaf);
-  white-space: nowrap;
+.stage-dose {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage-dose strong {
+  font: 760 14px/1.6 var(--book);
+  color: var(--action-orange);
+}
+
+.stage-dose .seasoning-dose {
+  grid-template-columns: 28px minmax(0, 1fr) 60px minmax(108px, 42%);
+}
+
+.stage-dose .dose-spoons,
+.stage-dose .dose-units {
+  font-size: 13px;
+}
+
+.stage-dose .dose-spoons {
+  grid-template-columns: 38px minmax(0, 1fr);
+  margin-left: 5px;
 }
 
 .recipe-review {
@@ -262,16 +273,20 @@
 }
 
 .film-rhyme {
-  margin: 10px 0 0;
-  padding: 10px 12px;
-  background: #fbf2da;
-  border-left: 3px solid #d59a3d;
-  border-radius: 0 8px 8px 0;
+  margin: 14px 0 0;
+  color: var(--zw-ink);
+  font: 760 16px/1.6 var(--book);
 }
 
 .film-rhyme strong {
-  color: #815022;
-  margin-right: 5px;
+  font: 400 19px/1.5 var(--brush);
+  color: var(--tomato);
+  margin-right: 7px;
+}
+
+.film-rhyme details {
+  font: 400 13px/1.6 sans-serif;
+  color: var(--zw-ink-sub);
 }
 
 .film summary {

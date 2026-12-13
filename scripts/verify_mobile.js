@@ -164,6 +164,56 @@ async function checkTasteControls(page) {
   await page.locator(".van-tabbar-item").first().click();
 }
 
+/* 测量调料行的各个栏位，检查窄屏换行和图标是否对齐 */
+function verifyDoseColumns(plan) {
+  const selectors = [".dose-icon", ".dose-name", ".dose-weight", ".dose-spoons svg", ".dose-conversion"];
+  for (const selector of selectors) {
+    const positions = new Set();
+    for (const element of plan.querySelectorAll(selector)) {
+      const bounds = element.getBoundingClientRect();
+      var edge = bounds.left;
+      if (selector === ".dose-weight" || selector === ".dose-conversion") {
+        edge = bounds.right;
+      }
+      positions.add(Math.round(edge));
+      if (selector === ".dose-conversion" && bounds.height > 22) {
+        return "勺数换行";
+      }
+    }
+    if (positions.size !== 1) {
+      return selector;
+    }
+  }
+  return "对齐";
+}
+
+/* 搜索番茄炒蛋，确认调味顺序可以跳到加盐加糖的步骤 */
+async function checkSeasoningPlan(page) {
+  const search = page.locator("#home-recipe-search");
+  await search.fill("番茄炒蛋");
+  await page.locator(".start-dish").click();
+  const plan = page.locator(".seasoning-plan");
+  const rows = plan.locator("button");
+  assert.equal(await rows.count(), 5);
+  for (const width of [320, 360, 375, 390, 412, 440]) {
+    await page.setViewportSize({ width: width, height: 915 });
+    assert.equal(await plan.evaluate(verifyDoseColumns), "对齐", "屏幕宽度 " + width);
+  }
+  assert.match(await rows.first().innerText(), /食盐\s*1 克/);
+  await page.locator(".serving-actions .van-stepper__plus").click();
+  await page.locator(".serving-actions .van-stepper__plus").click();
+  assert.match(await rows.nth(2).innerText(), /下番茄前/);
+  assert.match(await rows.nth(3).innerText(), /食盐\s*6 克/);
+  await rows.nth(3).click();
+  const action = await page.locator(".cook-action").innerText();
+  assert.match(action, /冒红汁.*食盐 6 克.*白糖 10 克/);
+  await page.getByText("专注跟做", { exact: true }).click();
+  assert.equal(await page.locator(".focus-copy").innerText(), action);
+  await page.getByText("‹ 返回菜谱").click();
+  await page.reload();
+  await page.waitForFunction(loaded);
+}
+
 /* 模拟从冰箱反查到加入菜单，验证日常操作入口 */
 async function checkKitchen(page) {
   await page.getByText("我的冰箱", { exact: true }).click();
@@ -196,12 +246,19 @@ function filmPlaying() {
 async function checkMotionControls(page) {
   const focus = page.locator(".focus-screen");
   await page.waitForFunction(filmPlaying);
-  // 番茄炒蛋先用一克盐打蛋，整道菜合计四克
+  // 两份做法打蛋都用一克盐，快手版整道菜少一克盐
+  const name = await focus.locator(".focus-caption").innerText();
+  var fullLabel = "整道菜 6 项";
+  var saltTotal = /食盐\s*4 g/;
+  if (name.includes("快手西红柿炒鸡蛋")) {
+    fullLabel = "整道菜 4 项";
+    saltTotal = /食盐\s*3 g/;
+  }
   const amounts = focus.locator(".film-food");
-  assert.match(await focus.locator(".step-additions").innerText(), /食盐 1 克/);
+  assert.match(await focus.locator(".step-additions").innerText(), /食盐\s*1 克/);
   assert.match(await amounts.innerText(), /食盐\s*1 g/);
-  await amounts.getByText("整道菜 6 项").click();
-  assert.match(await amounts.innerText(), /食盐\s*4 g/);
+  await amounts.getByText(fullLabel).click();
+  assert.match(await amounts.innerText(), saltTotal);
   await amounts.getByText("收起用量").click();
   const film = focus.locator(".film-controls");
   await film.getByText("暂停", { exact: true }).click();
@@ -337,6 +394,7 @@ async function verifyMobile() {
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);
     await checkTasteControls(page);
+    await checkSeasoningPlan(page);
     await checkKitchen(page);
     await checkRecipeBook(page);
     assert.equal(await page.evaluate(startCooking), 2);

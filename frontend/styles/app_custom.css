@@ -479,13 +479,15 @@ body {
 }
 
 .parallel-tip-box {
-  border-left: 3px solid var(--zw-moss-text);
-  background-color: var(--zw-moss-soft);
-  color: var(--zw-moss-text);
-  padding: 5px 8px;
-  border-radius: 0 6px 6px 0;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  color: var(--leaf);
+  line-height: 1.6;
+}
+
+.parallel-tip-box::before {
+  content: "顺手做";
+  font: 400 18px var(--brush);
+  padding-right: 8px;
 }
 
 /* 实物量具行 */

@@ -199,6 +199,9 @@ function restoreStepPortions(source, ingredients, steps) {
     if (amounts) {
       steps[row].addGrams = clonePlainData(amounts);
     }
+    if (source.steps[row].clips && source.steps[row].heat === steps[row].heat) {
+      steps[row].clips = source.steps[row].clips.slice();
+    }
   }
 }
 

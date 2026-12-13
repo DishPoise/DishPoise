@@ -2,6 +2,8 @@
 
 import re
 
+from beginner_guides import GUIDES, apply_guide, read_catalog
+
 # 只接收完整的单项用量，区间和量具沿用原单位
 AMOUNT = r"(?:约|大约)?[一二三四五六七八九十半两\d.]+(?:[-~～至–][一二三四五六七八九十半两\d.]+)?"
 UNIT = r"(?:千克|公斤|毫升|克|kg|g|ml|小勺|大勺|汤匙|茶匙|勺|根|瓣|只|个|片|块|条|颗|枚|把|斤|两|段|张|头|粒|碗)"
@@ -213,7 +215,11 @@ def check_total_time(recipe):
 
 def review_recipes(recipes):
     """把筛查结果写入导入数据，保留原编号供收藏和手动查找"""
+    catalog = read_catalog()
     for recipe in recipes:
+        if recipe.get("id") in GUIDES:
+            apply_guide(recipe, catalog)
+            continue
         check_total_time(recipe)
         recover_amounts(recipe)
         recover_explicit_additions(recipe)

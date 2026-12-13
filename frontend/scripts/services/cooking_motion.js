@@ -65,10 +65,10 @@ var HOUSE_MOTIONS = {
   "调糖醋汁": { match: /香醋/, clips: ["mix"] },
   "调鱼香汁": { match: /香醋/, clips: ["mix"] },
   "炒出红油": { match: /豆瓣酱/, clips: ["oil", "stir"] },
-  "切块打蛋液": { match: /番茄.*鸡蛋/, clips: ["tomato", "whisk"] },
-  "热油滑炒鸡蛋": { match: /蛋液/, clips: ["egg"] },
-  "煸炒番茄出沙": { match: /番茄/, clips: ["soften"] },
-  "回锅合炒装盘": { match: /鸡蛋/, clips: ["tomato_egg", "serve"] },
+  "打蛋先放盐": { match: /番茄.*鸡蛋/, clips: ["tomato", "whisk"] },
+  "热油炒蛋": { match: /蛋液/, clips: ["egg"] },
+  "番茄出汁加盐糖": { match: /番茄/, clips: ["soften"] },
+  "关火撒葱花": { match: /鸡蛋/, clips: ["tomato_egg", "serve"] },
   "分朵洗净拍蒜": { match: /西蓝花/, clips: ["wash", "dice"] },
   "沸水焯烫西蓝花": { match: /西蓝花/, clips: ["blanch"] },
   "煎香虾仁爆蒜蓉": { match: /虾仁/, clips: ["prawn"] },
@@ -227,10 +227,26 @@ function findTitleClip(step, text) {
   return makeCookingClip(name, step.heat, text);
 }
 
+/* 人工整理的步骤按指定顺序播放，转火前后分别读取各段火力 */
+function reviewedSequence(step) {
+  var result = [];
+  var heat = step.heat.split("转");
+  for (var index = 0; index < step.clips.length; index = index + 1) {
+    var name = step.clips[index];
+    var setting = heat[Math.min(index, heat.length - 1)];
+    var clip = makeCookingClip(name, setting, step.action);
+    result.push(clip);
+  }
+  return result;
+}
+
 /* 将长步骤拆成能单独观看的短动作，火力由火候模块按原文提取 */
 function buildCookingSequence(step) {
   if (!step) {
     return [];
+  }
+  if (Array.isArray(step.clips) && step.clips.length) {
+    return reviewedSequence(step);
   }
   var preset = HOUSE_MOTIONS[step.title];
   var clips = [];

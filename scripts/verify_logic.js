@@ -252,6 +252,10 @@ function verifySearchIntent(context) {
 
 /* 每个计时器按自己的结束时刻推进，已经完成的任务不会重复提醒 */
 function verifyIndependentTimers(context) {
+  assertTrue(context.formatClockSeconds(45) === "00:45", "短计时按分秒显示");
+  assertTrue(context.formatClockSeconds(3600) === "1:00:00", "整点计时的分秒都应归零");
+  assertTrue(context.formatClockSeconds(5407) === "1:30:07", "长计时应区分小时、分钟和秒");
+  assertTrue(context.formatClockSeconds(43200) === "12:00:00", "泡豆过夜的计时应显示十二小时");
   var first = { status: "running", endsAt: 5000, remainingSeconds: 5 };
   var second = { status: "paused", endsAt: 5000, remainingSeconds: 3 };
   assertTrue(!context.advanceTimer(first, 2000) && first.remainingSeconds === 3, "校时结果有误");
@@ -375,6 +379,60 @@ function verifyStepPortions(context) {
   assertTrue(!changed.data.steps[0].addGrams, "修改配方后应清掉原来的调料分配");
 }
 
+/* 逐一核对家用版的正文、量具、备料合计和动作片名 */
+function verifyBeginnerGuides(context) {
+  var library = context.RECIPE_CURATED_LIBRARY.concat(context.RECIPE_SEARCH_POOL);
+  var cooking = context.createCookingView().computed;
+  var count = 0;
+  var steps = 0;
+  for (var dish of library) {
+    if (dish.reviewReason) {
+      continue;
+    }
+    count = count + 1;
+    assertTrue(dish.baseServings === 2 && dish.cookMinutes > 0, "家用版缺少基准份量或时间 " + dish.name);
+    var seconds = 0;
+    for (var step of dish.steps) {
+      steps = steps + 1;
+      seconds = seconds + step.timerSeconds;
+      assertTrue(step.title && step.heat && step.action, dish.name + "步骤字段缺失");
+      var clips = context.buildCookingSequence(step);
+      assertTrue(clips.length === step.clips.length && clips.length > 0, dish.name + "动作示范不完整");
+      for (var clip of clips) {
+        assertTrue(Boolean(context.MOTION_GUIDES[clip.name]), "缺少演示片 " + clip.name);
+      }
+    }
+    assertTrue(seconds <= dish.cookMinutes * 60, dish.name + "计时合计超过总时长");
+    for (var servings of [1, 2, 3, 4, 12]) {
+      verifyGuideAmounts(context, cooking, dish, servings);
+    }
+  }
+  assertTrue(count === 90, "请逐一检查原来精选的 90 道导入菜");
+  console.log("家用版菜谱", count, "核对步骤", steps);
+}
+
+/* 用当前人数逐字核对每次投放，并确认所有原料都进入了步骤 */
+function verifyGuideAmounts(context, cooking, dish, servings) {
+  var totals = {};
+  var state = { activeRecipe: dish, currentServings: servings };
+  for (var step of dish.steps) {
+    state.activeStep = step;
+    state.stepAdditions = cooking.stepAdditions.call(state);
+    var text = cooking.stepInstructions.call(state);
+    for (var food of state.stepAdditions) {
+      var label = food.name + " " + food.grams + " 克";
+      assertTrue(text.includes(label), dish.name + "正文用量不符 " + label);
+      var previous = totals[food.id] || 0;
+      totals[food.id] = previous + food.grams;
+    }
+  }
+  var recipeFoods = context.getMeasuredRecipeIngredients(dish, servings);
+  for (var item of recipeFoods) {
+    var gap = Math.abs(totals[item.id] - item.grams);
+    assertTrue(gap < 0.001, dish.name + "食材总量不符 " + item.name);
+  }
+}
+
 /* 导入的待补菜谱可查看和收藏，但自动选菜只使用通过筛查的做法 */
 function verifyRecipeReview(context) {
   var entries = context.buildRecipeSearchCatalog().items;
@@ -389,9 +447,9 @@ function verifyRecipeReview(context) {
   var saved = context.filterHomeRecipeEntries(blocked, "", "saved", [example.id]);
   assertTrue(saved.length === 1, "此前收藏的待补菜谱仍可查看");
   var noodles = entries.find(isScallionNoodles);
-  assertTrue(noodles.recipe.cookMinutes === null, "葱油拌面的单步计时不能用作总耗时");
+  assertTrue(noodles.recipe.cookMinutes === 25, "葱油拌面的家用版总时长应包含熬葱油和煮面");
   var oil = context.findRecipeInList(noodles.recipe.ingredients, "cooking_oil");
-  assertTrue(oil.amountText === "100ml" && oil.grams === null, "食用油应保留原方毫升数");
+  assertTrue(oil.grams === 30, "葱油拌面按本餐用油，不能把整批油都倒进面里");
 }
 
 /* 按菜名定位带有明确用油量的导入样例 */
@@ -411,6 +469,7 @@ function runAllVerifications() {
   verifyMotion(ctx);
   verifyStepPortions(ctx);
   verifyRecipeReview(ctx);
+  verifyBeginnerGuides(ctx);
   console.log("KITCHEN_TESTS_PASSED: shopping, search, ranking, planning, timers, OCR and photos");
 
   /* 1. 检查菜品图片与离线 Vant 4 运行时文件 */

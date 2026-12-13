@@ -12,7 +12,7 @@ var STEP_FOOD_NAMES = {
 /*
  * 按目标用餐人数把基准克重按比例缩放
  * 参数 baseGrams 为基准份量克数，baseServings 为基准人数，targetServings 为目标人数
- * 返回四舍五入后的目标克数（保留 1 位小数）
+ * 保留到百分之一克，分次加入的小份调料也能与总量对上
  */
 function scaleIngredientGrams(baseGrams, baseServings, targetServings) {
   var numericGrams = Number(baseGrams);
@@ -25,7 +25,7 @@ function scaleIngredientGrams(baseGrams, baseServings, targetServings) {
   }
   var ratio = targetServings / safeBaseServings;
   var scaledRaw = numericGrams * ratio;
-  var scaledRounded = Math.round(scaledRaw * 10) / 10;
+  var scaledRounded = Math.round(scaledRaw * 100) / 100;
   return scaledRounded;
 }
 

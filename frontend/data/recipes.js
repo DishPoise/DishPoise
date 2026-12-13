@@ -48,10 +48,10 @@ var RECIPES_DATA = [
       {"id": "sugar", "name": "白糖", "grams": 5, "isMain": false}
     ],
     "steps": [
-      {"title": "切块打蛋液", "heat": "常温备料", "action": "番茄去蒂切块，小葱切成葱花。鸡蛋磕进碗里，加四分之一的盐，打到蛋清和蛋黄混匀。", "timerSeconds": 0, "confirmLabel": "已备好蛋液", "parallelTip": "", "addGrams": {"salt": 1}},
-      {"title": "热油滑炒鸡蛋", "heat": "中大火", "action": "锅烧热，倒入四分之三的食用油。油热后下蛋液，底部刚凝固就从边缘推向中间，成块后盛出。", "timerSeconds": 45, "confirmLabel": "已下蛋液 · 计时 0:45", "parallelTip": "准备盛蛋盘，避免炒老", "addGrams": {"cooking_oil": 15}},
-      {"title": "煸炒番茄出沙", "heat": "中火翻炒", "action": "锅里加剩下的油，下番茄翻炒。番茄变软后加余下的盐和全部白糖，用锅铲轻压，炒出红汁。", "timerSeconds": 120, "confirmLabel": "已下番茄 · 计时 2:00", "parallelTip": "把炒好的鸡蛋放在手边", "addGrams": {"cooking_oil": 5, "salt": 3, "sugar": 5}},
-      {"title": "回锅合炒装盘", "heat": "大火收汁", "action": "倒回鸡蛋，翻到蛋块裹满番茄汁、蛋液完全凝固。关火，撒上葱花装盘。", "timerSeconds": 0, "confirmLabel": "完成出锅 · 去自评", "parallelTip": "", "addGrams": {"scallion": 12}}
+      {"title": "打蛋先放盐", "heat": "常温备料", "action": "番茄去蒂切块，小葱切成葱花。鸡蛋磕进碗里，先放食盐 1 克，再打到蛋清蛋黄混匀。余下的盐留给番茄。", "timerSeconds": 0, "confirmLabel": "已备好蛋液", "parallelTip": "", "addGrams": {"salt": 1}},
+      {"title": "热油炒蛋", "heat": "中大火", "action": "热锅倒入食用油 15 克，油能轻松铺开时下蛋液，开始计时。底部刚凝固就往中间推，约45秒炒成大块，先盛出。", "timerSeconds": 45, "confirmLabel": "已下蛋液 · 计时 0:45", "parallelTip": "准备盛蛋盘，避免炒老", "addGrams": {"cooking_oil": 15}},
+      {"title": "番茄出汁加盐糖", "heat": "中火翻炒", "action": "锅里补食用油 5 克，番茄下锅后开始计时。边缘变软、刚冒红汁时加剩下的食盐 3 克和白糖 5 克，轻压翻炒，约2分钟炒到汁浓。", "timerSeconds": 120, "confirmLabel": "已下番茄 · 计时 2:00", "parallelTip": "把炒好的鸡蛋放在手边", "addGrams": {"cooking_oil": 5, "salt": 3, "sugar": 5}},
+      {"title": "关火撒葱花", "heat": "大火收汁", "action": "倒回鸡蛋，翻到蛋块裹满番茄汁、蛋液完全凝固。关火后撒切好的小葱 12 克，装盘。盐已经放齐了。", "timerSeconds": 0, "confirmLabel": "完成出锅 · 去自评", "parallelTip": "", "addGrams": {"scallion": 12}}
     ]
   },
   {

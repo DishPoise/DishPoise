@@ -2,6 +2,19 @@
 function createCookingView() {
   var noteKey = "recipe_personal_notes_v1";
   var noteLimit = 100;
+  var seasoningNames = /盐|油|生抽|老抽|糖|醋|胡椒|花椒|酱|辣椒|料酒|黄酒|香叶|八角|桂皮|五香粉|鸡精|鸡粉|味精|葱|姜|蒜|香菜|淀粉|豉油|鱼露|剁椒|蜂蜜|桂花/;
+  // 番茄下锅和出汁在同一步，用锅中状态分开提示
+  var tomatoCues = {
+    "打蛋先放盐": { salt: "打蛋时" },
+    "先给蛋液加盐": { salt: "打蛋时" },
+    "热油炒蛋": { cooking_oil: "倒蛋液前" },
+    "先炒鸡蛋": { cooking_oil: "倒蛋液前" },
+    "番茄出汁加盐糖": { cooking_oil: "下番茄前", salt: "刚冒红汁时", sugar: "刚冒红汁时" },
+    "番茄出汁再加盐": { cooking_oil: "下番茄前", salt: "番茄出汁时" },
+    "关火撒葱花": { scallion: "关火后" }
+  };
+  var tomatoNames = /^(?:鲜汁|快手|6阶)?(?:西红柿|番茄)炒(?:鸡)?蛋$/;
+  var quickTomatoId = "xcf_6beab662dd9ea301";
   var foodPictures = {
     tomato: "assets/icons/tomato.svg",
     egg: "assets/icons/egg.svg",
@@ -182,23 +195,114 @@ function createCookingView() {
     return getMeasuredRecipeIngredients(this.activeRecipe, this.currentServings);
   }
 
-  /* 按用餐人数换算本步实际加入量，与下方整道菜合计区分 */
-  function stepAdditions() {
-    var step = this.activeStep;
+  /* 按实际人数换算投料克重，同一份结果供正文、调味顺序和量具使用 */
+  function measureStep(recipe, step, servings) {
     var portions = [];
     if (!step || !step.addGrams) {
       return portions;
     }
-    var base = this.activeRecipe.baseServings || BASE_SERVINGS_DEFAULT;
-    // 按下锅顺序排列，同一行文字和量具共用一次换算结果
+    var base = recipe.baseServings || BASE_SERVINGS_DEFAULT;
     for (var id of Object.keys(step.addGrams)) {
-      var item = findRecipeInList(this.activeRecipe.ingredients, id);
+      var item = findRecipeInList(recipe.ingredients, id);
       if (item) {
         var portion = { id: id, name: item.name, grams: step.addGrams[id] };
-        portions.push(buildMeasuredIngredient(portion, this.currentServings, base));
+        portions.push(buildMeasuredIngredient(portion, servings, base));
       }
     }
     return portions;
+  }
+
+  /* 只替换标明投放量的文字，每个面团的大小、温度和时间保持原值 */
+  function stepInstructions() {
+    var step = this.activeStep;
+    if (!step) {
+      return "";
+    }
+    var text = step.action;
+    for (var portion of this.stepAdditions) {
+      var original = portion.name + " " + step.addGrams[portion.id] + " 克";
+      var scaled = portion.name + " " + portion.grams + " 克";
+      text = text.replace(original, scaled);
+    }
+    return text;
+  }
+
+  /* 从每一步的用量中找出调料，保留分次加入的先后次序 */
+  function seasoningPlan() {
+    var plan = [];
+    var recipe = this.activeRecipe;
+    if (!recipe || !recipe.steps) {
+      return plan;
+    }
+    for (var index = 0; index < recipe.steps.length; index = index + 1) {
+      var step = recipe.steps[index];
+      var portions = measureStep(recipe, step, this.currentServings);
+      var group = null;
+      var cues = tomatoCues[step.title];
+      for (var food of portions) {
+        if (!seasoningNames.test(food.name) || food.name === "牛油果肉") {
+          continue;
+        }
+        var title = step.title;
+        if (cues && cues[food.id]) {
+          title = cues[food.id];
+        }
+        if (!group || group.title !== title) {
+          group = { index: index, title: title, foods: [] };
+          plan.push(group);
+        }
+        group.foods.push(food);
+      }
+    }
+    return plan;
+  }
+
+  /* 用到勺子时才在调味表下解释容量 */
+  function hasSpoonMeasure() {
+    for (var row of this.seasoningPlan) {
+      for (var food of row.foods) {
+        if (isSpoonMeasure(food)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /* 当前步骤优先展示调味时机，普通配料可以在下方量具清单查看 */
+  function currentSeasonings() {
+    var rows = [];
+    for (var row of this.seasoningPlan) {
+      if (row.index === this.currentStepIndex) {
+        rows.push(row);
+      }
+    }
+    return rows;
+  }
+
+  /* 从调味顺序跳到对应步骤，保留已经启动的计时 */
+  function openSeasoningStep(index) {
+    this.handleJumpToStep(index);
+    this.$nextTick(this.jumpToDirections);
+  }
+
+  /* 同名视频和旧版私房菜可以直接查看带分步调味的版本 */
+  function tomatoGuideId() {
+    if (!this.activeRecipe || !tomatoNames.test(this.activeRecipe.name) || this.seasoningPlan.length) {
+      return "";
+    }
+    for (var id of ["tomato_egg", quickTomatoId]) {
+      var guide = this.dishIndex[id];
+      if (guide && guide.steps.length && guide.steps[0].addGrams && id !== this.activeRecipeId) {
+        return id;
+      }
+    }
+    return "";
+  }
+
+  /* 按用餐人数换算本步实际加入量，与下方整道菜合计区分 */
+  function stepAdditions() {
+    return measureStep(this.activeRecipe, this.activeStep, this.currentServings);
   }
 
   /*
@@ -342,6 +446,11 @@ function createCookingView() {
       measuredIngredients: computeMeasuredIngredients,
       activeStep: computeActiveStep,
       stepAdditions: stepAdditions,
+      stepInstructions: stepInstructions,
+      seasoningPlan: seasoningPlan,
+      currentSeasonings: currentSeasonings,
+      tomatoGuideId: tomatoGuideId,
+      hasSpoonMeasure: hasSpoonMeasure,
       recipeTools: computeRecipeTools
     },
     methods: {
@@ -350,6 +459,7 @@ function createCookingView() {
       saveNote: saveNote,
       closeNote: closeNote,
       jumpToDirections: jumpToDirections,
+      openSeasoningStep: openSeasoningStep,
       handleToggleGuideVideo: methodToggleGuideVideo,
       handleSaveDefaultServings: methodSaveDefaultServings,
       getUtensilSvg: methodGetUtensilSvg,

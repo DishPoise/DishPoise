@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from beginner_guides import GUIDES
 from recipe_review import review_recipes
 
 
@@ -42,7 +43,7 @@ def check_seasoning():
     assert recipe["reviewReason"] == "食材表缺少生抽"
 
 
-def check_library(filename):
+def check_library(filename, reviewed):
     """逐条重新检查打包的数据，确保发布的标记与当前规则一致"""
     text = (DATA_FOLDER / filename).read_text(encoding="utf-8")
     payload = text[text.index("["):text.rindex("]") + 1]
@@ -54,11 +55,15 @@ def check_library(filename):
         dish = recipes[index]
         assert dish == expected[index], "请更新菜谱筛查结果 " + dish["name"]
         if not dish["reviewReason"]:
+            assert dish["id"] in GUIDES, "精选菜谱需要对应的家用版做法"
+            reviewed.add(dish["id"])
             ready = ready + 1
     print(filename, "可推荐", ready, "总计", len(recipes))
 
 
 if __name__ == "__main__":
     check_seasoning()
+    reviewed_ids = set()
     for library in LIBRARIES:
-        check_library(library)
+        check_library(library, reviewed_ids)
+    assert reviewed_ids == set(GUIDES), "请检查是否遗漏家用版菜谱"

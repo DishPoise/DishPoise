@@ -56,6 +56,7 @@ var zaoweiAppConfig = {
 
 var zaoweiVueApp = Vue.createApp(zaoweiAppConfig);
 zaoweiVueApp.use(vant);
+zaoweiVueApp.component("seasoning-dose", createSeasoningDose());
 zaoweiVueApp.component("cooking-film", createCookingFilm());
 zaoweiVueApp.component("taste-range", createTasteRangeControl());
 zaoweiVueApp.mount("#app");

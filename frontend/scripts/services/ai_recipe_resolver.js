@@ -13,7 +13,7 @@ var DRAFT_TECHNIQUES = {
 };
 
 var BUILTIN_RECIPE_ALIASES = [
-  { recipeId: "tomato_egg", aliases: ["西红柿炒蛋", "番茄鸡蛋", "西红柿炒鸡蛋", "番茄蛋"] },
+  { recipeId: "tomato_egg", aliases: ["番茄炒蛋", "西红柿炒蛋", "番茄鸡蛋", "西红柿炒鸡蛋", "番茄蛋"] },
   { recipeId: "steamed_bass", aliases: ["清蒸鲈鱼", "清蒸鱼", "葱油鲈鱼"] },
   { recipeId: "garlic_broccoli", aliases: ["虾仁西兰花", "蒜蓉西兰花", "西兰花炒虾仁", "虾仁西蓝花"] },
   { recipeId: "spicy_pork", aliases: ["青椒炒肉", "青椒肉丝", "辣椒炒肉"] }

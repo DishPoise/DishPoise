@@ -4,10 +4,10 @@ var TASTE_PROFILE_SCHEMA_VERSION = 5;
 
 // 旧版四道原始菜谱的校验值，用户改过任一字段就保留本机版本
 var PREVIOUS_DISH_CHECKSUMS = {
-  steamed_bass: 2696109691,
-  tomato_egg: 671400442,
-  garlic_broccoli: 858724189,
-  spicy_pork: 1455361962
+  steamed_bass: [2696109691],
+  tomato_egg: [671400442, 2949288124],
+  garlic_broccoli: [858724189],
+  spicy_pork: [1455361962]
 };
 
 /* 按旧版菜谱保存时的字段顺序计算校验值 */
@@ -28,7 +28,8 @@ function upgradeOriginalDishes(recipes) {
     if (!dish || dish.isCustom || !PREVIOUS_DISH_CHECKSUMS[dish.id]) {
       continue;
     }
-    if (dishChecksum(dish) === PREVIOUS_DISH_CHECKSUMS[dish.id]) {
+    var versions = PREVIOUS_DISH_CHECKSUMS[dish.id];
+    if (Array.isArray(versions) && versions.includes(dishChecksum(dish))) {
       var replacement = findRecipeInList(RECIPES_DATA, dish.id);
       if (replacement) {
         recipes[index] = clonePlainData(replacement);
