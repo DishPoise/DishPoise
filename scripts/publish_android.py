@@ -76,6 +76,16 @@ def check_package(apk, version, code):
                     raise SystemExit("打包资源与源码不符：" + entry)
 
 
+def public_download(tag, filename, digest):
+    """发布完成后从正式记录读取下载链接，草稿的临时链接在发布时会改变"""
+    endpoint = "repos/" + REPOSITORY + "/releases/tags/" + tag
+    release = json.loads(read_command(["gh", "api", endpoint]))
+    for asset in release["assets"]:
+        if asset["name"] == filename and asset.get("digest") == digest:
+            return asset["browser_download_url"]
+    raise SystemExit("已发布，请在 GitHub 发布页核对正式下载地址")
+
+
 def publish(commit, tag, apk):
     """先把文件传到草稿，远端摘要与本地一致才向手机开放"""
     name = "饭事有谱 " + tag + " · Android 测试版"
@@ -89,7 +99,8 @@ def publish(commit, tag, apk):
         if asset["name"] == apk.name and asset.get("digest") == digest:
             edit = ["gh", "release", "edit", tag, "--repo", REPOSITORY, "--draft=false", "--latest"]
             subprocess.run(edit, check=True)
-            print("下载地址", asset["url"])
+            address = public_download(tag, apk.name, digest)
+            print("下载地址", address)
             print("校验值", digest)
             return
     raise SystemExit("发布草稿中的 APK 校验未通过，请核对后重试")
