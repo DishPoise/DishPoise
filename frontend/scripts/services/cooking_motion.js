@@ -24,7 +24,19 @@ var MOTION_GUIDES = {
   soak: ["浸泡", "让食材浸入液体，浸泡时长看原步骤"],
   drain: ["捞出沥水", "提起漏勺，等水滴慢下来再移开"],
   slice: ["切片", "先放稳食材，尽量切得一样厚"],
-  dice: ["切块", "块头尽量一样大，受热才均匀"],
+  dice: ["切块", "把切好的粗条横切成块，大小尽量一致"],
+  segment: ["切段", "示范用葱横切成段，长度按菜谱要求"],
+  dry: ["吸干表面", "用干净厨房纸轻压表面吸水，别把食材挤变形"],
+  starch: ["调水淀粉", "先把淀粉和凉水搅到没有粉团，入锅前再搅一次"],
+  coat: ["上浆", "让每片食材都挂上薄薄一层浆，碗底不留大量液体"],
+  caramel: ["炒糖色", "观察糖粒融化和颜色变化，按菜谱判断时机，短片经过加速"],
+  cubes: ["切丁", "先切厚片，再切成条，最后把条横切成丁"],
+  mince: ["切末", "先切成小粒，再分几次细切，大小按菜谱要求"],
+  crush: ["拍蒜", "示范用刀身的宽面压裂去皮蒜瓣，也可以用压蒜器"],
+  squeeze: ["挤出水分", "用滤网托住食材，轻压到不再连续滴水"],
+  skim: ["撇浮沫", "勺沿贴近汤面，轻轻带起浮沫，不要整勺舀汤"],
+  aroma: ["爆香", "轻推葱姜蒜，闻到香味就接着下料，别炒到发黑"],
+  thicken: ["勾芡", "先把水淀粉重新搅匀，少量淋入，边推边看汤汁稠度"],
   shred: ["切丝", "先切成片，再顺着片切成细条"],
   tomato: ["番茄切块", "切成大小接近的瓣，留住流出的汁"],
   whisk: ["打散蛋液", "沿碗底划圈，把蛋白和蛋黄打匀"],
@@ -62,22 +74,43 @@ var MOTION_GUIDES = {
 
 /* 只有标题和操作都对应时才采用专门的镜头，改写过的私房菜照常识别 */
 var HOUSE_MOTIONS = {
+  "切丝洗淀粉": { match: /土豆.*切细丝/, clips: ["peel", "shred", "wash", "drain", "mince"] },
+  "炒香蒜末和辣椒": { match: /蒜.*辣椒/, clips: ["oil", "aroma"] },
+  "炒土豆和青椒丝": { match: /土豆丝/, clips: ["stir", "season"] },
+  "淋醋出锅": { match: /醋/, clips: ["pour", "stir", "serve"] },
+  "焯鸡翅": { match: /鸡中翅/, clips: ["blanch", "skim", "drain", "dry"] },
+  "煎鸡翅": { match: /鸡翅/, clips: ["oil", "sear", "flip"] },
+  "加可乐和生抽": { match: /可乐/, clips: ["water", "boil", "simmer", "flip"] },
+  "收汁": { match: /鸡翅/, clips: ["reduce"] },
+  "茄子拌盐": { match: /茄子.*挤去/, clips: ["mix", "squeeze", "mince"] },
+  "炒香肉末": { match: /豆瓣酱/, clips: ["oil", "stir", "aroma"] },
+  "回锅收汁": { match: /茄条/, clips: ["pour", "reduce", "stop", "season"] },
+  "焯豆腐": { match: /豆腐.*捞出/, clips: ["dice", "blanch", "drain"] },
+  "炒香辣椒和花椒": { match: /花椒/, clips: ["oil", "aroma"] },
+  "炒鸡丁": { match: /鸡丁.*小葱/, clips: ["stir", "add", "stir"] },
+  "挂汁加花生": { match: /糖醋汁/, clips: ["mix", "pour", "stir", "stop", "serve"] },
+  "炒番茄": { match: /番茄.*切块.*红汁/, clips: ["tomato", "oil", "soften"] },
+  "加盐收汤": { match: /牛腩/, clips: ["season", "simmer"] },
   "调糖醋汁": { match: /香醋/, clips: ["mix"] },
   "调鱼香汁": { match: /香醋/, clips: ["mix"] },
   "炒出红油": { match: /豆瓣酱/, clips: ["oil", "stir"] },
   "打蛋先放盐": { match: /番茄.*鸡蛋/, clips: ["tomato", "whisk"] },
   "热油炒蛋": { match: /蛋液/, clips: ["egg"] },
   "番茄出汁加盐糖": { match: /番茄/, clips: ["soften"] },
-  "关火撒葱花": { match: /鸡蛋/, clips: ["tomato_egg", "serve"] },
-  "分朵洗净拍蒜": { match: /西蓝花/, clips: ["wash", "dice"] },
+  "关火撒葱花": { match: /鸡蛋/, clips: ["tomato_egg", "stop", "season", "serve"] },
+  "分朵洗净拍蒜": { match: /西蓝花.*蒜拍碎/, clips: ["wash", "crush", "mince", "dry", "season"] },
+  "分次勾芡": { match: /水淀粉/, clips: ["starch", "thicken", "stop", "season"] },
+  "鸡丁上浆": { match: /鸡腿肉.*淀粉/, clips: ["cubes", "coat"] },
+  "切末调芡汁": { match: /肉末.*淀粉/, clips: ["mince", "starch"] },
+  "牛腩焯水": { match: /牛腩.*浮沫/, clips: ["dice", "blanch", "skim", "drain"] },
   "沸水焯烫西蓝花": { match: /西蓝花/, clips: ["blanch"] },
-  "煎香虾仁爆蒜蓉": { match: /虾仁/, clips: ["prawn"] },
+  "煎香虾仁爆蒜蓉": { match: /虾仁.*蒜/, clips: ["prawn", "flip", "aroma"] },
   "合炒调味出锅": { match: /西蓝花/, clips: ["greens"] },
-  "切丝上浆锁水": { match: /里脊/, clips: ["shred", "marinate"] },
+  "切丝上浆锁水": { match: /里脊/, clips: ["shred", "coat"] },
   "热锅滑散肉丝": { match: /肉丝/, clips: ["pork"] },
   "干煸青椒出虎皮": { match: /青椒/, clips: ["pepper"] },
   "合炒激锅气出盘": { match: /肉丝/, clips: ["pepper_pork"] },
-  "改刀腌制去腥": { match: /鱼身/, clips: ["season_fish"] },
+  "改刀腌制去腥": { match: /鲈鱼|鱼身/, clips: ["dry", "season_fish", "slice"] },
   "沸水上汽蒸鱼": { match: /鱼盘/, clips: ["steam_fish"] },
   "关火虚蒸焖熟": { match: /余温/, clips: ["rest"] },
   "倒汁泼油出锅": { match: /鱼|盘底/, clips: ["dress_fish"] }
@@ -89,8 +122,9 @@ var MOTION_PATTERNS = [
   ["peel", /削皮|去皮|剥皮|剥好皮|剥去|削去.{0,4}皮/],
   ["blend", /搅拌机|料理机|破壁机|榨汁|打成泥|打成汁|打成粉|打碎|绞碎/],
   ["whip", /打发|打至.{0,6}(有泡|泡沫|奶油|尖峰|发白)|打.{0,3}奶油/],
+  ["mince", /\b(?:minced|finely chopped)\b/i],
   ["slice", /\bslice(?:s|d)?\b|割开|划开|划几刀/i],
-  ["dice", /\b(chop|chopped|dice|diced)\b|捣碎|剁成|剁一剁/i],
+  ["cubes", /\b(dice|diced)\b/i],
   ["layer", /\b(sandwich|layer|spread|toast)\b|折叠|叠起|折起/i],
   ["mix", /\b(mix|combine|whisk)\b|打[成至].{0,6}(泡沫|奶油|糊)|搅成|搅动/i],
   ["weigh", /称量|称重|称取|称好|秤好|称.{0,10}(?:克|g)|准备.{0,4}(?:食材|材料|原料)|备齐|备料|准备好|备好/],
@@ -101,9 +135,9 @@ var MOTION_PATTERNS = [
   ["wash", /洗净|洗干净|冲洗|清洗|洗好|淘洗|过凉水/],
   ["soak", /浸泡|泡一下|泡一夜|泡牛奶|泡发|泡软|泡水|用水泡|泡[上入]/],
   ["whisk", /(?:蛋液|鸡蛋|蛋黄|蛋白).{0,10}(?:打散|打匀|搅散|打成|搅匀)|打蛋|打散.*蛋/],
-  ["divide", /均分|分成.{0,5}份|分割|剂子|分剂/],
+  ["divide", /切分面团|均分|分成.{0,5}份|分割|剂子|分剂/],
   ["fill", /包入|包好|包住|包馅|包饺子|捏紧|收口|包起来/],
-  ["brush", /刷上|刷匀|刷油|刷蛋|涂抹|抹上|抹面|抹好/],
+  ["brush", /刷在|刷上|刷匀|刷油|刷蛋|涂抹|抹上|抹面|抹好/],
   ["rise", /发酵|醒发|二发|醒面|饧面/],
   ["press", /和面|揉|压扁|按压|搓圆|滚圆|压平|捏平|搓成|压成|整形|团成|压出/],
   ["layer", /铺[上入到好开在平]|平铺|垫底|叠加|夹层|对折|夹入|叠好|一层.{1,8}一层/],
@@ -111,11 +145,11 @@ var MOTION_PATTERNS = [
   ["knead", /擀/],
   ["tomato", /(?:番茄|西红柿).{0,6}切块/],
   ["shred", /切.{0,4}丝|切.{0,2}条|刨丝|擦丝|擦成丝/],
-  ["dice", /切.{0,4}[丁块段末粒碎]|剁碎|切配|改刀|切花|切沫|切.{0,8}见方/],
-  ["slice", /切.{0,3}片|切开|切成|对切|切好|切掉/],
+  ["dice", /切.{0,8}块|切.{0,8}见方/],
+  ["slice", /切.{0,5}片|薄切/],
   ["marinate", /腌[渍制好入]|腌[上个约一\d]|上浆|抓匀|码味/],
   ["blanch", /焯|汆水|烫熟|过沸水|飞水/],
-  ["reduce", /收[浓干稠汁]|勾芡|浓缩汤汁/],
+  ["reduce", /收[浓干稠汁]|浓缩汤汁/],
   ["boil", /烧一壶开水|烧开|煮沸|煮开|沸腾|水开|滚开|大火烧至沸/],
   ["steam_fish", /蒸鱼(?!豉油)|鱼.{0,5}上[锅屉]蒸/],
   ["steam", /上[锅笼屉]蒸|蒸(?!鱼豉油|汽|发|锅|架|笼|馏|箱|屉|气)/],
@@ -131,14 +165,13 @@ var MOTION_PATTERNS = [
   ["serve", /成盘|摆入盘|盛到|装盘|盛[入起出盘]|出锅|摆盘|起锅|上桌|盛好|装入盘|成品|摆好|做好了|摆出/],
   ["oil", /加油|刷底油|(?:倒|放|加|下|注入).{0,6}(?:食用油|花生油|植物油|底油|橄榄油)|锅.{0,5}油|油热|热油/],
   ["warm", /热锅|烧热|加热|预热|锅热|融化|化开/],
-  ["water", /倒入|倒进|注入|倒上|加水|加入.{0,14}(?:水|高汤|牛奶|饮料|酒|液体)|倒出|倒进|注水|倒下|倒一|加.{0,3}冷水|倒满|倒一半|冲入/],
-  ["add", /放入锅|下锅|入锅|下入|加入锅|放进锅/],
+  ["water", /注水|加水|冲入|添热水|倒入可乐|倒入.{0,12}醋|倒入.{0,12}料酒|(?:倒入|倒进|注入|倒上|加入).{0,14}(?:水|汤|奶|饮料|醋|酒|蛋液|液体)|(?:奶|醋|酒|蛋液|清水|高汤).{0,6}倒入/],
+  ["add", /放入锅|下锅|入锅|下入|加入锅|放进锅|倒入锅/],
   ["mix", /调汁|调酱|调料汁|打成泥|打发|搅打|打碎|调好|翻匀|混在一起/],
   ["season", /[撒洒]|加入.{0,5}(?:调料|佐料|胡椒|盐|糖)|放[上入].{0,3}葱花/],
   ["layer", /码[放上好入]|排入|铺在|铺满|铺一层|叠在/],
   ["cool", /放冷|冰箱|冷冻|晾一会|冰水|自然冷/],
   ["slice", /切[两四小半]|横切|竖切|一切为|斜切/],
-  ["dice", /拍碎|蒜末切|剁成|切粒|切得|切小/],
   ["stir", /快炒|炒[到黄勻開散熟]|炒两|翻动|翻一翻/],
   ["sear", /两面煎|煎熟|烙成/],
   ["fry", /复炸|继续炸|炸一下|炸[上至好制黄]/],
@@ -164,13 +197,42 @@ var MOTION_PATTERNS = [
   ["wait", /等待|静置|静放|等上|等[候待]|计时|定时|等.{0,6}分钟/],
   ["soak", /泡[入在]|用.{0,5}泡/],
   ["layer", /平放在|放[一层].{0,4}纸|垫一片|垫一张/],
-  ["drain", /挤干|沥净|控水|吸干水分/],
+  ["drain", /沥净|控水/],
   ["marinate", /腌肉|腌鱼|挂.{0,4}粉浆|蘸好/],
   ["pour", /倒.{0,4}酱|浇在|淋上/],
   ["serve", /上碟|放入盘|成盘|摆在盘/],
-  ["weigh", /\d+\s*(?:克|毫升|kg|ml|g\b|公斤|两|斤)/i],
   ["serve", /摆放在盘|装到盘|出盘|起菜|装盆/]
 ];
+
+/* 优先识别会被切块、收汁等宽泛描述掩盖的手法 */
+var PRECISE_MOTIONS = [
+  ["caramel", /炒糖色|熬糖色|糖液变浅琥珀/],
+  ["dry", /擦干|吸干|用厨房纸.{0,4}吸/],
+  ["coat", /上浆|挂薄浆|抓到.{0,3}发黏/],
+  ["starch", /调水淀粉|调.{0,3}芡汁|(?:搅匀|搅拌)水淀粉|淀粉.{0,15}(?:调开|调匀|搅匀)/],
+  ["segment", /切.{0,10}段/],
+  ["thicken", /勾.{0,3}芡|(?:淋入|倒入|加入|调入).{0,8}水淀粉|水淀粉.{0,8}(淋入|倒入|勾入)/],
+  ["skim", /撇.{0,4}(浮沫|血沫|泡沫|沫)/],
+  ["squeeze", /挤干|挤出.{0,3}水|挤去.{0,3}水|攥干|压出水分/],
+  ["aroma", /爆香|爆锅|煸香|炒出蒜香|(?:葱|姜|蒜).{0,6}炒香/],
+  ["crush", /拍蒜|蒜.{0,7}拍[碎扁裂]|拍[碎扁裂].{0,5}蒜/],
+  ["mince", /(?:切|剁)(?:成)?(?:细|小)?(?:末|碎|蓉|沫)|(?:切|剁)成.{0,4}(?:肉末|蒜末|姜末|蒜泥|碎)|切.{0,3}葱花/],
+  ["cubes", /切.{0,14}(丁|小粒)|切粒|备好小丁/]
+];
+
+/* 同一行里出现多个具体动作时，按最早出现的动词选择 */
+function preciseMotion(text) {
+  var earliest = text.length;
+  var name = "";
+  for (var rule of PRECISE_MOTIONS) {
+    var position = text.search(rule[1]);
+    if (position >= 0 && position < earliest) {
+      earliest = position;
+      name = rule[0];
+    }
+  }
+  return name;
+}
 
 /* 跳过空句和禁止操作的提醒，只为实际操作匹配示范 */
 function isCookingInstruction(text) {
@@ -187,6 +249,20 @@ function identifyMotion(text) {
   }
   if (/空气炸锅|空炸|炸篮|摆入炸锅/.test(text)) {
     return "air";
+  }
+  // “下切末的蒜”描述的是已经处理好的食材，不能在热锅旁再演示切配
+  if (/^(?:再|然后)?(?:放|下|加入|倒入|撒)(?:入)?切.{0,4}的/.test(text)) {
+    if (/炒香|爆香/.test(text)) {
+      return "aroma";
+    }
+    return "add";
+  }
+  var precise = preciseMotion(text);
+  if (precise) {
+    return precise;
+  }
+  if (/滚刀块/.test(text) && !/洗净|去皮/.test(text)) {
+    return "";
   }
   for (var index = 0; index < MOTION_PATTERNS.length; index = index + 1) {
     var rule = MOTION_PATTERNS[index];
@@ -215,6 +291,9 @@ function findTitleClip(step, text) {
   if (!name && /微波炉|烤箱|空气炸锅/.test(step.heat)) {
     name = identifyMotion(step.heat);
   }
+  if (!name && /去蒂|虾线|去骨|去籽|改花刀|滚刀块/.test(text)) {
+    return null;
+  }
   if (!name && setting) {
     name = motionForHeat(setting, text);
   }
@@ -227,12 +306,51 @@ function findTitleClip(step, text) {
   return makeCookingClip(name, step.heat, text);
 }
 
+/* 只在同一种手法中细分，保留明确写出的多段动作及顺序 */
+function refineMotion(name, text) {
+  if (name === "egg" && /打散|调蛋液|调匀蛋液/.test(text) && !/炒|煎|油热|锅中/.test(text)) {
+    return "whisk";
+  }
+  if (name === "mix" && /调水淀粉|调.{0,3}芡汁/.test(text)) {
+    return "starch";
+  }
+  if (name === "marinate" && /上浆|挂薄浆|淀粉.{0,6}抓匀/.test(text)) {
+    return "coat";
+  }
+  if (name === "stir" && /炒糖色/.test(text)) {
+    return "caramel";
+  }
+  if (name === "dice" || (name === "slice" && !/切.{0,4}片/.test(text))) {
+    var specific = preciseMotion(text);
+    if (["cubes", "mince", "crush", "segment"].includes(specific)) {
+      return specific;
+    }
+  }
+  if (name === "reduce" && /勾.{0,3}芡/.test(text) && !/收汁/.test(text)) {
+    return "thicken";
+  }
+  if (name === "drain" && /擦干|吸干/.test(text) && !/沥干/.test(text)) {
+    return "dry";
+  }
+  if (name === "drain" && /挤干|挤出水|挤去水|攥干/.test(text)) {
+    return "squeeze";
+  }
+  if (name === "stir" && /爆香|煸香/.test(text) && !/翻炒|合炒/.test(text)) {
+    return "aroma";
+  }
+  return name;
+}
+
 /* 人工整理的步骤按指定顺序播放，转火前后分别读取各段火力 */
 function reviewedSequence(step) {
   var result = [];
-  var heat = step.heat.split("转");
+  var heat = String(step.heat || "").split("转");
   for (var index = 0; index < step.clips.length; index = index + 1) {
     var name = step.clips[index];
+    if (!Object.prototype.hasOwnProperty.call(MOTION_GUIDES, name)) {
+      continue;
+    }
+    // 已有明确片单时不让另一种配料的动作改写当前镜头
     var setting = heat[Math.min(index, heat.length - 1)];
     var clip = makeCookingClip(name, setting, step.action);
     result.push(clip);
@@ -246,7 +364,10 @@ function buildCookingSequence(step) {
     return [];
   }
   if (Array.isArray(step.clips) && step.clips.length) {
-    return reviewedSequence(step);
+    var reviewed = reviewedSequence(step);
+    if (reviewed.length) {
+      return reviewed;
+    }
   }
   var preset = HOUSE_MOTIONS[step.title];
   var clips = [];
@@ -261,9 +382,7 @@ function buildCookingSequence(step) {
 
   /* 常见导入菜谱的火候字段只摘录了第一个档位，正文中的转火指令优先 */
   var currentHeat = step.heat || "";
-  if (readHeat(text)) {
-    currentHeat = "";
-  } else if (changesHeat && readHeat(currentHeat)) {
+  if (!readHeat(text) && changesHeat && readHeat(currentHeat)) {
     /* 私房菜可以只在火候一栏写大火转小火，第二段单独供用户对照 */
     var transition = currentHeat.indexOf("转");
     if (transition > 0) {
@@ -272,6 +391,9 @@ function buildCookingSequence(step) {
     }
   }
   var separated = text.replace(/后(关火|熄火)/g, "后，$1");
+  separated = separated.replace(/拍碎切末/g, "拍碎，切末");
+  separated = separated.replace(/(?:→|\n)/g, "，");
+  separated = separated.replace(/煮开撇/g, "煮开，撇");
   var parts = separated.split(/[，,。；;！\n]|(?=转[中大小微文旺猛]{1,2}火)/);
   for (var index = 0; index < parts.length; index = index + 1) {
     var part = parts[index].trim();

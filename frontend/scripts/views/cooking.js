@@ -207,7 +207,7 @@ function createCookingView() {
     for (var id of Object.keys(step.addGrams)) {
       var item = findRecipeInList(recipe.ingredients, id);
       if (item) {
-        var portion = { id: id, name: item.name, grams: step.addGrams[id] };
+        var portion = { id: id, name: item.name, nameMarkdown: item.nameMarkdown, grams: step.addGrams[id] };
         portions.push(buildMeasuredIngredient(portion, servings, base));
       }
     }
@@ -221,10 +221,16 @@ function createCookingView() {
       return "";
     }
     var text = step.action;
+    var formatted = step.actionMarkdown || "";
     for (var portion of this.stepAdditions) {
       var original = portion.name + " " + step.addGrams[portion.id] + " 克";
       var scaled = portion.name + " " + portion.grams + " 克";
       text = text.replace(original, scaled);
+      formatted = formatted.replace(original, scaled);
+    }
+    // 分量改变时始终以换算结果为准，不能把旧克重带进跟做页
+    if (formatted && markdownText(formatted) === text) {
+      return formatted;
     }
     return text;
   }

@@ -124,10 +124,11 @@ function createHomeView() {
 
   /* 正则表达式交给后台线程，普通句子提取预算、时长和食材 */
   function computeRequest() {
-    if (this.homeLibraryMode === "archive" || containsRecipeRegexSymbol(this.homeSearchQuery)) {
+    var query = markdownText(this.homeSearchQuery);
+    if (this.homeLibraryMode === "archive" || containsRecipeRegexSymbol(query)) {
       return parseMealRequest("");
     }
-    return parseMealRequest(this.homeSearchQuery);
+    return parseMealRequest(query);
   }
 
   /* 同名菜在精选中只保留最高分的做法，全部菜谱仍可查看不同版本 */
@@ -179,7 +180,7 @@ function createHomeView() {
 
   /* 只在用户主动点击后使用在线模型，普通输入始终在手机本地处理 */
   function askForMeal() {
-    var query = this.homeSearchQuery.trim();
+    var query = markdownText(this.homeSearchQuery);
     if (!query || this.homeRegexSearch || this.aiWaiting) {
       return;
     }
@@ -262,7 +263,7 @@ function createHomeView() {
 
   /* 先确定候选范围，正则表达式留给后台线程匹配 */
   function computeHomeSearchCandidates() {
-    var query = this.homeSearchQuery;
+    var query = markdownText(this.homeSearchQuery);
     if (containsRecipeRegexSymbol(query)) {
       query = "";
     }
@@ -299,7 +300,7 @@ function createHomeView() {
 
   /* 返回需要交给正则线程的表达式和候选菜谱 */
   function computeHomeRegexSearch() {
-    var query = this.homeSearchQuery;
+    var query = markdownText(this.homeSearchQuery);
     if (!containsRecipeRegexSymbol(query)) {
       return null;
     }

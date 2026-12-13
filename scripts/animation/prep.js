@@ -69,10 +69,6 @@ function cut(time, top, style) {
     place(across, Math.sin(index * 9) * 47 * separation, separation * index * 0.23);
     if (style === "tomato") {
       food.tomato();
-    } else if (style === "shred") {
-      box(-5,-38,10,75,3,"#f59d36",1.5);
-    } else if (style === "dice") {
-      food.cube();
     } else {
       oval(0,0,12,30,"#ffbd5b",1.7);
       oval(0,0,7,18,"#f39537");

@@ -93,7 +93,7 @@ function createFoodPickerView() {
 
   /* 搜索会遍历所有分类，冰箱中已有的原料只显示一次 */
   function visibleFoods() {
-    var query = this.foodSearch.trim();
+    var query = markdownText(this.foodSearch);
     var results = [];
     for (var section of this.foodSections) {
       if (!query && section.label === this.foodSection) {

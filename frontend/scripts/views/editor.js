@@ -103,11 +103,11 @@ function createEditorView() {
       return;
     }
     var search = this.aiAssist;
-    var name = search.dishName.trim();
+    var name = markdownText(search.dishName);
     if (!name) {
-      name = this.editorForm.name.trim();
+      name = markdownText(this.editorForm.name);
     }
-    var materials = search.materialsText.trim();
+    var materials = markdownText(search.materialsText);
     if (!name && !materials) {
       vant.showToast("请输入菜名或手头食材");
       return;
@@ -241,9 +241,9 @@ function createEditorView() {
    * 根据当前菜名、风味标签和食材清单匹配对应的暖意水彩品类封面
    */
   function methodAiGenerateDishCover() {
-    var targetName = String(this.editorForm.name || "").trim();
+    var targetName = markdownText(this.editorForm.name);
     if (targetName.length === 0) {
-      targetName = String(this.aiAssist.dishName || "").trim();
+      targetName = markdownText(this.aiAssist.dishName);
     }
     if (targetName.length === 0) {
       vant.showToast("请先输入菜品名称，方便匹配封面");

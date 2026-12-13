@@ -44,7 +44,7 @@ function copyEditorIngredients(recipe) {
     ingredientCopies.push({
       amountText: ingredient.amountText || "",
       id: ingredient.id,
-      name: displayName,
+      name: ingredient.nameMarkdown || displayName,
       originalName: displayName,
       avoidGroup: ingredient.avoidGroup || "",
       grams: ingredient.grams,
@@ -62,9 +62,9 @@ function copyEditorSteps(recipe) {
   for (index = 0; index < recipe.steps.length; index = index + 1) {
     var step = recipe.steps[index];
     stepCopies.push({
-      title: step.title,
-      heat: step.heat || "",
-      action: step.action,
+      title: step.titleMarkdown || step.title,
+      heat: step.heatMarkdown || step.heat || "",
+      action: step.actionMarkdown || step.action,
       timerSeconds: Number(step.timerSeconds) || 0
     });
   }
@@ -97,12 +97,12 @@ function createEditorFormFromRecipe(recipe) {
     editingId: recipe.id,
     guideKey: resolveRecipeGuideKey(recipe),
     videoId: recipe.videoId || "",
-    name: recipe.name,
+    name: recipe.nameMarkdown || recipe.name,
     image: resolveRecipeDisplayImage(recipe),
     cookMinutes: resolvedMinutes,
     difficulty: resolvedDifficulty,
     difficultyLabel: recipe.difficultyLabel || "新手",
-    flavorTagsText: resolvedTags.join(" "),
+    flavorTagsText: recipe.tagsMarkdown || resolvedTags.join(" "),
     ingredients: copyEditorIngredients(recipe),
     steps: copyEditorSteps(recipe),
     originalDish: recipe
@@ -156,7 +156,7 @@ function normalizeEditorIngredients(rows) {
     if (!Number.isFinite(safeGrams) || safeGrams <= 0) {
       safeGrams = null;
     }
-    var ingredientName = String(row.name || "").trim();
+    var ingredientName = markdownText(row.name);
     if (ingredientName.length === 0) {
       ingredientName = findIngredientDisplayName(row.id);
     }
@@ -173,14 +173,16 @@ function normalizeEditorIngredients(rows) {
     if (row.avoidGroup && row.originalName === ingredientName) {
       avoidGroup = row.avoidGroup;
     }
-    builtIngredients.push({
+    var ingredient = {
       id: resolvedId,
       avoidGroup: avoidGroup,
       name: ingredientName,
       grams: safeGrams,
       amountText: row.amountText || "",
       isMain: isMain
-    });
+    };
+    storeMarkdown(ingredient, "name", row.name);
+    builtIngredients.push(ingredient);
   }
 
   return builtIngredients;
@@ -208,6 +210,12 @@ function redistributeIngredient(source, original, item, steps) {
     var after = item.name + " " + amount + " 克";
     var step = steps[index];
     step.action = step.action.replace(before, after);
+    if (step.actionMarkdown) {
+      step.actionMarkdown = step.actionMarkdown.replace(before, after);
+      if (markdownText(step.actionMarkdown) !== step.action) {
+        delete step.actionMarkdown;
+      }
+    }
     step.addGrams[item.id] = amount;
     assigned = subtotal;
   }
@@ -264,23 +272,27 @@ function normalizeEditorSteps(rows) {
     if (isNaN(seconds) || seconds < 0) {
       seconds = 0;
     }
-    var stepTitle = String(step.title || "").trim();
+    var stepTitle = markdownText(step.title);
     if (stepTitle.length === 0) {
       stepTitle = "步骤 " + String(index + 1);
     }
-    var stepAction = String(step.action || "").trim();
+    var stepAction = markdownText(step.action);
     var confirmText = "完成本步";
     if (seconds > 0) {
       confirmText = "开始计时 · " + formatClockSeconds(seconds);
     }
-    builtSteps.push({
+    var saved = {
       title: stepTitle,
-      heat: step.heat || "",
+      heat: markdownText(step.heat),
       action: stepAction,
       timerSeconds: seconds,
       confirmLabel: confirmText,
       parallelTip: ""
-    });
+    };
+    storeMarkdown(saved, "title", step.title);
+    storeMarkdown(saved, "heat", step.heat);
+    storeMarkdown(saved, "action", step.action);
+    builtSteps.push(saved);
   }
   return builtSteps;
 }
@@ -291,7 +303,7 @@ function normalizeEditorSteps(rows) {
  * 返回包含校验结果与规范字段的对象
  */
 function normalizeRecipeEditorForm(editorForm) {
-  var cleanName = String(editorForm.name || "").trim();
+  var cleanName = markdownText(editorForm.name);
   if (cleanName.length === 0) {
     return { valid: false, errorMessage: "请先填写菜品名称" };
   }
@@ -300,19 +312,19 @@ function normalizeRecipeEditorForm(editorForm) {
     return { valid: false, errorMessage: "至少填一种食材和一个步骤" };
   }
   for (var item of editorForm.ingredients) {
-    if (!String(item.name || "").trim()) {
+    if (!markdownText(item.name)) {
       return { valid: false, errorMessage: "请填写食材名称或移除空行" };
     }
   }
   for (var index = 0; index < editorForm.steps.length; index = index + 1) {
     var step = editorForm.steps[index];
-    if (!String(step.action || "").trim()) {
+    if (!markdownText(step.action)) {
       var message = "请填写第 " + (index + 1) + " 步的具体做法";
       return { valid: false, errorMessage: message };
     }
   }
 
-  var parsedTags = splitFlavorTags(editorForm.flavorTagsText);
+  var parsedTags = splitFlavorTags(markdownText(editorForm.flavorTagsText));
   if (parsedTags.length === 0) {
     parsedTags.push("家常");
   }
@@ -325,7 +337,7 @@ function normalizeRecipeEditorForm(editorForm) {
     resolvedImage = selectCoverImageForDraft(cleanName, parsedTags.join(" "), builtIngredients);
   }
 
-  return {
+  var result = {
     valid: true,
     errorMessage: "",
     data: {
@@ -342,6 +354,9 @@ function normalizeRecipeEditorForm(editorForm) {
       steps: builtSteps
     }
   };
+  storeMarkdown(result.data, "name", editorForm.name);
+  storeMarkdown(result.data, "tags", editorForm.flavorTagsText);
+  return result;
 }
 
 /*
@@ -358,6 +373,8 @@ function createEditorFormFromAiDraft(aiDraft, currentEditingId) {
 /* 把校验后的表单内容写入菜谱，保留编号、来源和已有的口味向量 */
 function applyRecipeFields(recipe, fields) {
   recipe.name = fields.name;
+  storeMarkdown(recipe, "name", fields.nameMarkdown);
+  storeMarkdown(recipe, "tags", fields.tagsMarkdown);
   recipe.image = fields.image;
   recipe.cookMinutes = fields.cookMinutes;
   recipe.difficulty = fields.difficulty;

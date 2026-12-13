@@ -152,17 +152,26 @@ function mergeCookingRecord(original, local, remote) {
     return local || remote;
   }
 
-  // 两台设备同时改写同一条心得时合在同一条记录里，不重复统计下厨次数
+  // 评价和心得独立合并，避免一端改星级、另一端写心得时互相覆盖
+  var combined = clonePlainData(remote);
+  if ((local.reviewedAt || 0) > (remote.reviewedAt || 0)) {
+    combined = clonePlainData(local);
+  }
+  var before = "";
+  if (original) {
+    before = original.reflection || "";
+  }
   var left = local.reflection || "";
   var right = remote.reflection || "";
-  if (!left || left === right) {
-    return remote;
+  if (left === before || left === right) {
+    combined.reflection = right;
+  } else if (right === before) {
+    combined.reflection = left;
+  } else if (left && right) {
+    combined.reflection = right + "\n" + left;
+  } else {
+    combined.reflection = left || right;
   }
-  if (!right) {
-    return local;
-  }
-  var combined = clonePlainData(remote);
-  combined.reflection = right + "\n" + left;
   return combined;
 }
 

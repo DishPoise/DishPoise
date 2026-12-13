@@ -7,6 +7,7 @@ var verifyMotion = require("./verify_motion");
 var verifyStudio = require("./verify_studio");
 var verifyGeneratedRecipe = require("./verify_generated_recipe");
 var verifyJournalLogic = require("./verify_journal_logic");
+var verifyMarkdownLogic = require("./verify_markdown_logic");
 var verifyKitchenDelta = require("./verify_kitchen_delta");
 
 var FRONTEND_DIR = path.join(path.dirname(__dirname), "frontend");
@@ -72,6 +73,7 @@ function createFrontendSandbox() {
   var mockStorage = createMockLocalStorage();
   var sandbox = {
     window: {
+      markdownit: require("../frontend/libs/markdown-it.min.js"),
       localStorage: mockStorage
     },
     Math: Math,
@@ -470,6 +472,7 @@ function runAllVerifications() {
   verifyGeneratedRecipe(ctx);
   verifyHomeView(ctx);
   verifyJournalLogic(ctx);
+  verifyMarkdownLogic(ctx);
   verifyMarketView(ctx);
   verifyShopping(ctx);
   verifySearchIntent(ctx);

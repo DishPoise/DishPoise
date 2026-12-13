@@ -45,6 +45,27 @@ function checkHeat(context) {
   assert.equal(context.buildCookingSequence(null).length, 0);
 }
 
+/* 核对易混手法的首个示范，不用片段数量代替动作准确度 */
+function checkSpecificActions(context) {
+  const cases = [
+    ["切成约 1.5 厘米的丁", "cubes"], ["切末", "mince"], ["葱白切成小段", "segment"],
+    ["蒜拍碎", "crush"], ["拌匀上浆", "coat"], ["锅中爆香葱姜", "aroma"],
+    ["挤干水分", "squeeze"], ["捞出沥干", "drain"], ["厨房纸吸干", "dry"],
+    ["撇去浮沫", "skim"], ["炒糖色", "caramel"], ["调水淀粉", "starch"],
+    ["分次勾芡", "thicken"], ["大火收汁", "reduce"], ["下切末的蒜炒香", "aroma"]
+  ];
+  for (const example of cases) {
+    const sequence = context.buildCookingSequence({ action: example[0], heat: "中火" });
+    assert.equal(sequence[0].name, example[1], example[0]);
+  }
+  const unknown = { action: "挑虾线", heat: "常温", clips: ["旧版片名"] };
+  assert.equal(context.buildCookingSequence(unknown).length, 0);
+  const known = { action: "勾芡", heat: "中火", clips: ["旧版片名"] };
+  assert.equal(context.buildCookingSequence(known)[0].name, "thicken");
+  const mixed = { action: "不要勾芡", heat: "中火" };
+  assert.equal(context.buildCookingSequence(mixed).length, 0);
+}
+
 /* 检查缺少克重或量具时的显示方式和编辑结果 */
 function checkAmounts(context) {
   const salt = context.buildMeasuredIngredient({ id: "salt", name: "食盐", grams: 4 }, 2, 2);
@@ -65,7 +86,8 @@ function checkAmounts(context) {
 
 /* 只统计有文字步骤的现代菜谱，自动匹配和手动选片分开计算 */
 function checkCoverage(context) {
-  let recipes = context.RECIPES_DATA.concat(context.RECIPE_CURATED_LIBRARY);
+  let recipes = context.RECIPES_DATA.concat(context.AI_EXTENDED_RECIPE_KB);
+  recipes = recipes.concat(context.RECIPE_CURATED_LIBRARY);
   recipes = recipes.concat(context.RECIPE_SEARCH_POOL);
   let dishCount = 0;
   let stepCount = 0;
@@ -102,7 +124,8 @@ function checkCoverage(context) {
   }
   console.log("自动匹配菜谱", matchedDishes, "/", dishCount, "全部步骤匹配", completeDishes);
   console.log("自动匹配步骤", matchedSteps, "/", stepCount);
-  for (const dish of context.RECIPES_DATA) {
+  const featured = context.RECIPES_DATA.concat(context.AI_EXTENDED_RECIPE_KB);
+  for (const dish of featured) {
     for (const step of dish.steps) {
       assert.ok(context.buildCookingSequence(step).length > 0, "招牌菜缺少演示 " + step.title);
     }
@@ -113,6 +136,7 @@ function checkCoverage(context) {
 function verifyMotion(context) {
   checkAssets(context);
   checkHeat(context);
+  checkSpecificActions(context);
   checkAmounts(context);
   checkCoverage(context);
 }

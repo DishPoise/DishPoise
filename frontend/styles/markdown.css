@@ -1,0 +1,106 @@
+/* 普通输入保持原有布局，写入 Markdown 语法后才显示排版预览 */
+.md-preview {
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding: 8px 12px;
+  margin: 4px 0;
+  border-left: 3px solid var(--leaf);
+  text-align: left;
+  background: var(--zw-paper);
+}
+
+.md-preview small {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--leaf);
+}
+
+.md-copy,
+.md-inline {
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+
+.md-copy {
+  line-height: 1.65;
+  text-align: left;
+  white-space: normal;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.md-copy :is(p, ol, ul, blockquote, pre, table) {
+  margin: 6px 0;
+  font: inherit;
+  color: inherit;
+}
+
+.md-copy :is(h1, h2, h3, h4, h5, h6) {
+  font: 760 1.08em/1.5 var(--book);
+  margin: 8px 0 4px;
+  color: var(--leaf);
+}
+
+.md-copy > :first-child {
+  margin-top: 0;
+}
+
+.md-copy > :last-child {
+  margin-bottom: 0;
+}
+
+.md-copy ul,
+.md-copy ol {
+  padding-left: 1.45em;
+}
+
+.md-copy ul {
+  list-style: disc;
+}
+
+.md-copy ol {
+  list-style: decimal;
+}
+
+.md-copy li {
+  list-style: inherit;
+}
+
+.md-copy blockquote {
+  border-left: 2px solid var(--zw-terra-border);
+  padding-left: 10px;
+  color: var(--zw-ink-sub);
+}
+
+.md-copy code,
+.md-inline code {
+  background: var(--zw-warm-tint);
+  padding: 1px 3px;
+  border-radius: 3px;
+}
+
+.md-copy pre {
+  white-space: pre-wrap;
+}
+
+.md-copy table {
+  border-collapse: collapse;
+}
+
+.md-copy th,
+.md-copy td {
+  border: 1px solid var(--zw-border);
+  padding: 4px 8px;
+}
+
+.md-link {
+  text-decoration: underline;
+}
+
+.editor-step-box textarea.editor-input {
+  min-height: 86px;
+  padding: 8px 10px;
+  line-height: 1.55;
+  resize: vertical;
+}

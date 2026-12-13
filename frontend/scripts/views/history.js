@@ -10,6 +10,8 @@ function createHistoryView() {
       historyLimit: pageSize,
       reflectionLimit: reflectionLimit,
       editingRecord: "",
+      editingReview: mealReview(),
+      originalReview: mealReview(),
       originalReflection: "",
       reflectionDraft: ""
     };
@@ -42,6 +44,9 @@ function createHistoryView() {
       if (record.feedbackLabel && record.feedbackLabel !== "只评星级") {
         labels.push(record.feedbackLabel);
       }
+      if (!record.stars && (!record.feedbackLabel || record.feedbackLabel === "只评星级")) {
+        labels.push("未评价");
+      }
       rows.push({ key: key, record: record, summary: labels.join(" · ") });
     }
     return rows;
@@ -62,6 +67,8 @@ function createHistoryView() {
   /* 先复制原文，取消时可直接丢弃草稿 */
   function editReflection(row) {
     this.editingRecord = row.key;
+    this.editingReview = mealReview(row.record);
+    this.originalReview = mealReview(row.record);
     this.originalReflection = row.record.reflection || "";
     this.reflectionDraft = this.originalReflection;
   }
@@ -96,8 +103,14 @@ function createHistoryView() {
     return next;
   }
 
-  /* 保存心得时不重复记录星级，也不再次学习口味 */
+  /* 同步期间他人改过评价或心得时，先让用户核对新内容 */
   function saveReflection(row) {
+    var latest = mealReview(row.record);
+    if (!sameKitchenValue(latest, this.originalReview)) {
+      this.originalReview = latest;
+      vant.showToast("这次评价已更新，请核对后再保存");
+      return;
+    }
     var current = row.record.reflection || "";
     if (current !== this.originalReflection) {
       this.originalReflection = current;
@@ -109,10 +122,15 @@ function createHistoryView() {
     }
     var text = this.reflectionDraft.trim();
     var next = changeRecord(this.cookHistory, row.key, false, text);
-    if (commitHistory.call(this, next)) {
-      this.closeReflection();
-      vant.showToast("心得已更新");
+    var record = indexKitchenHistory(next).get(row.key);
+    var recipe = this.dishIndex[record.recipeId];
+    if (!storeMealReview(this, next, record, this.editingReview, recipe)) {
+      vant.showToast("修改未保存，请检查本机空间");
+      return;
     }
+    this.cookHistory = next;
+    this.closeReflection();
+    vant.showToast("下厨记录已更新");
   }
 
   /* 确认期间若切换账号或收到同步更新，放弃本次删除 */

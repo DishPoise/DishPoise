@@ -55,7 +55,7 @@ function createRegionView() {
    * 按搜索关键词筛选匹配的省市列表
    */
   function computeFilteredRegionResults() {
-    return searchChinaRegionsByKeyword(this.regionSearchQuery);
+    return searchChinaRegionsByKeyword(markdownText(this.regionSearchQuery));
   }
 
   /*

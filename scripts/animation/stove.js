@@ -88,11 +88,8 @@ function stir(time, top, types, style) {
   const sweep = -Math.cos(phase);
   const lift = Math.sin(phase);
   const travel = depth * 0.63;
-  if (style === "reduce" || style === "soften") {
-    var coverage = 1 - time * 0.36;
-    if (style === "soften") {
-      coverage = 0.25 + time * 0.75;
-    }
+  if (style === "soften") {
+    const coverage = 0.25 + time * 0.75;
     oval(0, 4, 142 * coverage, depth * 0.76 * coverage, "#c34422");
     bubbles(time, depth, 12, "#ffc677");
   }
@@ -116,6 +113,9 @@ function stir(time, top, types, style) {
     var rotation = Math.sin(angle) * 0.8;
     if (style === "sear" || style === "fry") {
       vertical = vertical + Math.sin(phase + index) * 2;
+    } else if (style === "egg" || style === "soften") {
+      // 推蛋液和压番茄都贴着锅底进行，食材不离锅
+      across = across + sweep * 10;
     } else {
       across = across + sweep * 13;
       if (!top) {
@@ -139,6 +139,8 @@ function stir(time, top, types, style) {
     bubbles(time, depth, 16, "#ffde7f");
   } else if (top) {
     spatula(sweep * 100, -lift * travel, -0.45 + sweep * 0.25);
+  } else if (style === "egg" || style === "soften") {
+    spatula(sweep * 97, 6 - lift * 9, -0.97 - sweep * 0.17);
   } else {
     spatula(sweep * 104, 13 - Math.max(0, lift) * 56, -0.95 - sweep * 0.25);
   }
@@ -260,4 +262,4 @@ function steamPot(time, top, style) {
   art.steam(time,amount);
 }
 
-module.exports = { vessel: vessel, stir: stir, soup: soup, steamPot: steamPot };
+module.exports = { spatula: spatula, vessel: vessel, stir: stir, soup: soup, steamPot: steamPot };

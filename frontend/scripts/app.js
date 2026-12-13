@@ -65,6 +65,8 @@ var zaoweiAppConfig = {
 
 var zaoweiVueApp = Vue.createApp(zaoweiAppConfig);
 zaoweiVueApp.use(vant);
+zaoweiVueApp.component("meal-rating", createRatingControl());
+zaoweiVueApp.component("md-text", createMarkdownText());
 zaoweiVueApp.component("seasoning-dose", createSeasoningDose());
 zaoweiVueApp.component("cooking-film", createCookingFilm());
 zaoweiVueApp.component("taste-range", createTasteRangeControl());

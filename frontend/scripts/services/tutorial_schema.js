@@ -55,7 +55,7 @@ function tutorialClips(step, motion) {
       throw new Error("加热步骤缺少火候或计时");
     }
   }
-  var primary = motions[motion];
+  var primary = refineMotion(motions[motion], step.title + "，" + step.action);
   var names = [];
   var detected = buildCookingSequence(step);
   for (var clip of detected) {

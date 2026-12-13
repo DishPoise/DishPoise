@@ -137,6 +137,43 @@
   color: var(--zw-ink);
 }
 
+.rating-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rating-control .rating-clear,
+.rating-control .btn-grid-5 button {
+  min-height: 40px;
+  border: 0;
+  padding: 0;
+  color: var(--zw-ink-sub);
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.rating-control .rating-clear[aria-pressed="true"] {
+  color: var(--leaf);
+  font-weight: 650;
+}
+
+.rating-control .btn-grid-5 button {
+  background: var(--zw-warm-tint);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.rating-control .btn-grid-5 button[aria-pressed="true"] {
+  background: var(--leaf);
+  color: white;
+}
+
+.history-entry .rating-control {
+  margin-bottom: 12px;
+}
+
 .feedback-form {
   padding: 14px;
   display: flex;

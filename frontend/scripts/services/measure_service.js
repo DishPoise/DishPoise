@@ -137,6 +137,7 @@ function getMeasuredRecipeIngredients(recipe, targetServings) {
   for (index = 0; index < ingredients.length; index = index + 1) {
     var item = ingredients[index];
     var measuredItem = buildMeasuredIngredient(item, targetServings, recipeBase);
+    measuredItem.nameMarkdown = item.nameMarkdown;
     if (recipe.sourceType && !recipe.baseServings && measuredItem.hasExactGrams) {
       measuredItem.referenceNote = "原方按 " + recipeBase + " 人份估算。" + measuredItem.referenceNote;
     }

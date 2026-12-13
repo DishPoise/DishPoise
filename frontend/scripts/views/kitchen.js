@@ -33,7 +33,7 @@ function createKitchenView() {
   /* 按名称提供标准食材和常用食材供点选 */
   function ingredientSuggestions() {
     var result = [];
-    var keyword = this.foodName.trim();
+    var keyword = markdownText(this.foodName);
     for (var index = 0; index < this.ingredientCatalog.length; index = index + 1) {
       var item = this.ingredientCatalog[index];
       if (item.name.includes(keyword)) {
@@ -72,7 +72,7 @@ function createKitchenView() {
 
   /* 同一食材再次录入时更新当前总量 */
   function saveStock() {
-    var name = this.foodName.trim();
+    var name = markdownText(this.foodName);
     var grams = Number(this.foodGrams);
     if (!name || !Number.isFinite(grams) || grams <= 0 || grams > maxGrams) {
       vant.showToast("请填写食材和有效克重");
@@ -90,8 +90,10 @@ function createKitchenView() {
       found.grams = grams;
       found.name = name;
     } else {
-      this.stock.push({ id: id, name: name, grams: grams });
+      found = { id: id, name: name, grams: grams };
+      this.stock.push(found);
     }
+    storeMarkdown(found, "name", this.foodName);
     writeStoredJson(KITCHEN_KEYS.stock, this.stock);
     this.foodName = "";
     this.foodGrams = defaultGrams;
@@ -99,7 +101,7 @@ function createKitchenView() {
 
   /* 选择现有食材后可直接修改余量 */
   function editStock(item) {
-    this.foodName = item.name;
+    this.foodName = item.nameMarkdown || item.name;
     this.foodGrams = item.grams;
   }
 

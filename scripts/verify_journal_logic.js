@@ -70,6 +70,35 @@ function checkJournalMerge(app) {
   assert.ok(app.sameKitchenValue(both, app.mergeKitchen(both, both, both, {})));
 }
 
+/* 模拟两端分别修改星级和心得，未评价时不改变口味分 */
+function verifyReviewChange(app) {
+  const dish = app.RECIPES_DATA[0];
+  const taste = app.emptyKitchen().taste;
+  const page = { personalized: true, userTasteProfile: taste };
+  const entry = { recipeId: dish.id, recordId: "test", stars: null, feedbackLabel: "" };
+  const history = [entry];
+  const empty = app.mealReview();
+  assert.ok(app.storeMealReview(page, history, entry, empty, dish));
+  assert.equal(page.userTasteProfile.hasFeedback, false);
+  assert.equal(entry.stars, null);
+  const rated = { stars: 4, tags: ["too_salty"] };
+  assert.ok(app.storeMealReview(page, history, entry, rated, dish));
+  assert.equal(entry.stars, 4);
+  const after = app.clonePlainData(page.userTasteProfile);
+  assert.ok(app.storeMealReview(page, history, entry, rated, dish));
+  assert.ok(app.sameKitchenValue(after, page.userTasteProfile));
+  const previous = app.clonePlainData(entry);
+  const remote = Object.assign({}, previous, { reflection: "留点汤汁" });
+  assert.ok(app.storeMealReview(page, history, entry, empty, dish));
+  assert.ok(app.sameKitchenValue(taste, page.userTasteProfile));
+  assert.equal(entry.stars, null);
+  entry.reviewedAt = previous.reviewedAt + 1;
+  const merged = app.mergeCookingRecord(previous, entry, remote);
+  assert.equal(merged.stars, null);
+  assert.equal(merged.reflection, "留点汤汁");
+  assert.equal(app.mealReview({ stars: 3, feedbackLabel: "有点辣" }).tags[0], "too_spicy");
+}
+
 /* 旧版本没有开关时默认开启，不能覆盖另一台设备明确的关闭操作 */
 function verifyJournalLogic(app) {
   const old = app.emptyKitchen();
@@ -85,6 +114,7 @@ function verifyJournalLogic(app) {
   assert.equal(merged.taste.avoidIngredientIds[0], "shrimp");
   checkStandardOrder(app);
   checkJournalMerge(app);
+  verifyReviewChange(app);
 }
 
 module.exports = verifyJournalLogic;

@@ -449,7 +449,7 @@ function applyCookingFeedbackToProfile(currentProfile, recipe, ratingStars, feed
   var direction = 0;
   if (ratingStars >= 4) {
     direction = 0.22;
-  } else if (ratingStars <= 2) {
+  } else if (ratingStars > 0 && ratingStars <= 2) {
     direction = -0.18;
   }
 

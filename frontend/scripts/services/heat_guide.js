@@ -5,7 +5,7 @@ var HEAT_LEVELS = {
   "大火": 6, "旺火": 6, "武火": 6, "猛火": 6, "急火": 6
 };
 var PAN_CLIPS = [
-  "stir", "sear", "egg", "prawn", "soften", "tomato_egg", "greens", "pork",
+  "thicken", "skim", "aroma", "caramel", "stir", "sear", "egg", "prawn", "soften", "tomato_egg", "greens", "pork",
   "pepper", "pepper_pork", "reduce", "fry", "boil", "blanch", "simmer",
   "steam", "steam_fish", "rest", "warm", "stop", "add", "oil", "flip"
 ];

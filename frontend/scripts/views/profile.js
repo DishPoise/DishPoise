@@ -26,7 +26,7 @@ function createProfileView() {
    */
   function computeAccountTopLabel() {
     if (this.accountState.isLoggedIn) {
-      return this.accountState.nickname;
+      return markdownText(this.accountState.nickname);
     }
     if (this.accountState.regionCity) {
       return this.accountState.regionCity.replace("市", "");
@@ -38,7 +38,7 @@ function createProfileView() {
    * 计算账号头像首字
    */
   function computeAccountAvatarChar() {
-    var name = String(this.accountState.nickname || "饭");
+    var name = markdownText(this.accountState.nickname) || "饭";
     return name.charAt(0);
   }
 

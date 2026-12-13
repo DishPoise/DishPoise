@@ -28,6 +28,7 @@ function createCookingFilm() {
       revision: 0,
       playing: false,
       failed: false,
+      missingPicture: false,
       showAmounts: false,
       savedTime: 0,
       selectedFood: "",
@@ -122,6 +123,8 @@ function createCookingFilm() {
 
   /* 切换视角或进入下一段时重新绑定媒体 */
   function switchMovie() {
+    this.missingPicture = false;
+    this.failed = false;
     this.clearMovie();
     this.loadMovie();
   }
@@ -286,6 +289,11 @@ function createCookingFilm() {
     this.playing = false;
   }
 
+  /* 视频与同角度封面都缺失时，保留文字和其他视角入口 */
+  function onPictureError() {
+    this.missingPicture = true;
+  }
+
   /* 优先展示原文提到的食材，展开后可核对整份菜谱 */
   function relevantFoods() {
     if (this.additions && this.additions.length) {
@@ -350,6 +358,7 @@ function createCookingFilm() {
       showSelectedClip: showSelectedClip,
       loadMovie: loadMovie,
       trackVisibility: trackVisibility, syncPlayback: syncPlayback, onReady: onReady,
+      onPictureError: onPictureError,
       changeAngle: changeAngle, applySpeed: applySpeed, toggleSpeed: toggleSpeed,
       togglePlayback: togglePlayback, replay: replay, choosePart: choosePart,
       finishSegment: finishSegment, chooseManual: chooseManual, onVideoError: onVideoError,

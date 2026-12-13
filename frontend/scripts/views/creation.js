@@ -60,7 +60,7 @@ function createCreationView() {
 
   /* 支持一次加入多个食材，校验通过后一起加入，重复名称只保留一次 */
   function addCreationFoods() {
-    var input = this.creationInput.trim();
+    var input = markdownText(this.creationInput);
     if (!input) {
       return true;
     }
@@ -128,7 +128,7 @@ function createCreationView() {
       cuisine: cuisine,
       style: CREATION_RULES.styles[cuisine] || "",
       flavors: this.creationFlavors.slice(),
-      idea: this.creationIdea.trim(),
+      idea: markdownText(this.creationIdea),
       avoid: this.avoidedIngredientLabels.slice()
     };
   }
@@ -221,7 +221,7 @@ function createCreationView() {
       this.creationMessage = "先加一种想吃的食材";
       return false;
     }
-    if (!this.creationStyles.length && !this.creationFlavors.length && !this.creationIdea.trim()) {
+    if (!this.creationStyles.length && !this.creationFlavors.length && !markdownText(this.creationIdea)) {
       this.creationMessage = "选个菜系、口味，或写下你的想法";
       return false;
     }

@@ -6,6 +6,7 @@ const verifyPermissions = require("./verify_permissions");
 const verifyStudioMobile = require("./verify_studio_mobile");
 const verifyCreation = require("./verify_creation");
 const verifyJournal = require("./verify_journal");
+const verifyMarkdown = require("./verify_markdown");
 const verifyKitchenSync = require("./verify_kitchen_sync");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -579,6 +580,7 @@ async function verifyMobile() {
     await verifyKitchenSync(page);
     await verifyStudioMobile(browser, serveLocal, loaded);
     await verifyJournal(browser, serveLocal, loaded);
+    await verifyMarkdown(browser, serveLocal, loaded);
     await verifyCreation(browser, serveLocal, loaded);
     assert.deepEqual(errors, []);
     console.log("MOBILE_TESTS_PASSED");
