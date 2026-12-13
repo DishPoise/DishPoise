@@ -107,6 +107,28 @@ var RECIPES_DATA = [
   }
 ];
 
+/* 旧编辑器生成的两步番茄炒蛋沿用原来的三克盐，第二步从番茄入锅开始计时 */
+var TWO_STEP_TOMATO = [
+  {
+    title: "打蛋时先放盐",
+    heat: "备料",
+    action: "番茄去蒂切小块。鸡蛋磕进碗里，先加食盐 1 克，打到蛋清和蛋黄混匀。剩下的盐留给番茄。",
+    timerSeconds: 0,
+    confirmLabel: "蛋液已打匀",
+    addGrams: { salt: 1 },
+    clips: ["tomato", "whisk"]
+  },
+  {
+    title: "番茄出汁时再放盐",
+    heat: "中火",
+    action: "锅热后倒入食用油 15 克。油热下蛋液，轻推成块后盛出。用底油炒番茄，从番茄下锅开始计时。番茄变软、刚冒红汁时，撒入剩下的食盐 2 克。炒约90秒，倒回鸡蛋，翻到蛋液完全凝固、裹满汁就出锅。",
+    timerSeconds: 90,
+    confirmLabel: "番茄已下锅 · 计时 1:30",
+    addGrams: { cooking_oil: 15, salt: 2 },
+    clips: ["egg", "soften", "season", "tomato_egg"]
+  }
+];
+
 /* 首页和搜谱共用的家常菜谱，基准份量为两人份 */
 var AI_EXTENDED_RECIPE_KB = [
   {

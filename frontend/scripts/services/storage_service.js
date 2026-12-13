@@ -2,6 +2,14 @@
 
 var TASTE_PROFILE_SCHEMA_VERSION = 5;
 
+// 旧版新建菜谱表单会预填三种食材、两条通用做法
+var OLD_TOMATO_NAMES = /^(番茄|西红柿)炒(鸡)?蛋$/;
+var OLD_TOMATO_FOODS = [
+  { id: "tomato", name: "番茄", grams: 260 },
+  { id: "egg", name: "鲜鸡蛋", grams: 120 },
+  { id: "salt", name: "食盐", grams: 3 }
+];
+
 // 旧版四道原始菜谱的校验值，用户改过任一字段就保留本机版本
 var PREVIOUS_DISH_CHECKSUMS = {
   steamed_bass: [2696109691],
@@ -20,11 +28,62 @@ function dishChecksum(recipe) {
   return checksum;
 }
 
+/* 同时核对菜名、食材和两条默认步骤，保留用户改过的配方 */
+function isOldTomatoForm(dish) {
+  if (!dish || !OLD_TOMATO_NAMES.test(dish.name)) {
+    return false;
+  }
+  if (!Array.isArray(dish.steps) || dish.steps.length !== 2) {
+    return false;
+  }
+  var prepare = dish.steps[0];
+  var cook = dish.steps[1];
+  if (!prepare || !cook) {
+    return false;
+  }
+  if (dish.baseServings && dish.baseServings !== 2) {
+    return false;
+  }
+  if (prepare.title !== "备料切配" || prepare.action !== "洗净并切好主要食材。") {
+    return false;
+  }
+  if (cook.title !== "下锅翻炒" || cook.action !== "热油下锅翻炒均匀调味出锅。") {
+    return false;
+  }
+  if (prepare.heat !== "常温备料" || cook.heat !== "中大火") {
+    return false;
+  }
+  if (prepare.timerSeconds !== 0 || cook.timerSeconds !== 90 || prepare.parallelTip || cook.parallelTip) {
+    return false;
+  }
+  if (!Array.isArray(dish.ingredients) || dish.ingredients.length !== OLD_TOMATO_FOODS.length) {
+    return false;
+  }
+  for (var original of OLD_TOMATO_FOODS) {
+    var food = findRecipeInList(dish.ingredients, original.id);
+    if (!food || food.name !== original.name || food.grams !== original.grams) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/* 只更新旧表单的占位做法和缺少的用油量，原编号、封面和笔记继续使用 */
+function completeTomatoForm(dish) {
+  dish.steps = clonePlainData(TWO_STEP_TOMATO);
+  dish.ingredients.push({ id: "cooking_oil", name: "食用油", grams: 15, isMain: false });
+}
+
 /* 原位替换旧版样例，已删除的菜谱保持删除状态 */
 function upgradeOriginalDishes(recipes) {
   var changed = false;
   for (var index = 0; index < recipes.length; index = index + 1) {
     var dish = recipes[index];
+    if (isOldTomatoForm(dish)) {
+      completeTomatoForm(dish);
+      changed = true;
+      continue;
+    }
     if (!dish || dish.isCustom || !PREVIOUS_DISH_CHECKSUMS[dish.id]) {
       continue;
     }

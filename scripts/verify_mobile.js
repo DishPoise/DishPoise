@@ -378,6 +378,55 @@ async function checkOcr() {
   return [page.scanForm.priceYuan, page.scanForm.weightGrams, page.scanForm.ingredientId];
 }
 
+/* 复现旧编辑器存到本地的两步番茄炒蛋，再放一份用户改写过的版本 */
+function storeOldTomatoExamples() {
+  var dish = clonePlainData(RECIPES_DATA[1]);
+  dish.id = "custom_old_tomato";
+  dish.name = "番茄炒蛋";
+  dish.isCustom = true;
+  dish.ingredients = [
+    { id: "tomato", name: "番茄", grams: 260, isMain: true },
+    { id: "egg", name: "鲜鸡蛋", grams: 120, isMain: true },
+    { id: "salt", name: "食盐", grams: 3, isMain: false }
+  ];
+  dish.steps = [
+    { title: "备料切配", heat: "常温备料", action: "洗净并切好主要食材。", timerSeconds: 0 },
+    { title: "下锅翻炒", heat: "中大火", action: "热油下锅翻炒均匀调味出锅。", timerSeconds: 90 }
+  ];
+  var personal = clonePlainData(dish);
+  personal.id = "custom_personal_tomato";
+  personal.steps[0].action = "我的做法是先去皮。";
+  saveUserRecipesList([dish, personal]);
+}
+
+/* 重载后检查存储内容，确保不会重复加油或覆盖手写步骤 */
+function readTomatoExamples() {
+  var dishes = readStoredJson(STORAGE_KEYS.recipes);
+  return [dishes[0].id, dishes[0].ingredients.length, dishes[1].steps[0].action];
+}
+
+/* 直接检查专注模式里的第 2/2 步，不能只验证食材表有三克盐 */
+async function checkOldTomatoRecipe(page) {
+  await page.evaluate(storeOldTomatoExamples);
+  await page.reload();
+  await page.waitForFunction(loaded);
+  await page.locator(".van-tabbar-item").nth(2).click();
+  await page.getByText("专注跟做", { exact: true }).click();
+  const focus = page.locator(".focus-screen");
+  const copy = focus.locator(".focus-copy");
+  assert.match(await copy.innerText(), /鸡蛋.*食盐 1 克/);
+  await focus.locator(".focus-footer .van-button").last().click();
+  assert.match(await focus.locator(".focus-caption").innerText(), /番茄炒蛋.*2.*2/);
+  assert.match(await copy.innerText(), /冒红汁时.*食盐 2 克/);
+  assert.match(await focus.locator(".step-additions").innerText(), /食盐\s*2 克/);
+  await focus.getByText("整道菜 4 项").click();
+  assert.match(await focus.locator(".film-food").innerText(), /食盐\s*3 g/);
+  await page.reload();
+  await page.waitForFunction(loaded);
+  const saved = await page.evaluate(readTomatoExamples);
+  assert.deepEqual(saved, ["custom_old_tomato", 4, "我的做法是先去皮。"]);
+}
+
 /* 使用临时浏览器配置，避免读写实际用户的厨房数据 */
 async function verifyMobile() {
   const browser = await playwright.chromium.launch({ channel: browserChannel, headless: true });
@@ -406,6 +455,7 @@ async function verifyMobile() {
     assert.equal(state.checked, 1);
     assert.equal(state.stock, 2);
     assert.deepEqual(await page.evaluate(checkOcr), [12.5, 500, "tomato"]);
+    await checkOldTomatoRecipe(page);
     assert.deepEqual(errors, []);
     console.log("MOBILE_TESTS_PASSED");
   } finally {

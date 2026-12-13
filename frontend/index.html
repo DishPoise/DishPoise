@@ -1967,6 +1967,9 @@
         <h2>{{ activeStep.title }}</h2>
         <strong v-if="activeStep.heat" class="focus-heat">{{ activeStep.heat }}</strong>
         <p class="focus-copy">{{ stepInstructions }}</p>
+        <button v-if="tomatoGuideId" class="row-action" type="button" @click="handleOpenRecipe(tomatoGuideId)">
+          看番茄炒蛋分步调味 ›
+        </button>
         <div v-if="currentSeasonings.length" class="step-additions">
           <div v-for="row in currentSeasonings" :key="row.title" class="stage-dose">
             <strong v-if="row.title !== activeStep.title">{{ row.title }}</strong>
@@ -2117,7 +2120,7 @@
   <script src="data/ingredient_aliases.js?v=20261212m"></script>
   <script src="data/nutrition_table.js?v=20261212m"></script>
   <script src="data/kitchen_units.js?v=20261212m"></script>
-  <script src="data/recipes.js?v=1.2.0"></script>
+  <script src="data/recipes.js?v=1.2.1"></script>
   <script src="data/recipe_guides.js?v=20261212m"></script>
   <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.2.0"></script>
   <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.2.0"></script>
@@ -2142,7 +2145,7 @@
   <script src="scripts/services/api_client.js?v=20261212m"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.2.0"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.2.0"></script>
+  <script src="scripts/services/storage_service.js?v=1.2.1"></script>
 
   <!-- 定制厨具与开屏矢量插画 -->
   <script src="scripts/views/icons.js?v=20261212m"></script>
@@ -2156,7 +2159,7 @@
   <script src="scripts/views/market.js?v=20261212m"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.2.0"></script>
-  <script src="scripts/views/cooking.js?v=1.2.0"></script>
+  <script src="scripts/views/cooking.js?v=1.2.1"></script>
   <script src="scripts/views/timer.js?v=20261212m"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>

@@ -16,6 +16,8 @@
 
 在「什么时候放调料」点选一行可以跳到对应步骤。以两人份鲜汁番茄炒蛋为例，打蛋时加 1 克盐，番茄刚出汁时再加 3 克盐和 5 克糖。图中的小勺按 5 毫升、汤匙按 15 毫升估算。点「整道菜」可以核对总量。视频版和旧版番茄炒蛋也可以跳到带调味步骤的做法。
 
+[旧表单的两步番茄炒蛋](docs/screenshots/tomato_two_steps.png) 原有 260 克番茄、120 克鸡蛋和 3 克盐。升级后打蛋用 1 克盐，番茄刚出汁时用余下的 2 克。保留原菜名、编号、封面和笔记，补入炒蛋用的 15 克油。自己改过步骤或用量的配方保持原样。
+
 调味顺序参考 The Woks of Life 的[宫保鸡丁](https://thewoksoflife.com/kung-pao-chicken/)、[鱼香茄子](https://thewoksoflife.com/fish-fragrant-eggplant-yuxiang-qiezi/)和[麻婆豆腐](https://thewoksoflife.com/ma-po-tofu-real-deal/)。配料按项目的两人份版本调整。鱼和鸡肉的中心温度、虾仁的熟度提示参考 [FoodSafety.gov](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)。
 
 ## 口味偏好
