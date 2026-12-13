@@ -278,9 +278,8 @@ function createEditorView() {
    */
   function methodAddEditorIngredient() {
     this.editorForm.ingredients.push({
-      id: "salt",
-      name: "食盐",
-      grams: 5,
+      name: "",
+      grams: null,
       isMain: false
     });
   }
@@ -302,9 +301,9 @@ function createEditorView() {
    */
   function methodAddEditorStep() {
     this.editorForm.steps.push({
-      title: "新步骤",
+      title: "",
       heat: "",
-      action: "补充这一步的烹调操作。",
+      action: "",
       timerSeconds: 0
     });
   }

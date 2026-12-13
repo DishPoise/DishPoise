@@ -176,6 +176,9 @@ function estimateRecipeCost(recipe, marketList, targetServings) {
       baseServings,
       targetServings
     );
+    if (item.id === "water") {
+      continue;
+    }
     var priceRow = findMarketPriceItem(item.id, marketList);
 
     if (priceRow && grams > 0) {

@@ -1,9 +1,15 @@
 /* 按菜名和食材查找相似菜谱，或根据技法起草做法 */
-/* 在线模型从精选相关候选中挑选参考，离线时直接检索近三千道现代菜谱 */
+/* 按菜名可查全部来源，自动推荐使用通过筛查的候选 */
 
 var AI_RESOLVER_CONFIG = {
   maxInputLength: 160,
   maxOnlineCandidates: 25
+};
+
+// 未匹配到做法时只给出可编辑的步骤标题
+var DRAFT_TECHNIQUES = {
+  steam: "上锅蒸制", stew: "炖煮", bake: "烘烤",
+  salad: "拌匀", pan: "平底锅煎制", stirfry: "下锅翻炒"
 };
 
 var BUILTIN_RECIPE_ALIASES = [
@@ -142,25 +148,18 @@ function searchLibraryListByName(list, cleanName, sourceLabel) {
       };
     }
   }
-  var partialFallback = null;
   for (idx = 0; idx < list.length; idx = idx + 1) {
     var item = list[idx];
-    if (item.name.indexOf(cleanName) >= 0 || (item.name.length >= 2 && cleanName.indexOf(item.name) >= 0)) {
-      if (Array.isArray(item.steps) && item.steps.length > 0) {
-        return {
-          sourceLabel: sourceLabel,
-          recipe: item
-        };
-      }
-      if (!partialFallback) {
-        partialFallback = {
-          sourceLabel: sourceLabel,
-          recipe: item
-        };
-      }
+    if (!canRecommendRecipe(item)) {
+      continue;
+    }
+    var containsName = item.name.indexOf(cleanName) >= 0;
+    var containsRecipe = item.name.length >= 2 && cleanName.indexOf(item.name) >= 0;
+    if (containsName || containsRecipe) {
+      return { sourceLabel: sourceLabel, recipe: item };
     }
   }
-  return partialFallback;
+  return null;
 }
 
 /*
@@ -233,6 +232,9 @@ function buildRecipeSearchCatalog() {
   var allRecipes = [];
   for (var index = 0; index < knownRecipes.length; index = index + 1) {
     var recipe = knownRecipes[index];
+    if (!canRecommendRecipe(recipe)) {
+      continue;
+    }
     var key = recipe.id || recipe.guideKey;
     if (!key) {
       continue;
@@ -370,7 +372,7 @@ function findSimilarCatalogRecipe(cleanName, materialsList) {
 }
 
 /*
- * 缺少相似菜谱时，根据技法和已有食材生成菜谱草稿
+ * 缺少相似菜谱时，为用户准备食材行和步骤标题
  * 参数 cleanName 为菜名，materialsList 为材料数组
  * 返回可直接回填到编辑器的草稿对象
  */
@@ -383,84 +385,33 @@ function synthesizeFallbackRecipeDraft(cleanName, materialsList) {
     finalName = "自制私房菜";
   }
 
-  var effectiveMaterials = materialsList.slice(0);
-  if (effectiveMaterials.length === 0) {
-    effectiveMaterials.push(finalName);
-  }
-
+  // 没有匹配来源时只整理用户给出的材料，克数和计时留给用户填写
   var builtIngredients = [];
-  var idx = 0;
-  for (idx = 0; idx < effectiveMaterials.length; idx = idx + 1) {
-    var matName = effectiveMaterials[idx];
-    var defaultGrams = 150;
-    if (idx === 0) {
-      defaultGrams = 250;
-    } else if (idx >= 2) {
-      defaultGrams = 30;
-    }
+  for (var index = 0; index < materialsList.length; index = index + 1) {
+    var material = materialsList[index];
     builtIngredients.push({
-      id: resolveIngredientIdByName(matName, idx + 1),
-      name: matName,
-      grams: defaultGrams,
-      isMain: idx < 2
+      id: resolveIngredientIdByName(material, index + 1),
+      name: material,
+      grams: null,
+      isMain: index < EDITOR_DEFAULTS.mainIngredientCount
     });
   }
-  builtIngredients.push({ id: "cooking_oil", name: "食用油", grams: 15, isMain: false });
-  builtIngredients.push({ id: "salt", name: "食盐", grams: 3, isMain: false });
-
-  var mainText = effectiveMaterials.join("、");
-  var technique = detectCookingTechnique(finalName, effectiveMaterials);
-  var cookMinutes = 15;
-  var flavorTags = ["家常", "私房"];
-  var steps = [];
-
-  if (technique === "steam") {
-    cookMinutes = 18;
-    flavorTags = ["清淡", "鲜嫩", "清蒸"];
-    steps = [
-      { title: "处理主料摆盘", heat: "常温备料", action: "将 " + mainText + " 洗净切配装入深盘，加少许盐底味。", timerSeconds: 0 },
-      { title: "水开上锅清蒸", heat: "大火足汽", action: "蒸锅烧开后放盘，加盖持续旺火蒸制熟透。", timerSeconds: 480 },
-      { title: "关火虚焖锁鲜", heat: "关火焖制", action: "利用锅内余温再焖片刻，出锅淋少许热油增香。", timerSeconds: 90 }
-    ];
-  } else if (technique === "stew") {
-    cookMinutes = 35;
-    flavorTags = ["咸鲜", "暖胃", "慢炖"];
-    steps = [
-      { title: "备料切配处理", heat: "常温备料", action: "把 " + mainText + " 切成均匀大小块状备用。", timerSeconds: 0 },
-      { title: "煸香底料添水", heat: "中火煸香", action: "少量底油翻炒出香味后，倒入足量开水没过食材。", timerSeconds: 120 },
-      { title: "小火慢炖入味", heat: "小火慢炖", action: "转小火加盖慢炖至食材软烂浓香，出锅前调盐。", timerSeconds: 1200 }
-    ];
-  } else if (technique === "bake") {
-    cookMinutes = 25;
-    flavorTags = ["焦香", "微甜", "烤焗"];
-    steps = [
-      { title: "食材铺盘调味", heat: "常温备料", action: "将 " + mainText + " 摆入耐烤容器，拌匀油盐与香料。", timerSeconds: 0 },
-      { title: "预热烤焗上色", heat: "中火烤焗", action: "放入 190°C 烤箱或空气炸锅，烘烤至表面金黄微焦。", timerSeconds: 900 },
-      { title: "余温出炉装盘", heat: "散热定型", action: "取出静置 2 分钟锁住内部水分即可享用。", timerSeconds: 0 }
-    ];
-  } else if (technique === "salad") {
-    cookMinutes = 8;
-    flavorTags = ["清淡", "爽口", "快手"];
-    steps = [
-      { title: "洗净切丝切片", heat: "常温备料", action: "将 " + mainText + " 洗净控干水，切适口大小。", timerSeconds: 0 },
-      { title: "按需焯水过凉", heat: "沸水断生", action: "需要熟制的食材沸水快焯后立即捞出过凉水。", timerSeconds: 60 },
-      { title: "淋汁拌匀装盘", heat: "凉拌出盘", action: "加入油盐调料拌匀静置入味即可。", timerSeconds: 0 }
-    ];
-  } else {
-    cookMinutes = 12;
-    flavorTags = ["家常", "下饭", "快手"];
-    steps = [
-      { title: "食材洗净改刀", heat: "常温备料", action: "将 " + mainText + " 清洗后切成均匀片、块或丝备用。", timerSeconds: 0 },
-      { title: "热锅下主料翻炒", heat: "中大火", action: "热锅凉油先下较难熟的主料炒香断生。", timerSeconds: 90 },
-      { title: "下配料调味收汁", heat: "大火快炒", action: "放入其余配料与食盐翻炒均匀，入味即立刻出锅。", timerSeconds: 60 }
-    ];
+  if (!builtIngredients.length) {
+    builtIngredients.push({ name: "", grams: null, isMain: true });
   }
+  var technique = detectCookingTechnique(finalName, materialsList);
+  var flavorTags = ["家常", "私房"];
+  var steps = [
+    { title: "准备食材", action: "", timerSeconds: 0 },
+    { title: DRAFT_TECHNIQUES[technique], action: "", timerSeconds: 0 },
+    { title: "调味与装盘", action: "", timerSeconds: 0 }
+  ];
 
   var builtCoverUrl = selectCoverImageForDraft(finalName, flavorTags.join(" "), builtIngredients);
   return {
     name: finalName,
     image: builtCoverUrl,
-    cookMinutes: cookMinutes,
+    cookMinutes: null,
     difficulty: 1,
     difficultyLabel: "新手",
     flavorTags: flavorTags,
@@ -471,7 +422,7 @@ function synthesizeFallbackRecipeDraft(cleanName, materialsList) {
 }
 
 /*
- * 在本地按菜名、别名或主料查找菜谱，找不到时按烹调技法起草步骤
+ * 在本地按菜名、别名或主料查找菜谱，找不到时提供可填写的步骤标题
  * 参数 customName 为自定义菜名，customMaterialsText 为材料文本，existingRecipes 为当前菜谱列表
  * 返回包含来源标识、识别名与标准菜谱草稿的结果对象
  */
@@ -506,7 +457,7 @@ function resolveRecipeWithAiPipeline(customName, customMaterialsText, existingRe
     matchSource: "ai_fallback_synthesis",
     sourceLabel: "做法草稿",
     recognizedName: fallbackDraft.name,
-    message: "已按菜名和食材起草做法，保存前核对用量、火候和时间。",
+    message: "已整理食材和步骤标题，填上具体做法和调味时机再保存。",
     recipeDraft: fallbackDraft
   };
 }
@@ -517,6 +468,7 @@ function resolveRecipeWithAiPipeline(customName, customMaterialsText, existingRe
  */
 function buildRecipeSearchResult(recipe, cleanName, materialsList, matchSource, sourceLabel) {
   var draft = clonePlainData(recipe);
+  var additions = [];
   draft.guideKey = resolveRecipeGuideKey(recipe);
   if (recipe.videoId) {
     draft.videoId = recipe.videoId;
@@ -530,19 +482,24 @@ function buildRecipeSearchResult(recipe, cleanName, materialsList, matchSource, 
     if (countMatchedMaterials([material], draft.ingredients) > 0) {
       continue;
     }
+    additions.push(material);
     draft.ingredients.push({
       id: resolveIngredientIdByName(material, draft.ingredients.length + 1),
       name: material,
-      grams: 50,
+      grams: null,
       isMain: false
     });
+  }
+  var message = recipe.reviewReason || "参考「" + recipe.name + "」的做法，保存前可调整食材和步骤。";
+  if (additions.length) {
+    message = message + " 请补上" + additions.join("、") + "的用量和加入步骤。";
   }
   return {
     ok: true,
     matchSource: matchSource,
     sourceLabel: sourceLabel,
     recognizedName: recipe.name,
-    message: "参考「" + recipe.name + "」的做法，保存前可调整食材和步骤。",
+    message: message,
     recipeDraft: draft
   };
 }

@@ -19,9 +19,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # 两项检查仅用标准库和仓库内的离线资源
+      # 各项检查使用标准库和仓库内的离线资源
       - name: 检查代码风格
         run: python3 -B scripts/check_code_style.py
+
+      - name: 检查食材用量与调味步骤
+        run: python3 -B scripts/verify_recipe_review.py
 
       - name: 验证推荐、烹饪和离线资源
         run: node scripts/verify_logic.js

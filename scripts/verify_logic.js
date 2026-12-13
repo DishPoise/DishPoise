@@ -144,8 +144,12 @@ function verifyHomeView(context) {
   page.mealRequest = context.parseMealRequest("");
   var candidates = home.computed.homeSearchCandidates;
   var curated = candidates.call(page);
-  assertTrue(page.rankedEntries.length === context.RECIPE_CURATED_LIBRARY.length, "精选范围有误");
+  var baseCount = context.AI_EXTENDED_RECIPE_KB.length;
+  assertTrue(page.rankedEntries.length === context.RECIPE_CURATED_LIBRARY.length + baseCount, "精选范围有误");
   assertTrue(curated.length > 0, "精选应展示有文字步骤的菜谱");
+  for (var entry of curated) {
+    assertTrue(!entry.recipe.reviewReason && entry.recipe.steps.length, "待补菜谱混入精选");
+  }
   var limit = page.homeRecipeLimit;
   home.methods.handleLoadMoreHomeRecipes.call(page);
   assertTrue(page.homeRecipeLimit === limit * 2, "加载更多应追加一页");
@@ -159,7 +163,7 @@ function verifyHomeView(context) {
   var firstId = page.rankedEntries[0].recipe.id;
   var modern = candidates.call(page);
   var expectedCount = context.RECIPE_CURATED_LIBRARY.length + context.RECIPE_SEARCH_POOL.length;
-  assertTrue(modern.length === expectedCount, "海量菜谱应包含两个现代菜谱库");
+  assertTrue(modern.length === expectedCount + baseCount, "海量菜谱应包含两个现代菜谱库");
   assertTrue(page.rankedEntries[0].recipe.id === firstId, "搜索不能改变原推荐列表");
 
   /* 古籍不受现代菜谱的分类和快捷筛选限制 */
@@ -238,6 +242,10 @@ function verifySearchIntent(context) {
   var days = context.buildMealDays();
   var week = context.suggestWeek(ranked, days, [], 2, 35);
   assertTrue(week.length === 7, "自动安排应补齐七天");
+  for (var meal of week) {
+    var chosen = context.findRecipeInList(modern, meal.recipeId);
+    assertTrue(context.canRecommendRecipe(chosen), "自动菜单应排除待补菜谱");
+  }
   var unchanged = context.suggestWeek(ranked, days, week, 2, 35);
   assertTrue(unchanged.length === 0, "重复规划不能覆盖已有安排");
 }
@@ -334,6 +342,63 @@ function verifyTastePresets(context) {
   }
 }
 
+/* 逐道确认调料分配和整菜总量一致，避免把同一份调料重复加两次 */
+function verifyStepPortions(context) {
+  var recipes = context.RECIPES_DATA.concat(context.AI_EXTENDED_RECIPE_KB);
+  var cooking = context.createCookingView();
+  for (var dish of recipes) {
+    var totals = {};
+    for (var step of dish.steps) {
+      var page = { activeRecipe: dish, currentServings: 4, activeStep: step };
+      var portions = cooking.computed.stepAdditions.call(page);
+      assertTrue(portions.length === Object.keys(step.addGrams).length, dish.name + "含未列出的调料");
+      for (var portion of portions) {
+        assertTrue(portion.grams > 0, dish.name + "用量须大于零");
+        var amount = totals[portion.id] || 0;
+        totals[portion.id] = amount + portion.grams;
+      }
+    }
+    for (var item of dish.ingredients) {
+      if (!item.isMain) {
+        assertTrue(totals[item.id] === item.grams * 2, dish.name + "分次用量不符 " + item.name);
+      }
+    }
+  }
+
+  var tomato = context.findRecipeInList(recipes, "tomato_egg");
+  var form = context.createEditorFormFromRecipe(tomato);
+  form.name = "我的番茄炒蛋";
+  var renamed = context.normalizeRecipeEditorForm(form);
+  assertTrue(renamed.data.steps[0].addGrams.salt === 1, "改名后仍需保存分次用量");
+  form.steps[0].action = "番茄切片，鸡蛋打散";
+  var changed = context.normalizeRecipeEditorForm(form);
+  assertTrue(!changed.data.steps[0].addGrams, "修改配方后应清掉原来的调料分配");
+}
+
+/* 导入的待补菜谱可查看和收藏，但自动选菜只使用通过筛查的做法 */
+function verifyRecipeReview(context) {
+  var entries = context.buildRecipeSearchCatalog().items;
+  for (var entry of entries) {
+    assertTrue(context.canRecommendRecipe(entry.recipe), "相似菜谱候选含待补做法");
+  }
+  var example = context.RECIPE_SEARCH_POOL[0];
+  assertTrue(Boolean(example.reviewReason), "漏写调料的样例应带上待补说明");
+  var blocked = [{ recipe: example, totalScore: 999 }];
+  var choice = context.chooseDinner(blocked, new Set(), {}, 35);
+  assertTrue(choice === null, "待补的高分菜也不能入选自动菜单");
+  var saved = context.filterHomeRecipeEntries(blocked, "", "saved", [example.id]);
+  assertTrue(saved.length === 1, "此前收藏的待补菜谱仍可查看");
+  var noodles = entries.find(isScallionNoodles);
+  assertTrue(noodles.recipe.cookMinutes === null, "葱油拌面的单步计时不能用作总耗时");
+  var oil = context.findRecipeInList(noodles.recipe.ingredients, "cooking_oil");
+  assertTrue(oil.amountText === "100ml" && oil.grams === null, "食用油应保留原方毫升数");
+}
+
+/* 按菜名定位带有明确用油量的导入样例 */
+function isScallionNoodles(entry) {
+  return entry.recipe.name === "葱油拌面";
+}
+
 /* 运行原有业务检查和页面模块回归测试 */
 function runAllVerifications() {
   var ctx = createFrontendSandbox();
@@ -344,6 +409,8 @@ function runAllVerifications() {
   verifyIndependentTimers(ctx);
   verifyTagsAndImages(ctx);
   verifyMotion(ctx);
+  verifyStepPortions(ctx);
+  verifyRecipeReview(ctx);
   console.log("KITCHEN_TESTS_PASSED: shopping, search, ranking, planning, timers, OCR and photos");
 
   /* 1. 检查菜品图片与离线 Vant 4 运行时文件 */
@@ -398,6 +465,9 @@ function runAllVerifications() {
   var blankForm = ctx.createBlankEditorForm();
   blankForm.name = "家常香辣鸡丁";
   blankForm.flavorTagsText = "香辣 锅气";
+  assertTrue(!ctx.normalizeRecipeEditorForm(blankForm).valid, "空白菜谱应提示填写食材");
+  blankForm.ingredients[0].name = "鸡肉";
+  blankForm.steps[0].action = "鸡肉切丁，入锅炒熟";
   var normalizedForm = ctx.normalizeRecipeEditorForm(blankForm);
   assertTrue(normalizedForm.valid && normalizedForm.data.tasteVector.spicy >= 80, "菜谱表单规范化与风味推断异常");
 
@@ -537,6 +607,10 @@ function runAllVerifications() {
   );
 
   var customForm = ctx.createEditorFormFromAiDraft(fallbackRes.recipeDraft, "");
+  assertTrue(!ctx.normalizeRecipeEditorForm(customForm).valid, "草稿需要补充具体步骤");
+  customForm.steps[0].action = "火龙果去皮切块";
+  customForm.steps[1].action = "用烤箱烤到表面微干";
+  customForm.steps[2].action = "装盘后撒薄荷叶";
   var customNormalized = ctx.normalizeRecipeEditorForm(customForm);
   assertTrue(
     customNormalized.valid &&

@@ -2,6 +2,43 @@
 
 var TASTE_PROFILE_SCHEMA_VERSION = 5;
 
+// 旧版四道原始菜谱的校验值，用户改过任一字段就保留本机版本
+var PREVIOUS_DISH_CHECKSUMS = {
+  steamed_bass: 2696109691,
+  tomato_egg: 671400442,
+  garlic_broccoli: 858724189,
+  spicy_pork: 1455361962
+};
+
+/* 按旧版菜谱保存时的字段顺序计算校验值 */
+function dishChecksum(recipe) {
+  var text = JSON.stringify(recipe);
+  var checksum = 0;
+  for (var index = 0; index < text.length; index = index + 1) {
+    checksum = (checksum * 31 + text.charCodeAt(index)) % 4294967296;
+  }
+  return checksum;
+}
+
+/* 原位替换旧版样例，已删除的菜谱保持删除状态 */
+function upgradeOriginalDishes(recipes) {
+  var changed = false;
+  for (var index = 0; index < recipes.length; index = index + 1) {
+    var dish = recipes[index];
+    if (!dish || dish.isCustom || !PREVIOUS_DISH_CHECKSUMS[dish.id]) {
+      continue;
+    }
+    if (dishChecksum(dish) === PREVIOUS_DISH_CHECKSUMS[dish.id]) {
+      var replacement = findRecipeInList(RECIPES_DATA, dish.id);
+      if (replacement) {
+        recipes[index] = clonePlainData(replacement);
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
 /* 个人资料表单和本地存储使用相同的字段长度与人数范围 */
 var PROFILE_LIMITS = {
   nickname: 12,
@@ -175,8 +212,9 @@ function migrateLegacyRecipeCovers(recipeList) {
 function loadUserRecipesList() {
   var stored = readStoredJson(STORAGE_KEYS.recipes);
   if (Array.isArray(stored) && stored.length > 0) {
+    var upgraded = upgradeOriginalDishes(stored);
     var migrated = migrateLegacyRecipeCovers(stored);
-    if (migrated) {
+    if (migrated || upgraded) {
       saveUserRecipesList(stored);
     }
     return stored;

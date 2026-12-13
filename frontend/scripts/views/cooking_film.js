@@ -288,6 +288,9 @@ function createCookingFilm() {
 
   /* 优先展示原文提到的食材，展开后可核对整份菜谱 */
   function relevantFoods() {
+    if (this.additions && this.additions.length) {
+      return this.additions;
+    }
     var foods = ingredientsForStep(this.step, this.items);
     if (!foods.length) {
       foods = this.items;
@@ -333,7 +336,7 @@ function createCookingFilm() {
 
   return {
     template: "#cooking-film-template",
-    props: ["step", "items", "servings", "pictures", "unknownBase"],
+    props: ["step", "items", "servings", "pictures", "unknownBase", "additions"],
     data: createFilmState,
     mounted: observeFilm,
     beforeUnmount: releaseFilm,

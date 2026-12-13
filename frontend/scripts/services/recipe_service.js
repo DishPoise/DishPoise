@@ -190,6 +190,22 @@ function formatRecipeCostLabel(entry) {
   return "¥" + Number(entry.estimatedYuan).toFixed(1);
 }
 
+/* 每个自动选菜入口都要求有文字做法，并排除导入时标记为待补的菜谱 */
+function canRecommendRecipe(recipe) {
+  if (recipe.reviewReason || recipe.cookable === false || !recipe.steps || !recipe.steps.length) {
+    return false;
+  }
+  // 本机可能保存过旧版编辑器自动填入的示例步骤
+  if (!recipe.sourceType) {
+    for (var step of recipe.steps) {
+      if (!step.action || /按习惯完成本步|补充这一步的烹调|热油下锅翻炒均匀调味出锅|参考教学视频或个人习惯/.test(step.action)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 /* 按食材和忌口筛选公开菜谱并追加到列表，古籍不传忌口列表 */
 function appendLibraryEntries(entries, recipes, avoidIds, ingredientId) {
   for (var index = 0; index < recipes.length; index = index + 1) {

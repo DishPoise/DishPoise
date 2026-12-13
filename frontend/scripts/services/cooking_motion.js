@@ -62,6 +62,9 @@ var MOTION_GUIDES = {
 
 /* 只有标题和操作都对应时才采用专门的镜头，改写过的私房菜照常识别 */
 var HOUSE_MOTIONS = {
+  "调糖醋汁": { match: /香醋/, clips: ["mix"] },
+  "调鱼香汁": { match: /香醋/, clips: ["mix"] },
+  "炒出红油": { match: /豆瓣酱/, clips: ["oil", "stir"] },
   "切块打蛋液": { match: /番茄.*鸡蛋/, clips: ["tomato", "whisk"] },
   "热油滑炒鸡蛋": { match: /蛋液/, clips: ["egg"] },
   "煸炒番茄出沙": { match: /番茄/, clips: ["soften"] },

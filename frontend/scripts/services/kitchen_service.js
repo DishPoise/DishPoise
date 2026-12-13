@@ -69,6 +69,9 @@ function addRecipeNeeds(totals, recipe, servings) {
   for (var index = 0; index < recipe.ingredients.length; index = index + 1) {
     var item = recipe.ingredients[index];
     var key = pantryKey(item);
+    if (key === "water") {
+      continue;
+    }
     if (!totals[key]) {
       totals[key] = { id: key, name: item.name, grams: 0, notes: [] };
     }
@@ -149,7 +152,7 @@ function chooseDinner(entries, names, mainFoods, budget) {
   for (var index = 0; index < entries.length; index = index + 1) {
     var entry = entries[index];
     var recipe = entry.recipe;
-    if (names.has(recipe.name) || !recipe.steps.length || recipe.cookable === false) {
+    if (names.has(recipe.name) || !canRecommendRecipe(recipe)) {
       continue;
     }
     if (entry.hasPriceEstimate && entry.estimatedYuan > budget) {

@@ -1,8 +1,7 @@
 /* 菜谱草稿、表单校验和可编辑字段 */
 var EDITOR_DEFAULTS = {
   cookMinutes: 15,
-  mainIngredientCount: 2,
-  suggestedStepSeconds: 180
+  mainIngredientCount: 2
 };
 
 var DIFFICULTY_CHOICES = [
@@ -26,15 +25,8 @@ function createBlankEditorForm() {
     difficulty: 1,
     difficultyLabel: "新手",
     flavorTagsText: "家常 下饭",
-    ingredients: [
-      { id: "tomato", name: "番茄", grams: 260, isMain: true },
-      { id: "egg", name: "鲜鸡蛋", grams: 120, isMain: true },
-      { id: "salt", name: "食盐", grams: 3, isMain: false }
-    ],
-    steps: [
-      { title: "备料切配", heat: "常温备料", action: "洗净并切好主要食材。", timerSeconds: 0 },
-      { title: "下锅翻炒", heat: "中大火", action: "热油下锅翻炒均匀调味出锅。", timerSeconds: 90 }
-    ]
+    ingredients: [{ name: "", grams: null, isMain: true }],
+    steps: [{ title: "", heat: "", action: "", timerSeconds: 0 }]
   };
 }
 
@@ -45,7 +37,7 @@ function copyEditorIngredients(recipe) {
   for (index = 0; index < recipe.ingredients.length; index = index + 1) {
     var ingredient = recipe.ingredients[index];
     var displayName = ingredient.name;
-    if (!displayName) {
+    if (!displayName && ingredient.id) {
       displayName = findIngredientDisplayName(ingredient.id);
     }
     /* 来源未标注的克重留空，改编时仍可查看原始单位 */
@@ -53,6 +45,7 @@ function copyEditorIngredients(recipe) {
       amountText: ingredient.amountText || "",
       id: ingredient.id,
       name: displayName,
+      originalName: displayName,
       grams: ingredient.grams,
       isMain: Boolean(ingredient.isMain)
     });
@@ -61,7 +54,7 @@ function copyEditorIngredients(recipe) {
   return ingredientCopies;
 }
 
-/* 复制源菜谱的步骤，没有文字步骤时为编辑器准备两条可修改的提示 */
+/* 复制源菜谱的步骤，视频菜谱从空白步骤开始编辑 */
 function copyEditorSteps(recipe) {
   var stepCopies = [];
   var index = 0;
@@ -75,18 +68,7 @@ function copyEditorSteps(recipe) {
     });
   }
   if (stepCopies.length === 0) {
-    stepCopies.push({
-      title: "备料洗切",
-      heat: "常温备料",
-      action: "备齐" + recipe.name + "所需食材并清洗切配。",
-      timerSeconds: 0
-    });
-    stepCopies.push({
-      title: "按步骤烹调",
-      heat: "中大火",
-      action: "参考教学视频或个人习惯下锅翻炒煮熟即可出锅。",
-      timerSeconds: EDITOR_DEFAULTS.suggestedStepSeconds
-    });
+    stepCopies.push({ title: "", heat: "", action: "", timerSeconds: 0 });
   }
   return stepCopies;
 }
@@ -121,7 +103,8 @@ function createEditorFormFromRecipe(recipe) {
     difficultyLabel: recipe.difficultyLabel || "新手",
     flavorTagsText: resolvedTags.join(" "),
     ingredients: copyEditorIngredients(recipe),
-    steps: copyEditorSteps(recipe)
+    steps: copyEditorSteps(recipe),
+    originalDish: recipe
   };
 }
 
@@ -172,6 +155,11 @@ function normalizeEditorIngredients(rows) {
       ingredientName = findIngredientDisplayName(row.id);
     }
     var resolvedId = resolveIngredientIdByName(ingredientName, index + 1);
+    var isMain = index < EDITOR_DEFAULTS.mainIngredientCount;
+    if (row.id && row.originalName === ingredientName) {
+      resolvedId = row.id;
+      isMain = row.isMain;
+    }
     var avoidGroup = "";
     if (typeof INGREDIENT_AVOID_GROUPS === "object" && INGREDIENT_AVOID_GROUPS[resolvedId]) {
       avoidGroup = INGREDIENT_AVOID_GROUPS[resolvedId];
@@ -182,11 +170,36 @@ function normalizeEditorIngredients(rows) {
       name: ingredientName,
       grams: safeGrams,
       amountText: row.amountText || "",
-      isMain: index < EDITOR_DEFAULTS.mainIngredientCount
+      isMain: isMain
     });
   }
 
   return builtIngredients;
+}
+
+/* 改名、换图或改计时时保留分次用量，改动食材或做法后改用新配方 */
+function restoreStepPortions(source, ingredients, steps) {
+  if (!source || ingredients.length !== source.ingredients.length || steps.length !== source.steps.length) {
+    return;
+  }
+  for (var index = 0; index < ingredients.length; index = index + 1) {
+    var original = source.ingredients[index];
+    var item = ingredients[index];
+    if (item.id !== original.id || item.name !== original.name || item.grams !== original.grams) {
+      return;
+    }
+  }
+  for (var position = 0; position < steps.length; position = position + 1) {
+    if (steps[position].action !== source.steps[position].action) {
+      return;
+    }
+  }
+  for (var row = 0; row < steps.length; row = row + 1) {
+    var amounts = source.steps[row].addGrams;
+    if (amounts) {
+      steps[row].addGrams = clonePlainData(amounts);
+    }
+  }
 }
 
 /* 将表单步骤转换成跟做时需要的文字和计时信息 */
@@ -204,9 +217,6 @@ function normalizeEditorSteps(rows) {
       stepTitle = "步骤 " + String(index + 1);
     }
     var stepAction = String(step.action || "").trim();
-    if (stepAction.length === 0) {
-      stepAction = "按习惯完成本步烹调。";
-    }
     var confirmText = "完成本步";
     if (seconds > 0) {
       confirmText = "开始计时 · " + formatClockSeconds(seconds);
@@ -234,6 +244,22 @@ function normalizeRecipeEditorForm(editorForm) {
     return { valid: false, errorMessage: "请先填写菜品名称" };
   }
 
+  if (!editorForm.ingredients.length || !editorForm.steps.length) {
+    return { valid: false, errorMessage: "至少填一种食材和一个步骤" };
+  }
+  for (var item of editorForm.ingredients) {
+    if (!String(item.name || "").trim()) {
+      return { valid: false, errorMessage: "请填写食材名称或移除空行" };
+    }
+  }
+  for (var index = 0; index < editorForm.steps.length; index = index + 1) {
+    var step = editorForm.steps[index];
+    if (!String(step.action || "").trim()) {
+      var message = "请填写第 " + (index + 1) + " 步的具体做法";
+      return { valid: false, errorMessage: message };
+    }
+  }
+
   var parsedTags = splitFlavorTags(editorForm.flavorTagsText);
   if (parsedTags.length === 0) {
     parsedTags.push("家常");
@@ -241,6 +267,7 @@ function normalizeRecipeEditorForm(editorForm) {
 
   var builtIngredients = normalizeEditorIngredients(editorForm.ingredients);
   var builtSteps = normalizeEditorSteps(editorForm.steps);
+  restoreStepPortions(editorForm.originalDish, builtIngredients, builtSteps);
   var resolvedImage = String(editorForm.image || "").trim();
   if (resolvedImage.length === 0 || isLegacySvgCoverUrl(resolvedImage)) {
     resolvedImage = selectCoverImageForDraft(cleanName, parsedTags.join(" "), builtIngredients);

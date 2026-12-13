@@ -94,7 +94,7 @@ function createLibraryView() {
 
   /* 根据加载进度构建现代菜谱列表，用编号消除重复导入 */
   function modernRecipes() {
-    var recipes = this.recipes.slice();
+    var recipes = this.recipes.concat(AI_EXTENDED_RECIPE_KB);
     if (this.loadedLibraries >= 1) {
       recipes = recipes.concat(RECIPE_CURATED_LIBRARY);
     }

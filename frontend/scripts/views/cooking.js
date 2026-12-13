@@ -182,6 +182,25 @@ function createCookingView() {
     return getMeasuredRecipeIngredients(this.activeRecipe, this.currentServings);
   }
 
+  /* 按用餐人数换算本步实际加入量，与下方整道菜合计区分 */
+  function stepAdditions() {
+    var step = this.activeStep;
+    var portions = [];
+    if (!step || !step.addGrams) {
+      return portions;
+    }
+    var base = this.activeRecipe.baseServings || BASE_SERVINGS_DEFAULT;
+    // 按下锅顺序排列，同一行文字和量具共用一次换算结果
+    for (var id of Object.keys(step.addGrams)) {
+      var item = findRecipeInList(this.activeRecipe.ingredients, id);
+      if (item) {
+        var portion = { id: id, name: item.name, grams: step.addGrams[id] };
+        portions.push(buildMeasuredIngredient(portion, this.currentServings, base));
+      }
+    }
+    return portions;
+  }
+
   /*
    * 计算当前烹饪步骤对象
    */
@@ -322,6 +341,7 @@ function createCookingView() {
       activeNutrition: computeActiveNutrition,
       measuredIngredients: computeMeasuredIngredients,
       activeStep: computeActiveStep,
+      stepAdditions: stepAdditions,
       recipeTools: computeRecipeTools
     },
     methods: {

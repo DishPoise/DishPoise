@@ -37,7 +37,7 @@ BULLET = re.compile(r"^\s*[-*+]\s+(.+)$")
 FIRE_PATTERN = re.compile(r"中大火|中小火|大火|中火|小火|微波炉高火")
 TIME_PATTERN = re.compile(r"(\d+(?:\.\d+)?)\s*(小时|分钟|秒钟|秒|min\b|s\b)", re.I)
 TIME_RANGE = re.compile(r"\d\s*(?:[-–—~～至到]|或)\s*\d")
-TOTAL_TIME_PATTERN = re.compile(r"(?:全程|预计|预估|大约|约需|总共)(?:制作|烹饪|用时|需要|耗时|为|约|大)?\s*(\d+(?:\.\d+)?)\s*(小时|分钟)")
+TOTAL_TIME_PATTERN = re.compile(r"(?:全程|总共|总耗时|总用时)(?:制作|烹饪|用时|需要|耗时|为|约|大)?\s*(\d+(?:\.\d+)?)\s*(小时|分钟)")
 VARIANT_PATTERN = re.compile(r"简易版|进阶版|稍加复杂|复杂版本|简化版本|第二种做法|第一种做法")
 INGREDIENT_IDS = {
     "番茄": "tomato", "西红柿": "tomato", "鸡蛋": "egg", "西兰花": "broccoli",
@@ -180,7 +180,7 @@ def step_timer(action):
     return round(seconds)
 
 
-def estimate_recipe_minutes(text, steps):
+def estimate_recipe_minutes(text):
     """读取原文明确写出的总时长，未写总时长时保留为空"""
     found = TOTAL_TIME_PATTERN.search(text)
     if found:
@@ -189,12 +189,7 @@ def estimate_recipe_minutes(text, steps):
         if unit == "小时":
             value = value * 60
         return round(value)
-    timed_seconds = 0
-    for step in steps:
-        timed_seconds = timed_seconds + step["timerSeconds"]
-    if timed_seconds == 0:
-        return None
-    return round(timed_seconds / 60)
+    return None
 
 
 def read_taste_tags(title, category, text):
@@ -314,7 +309,7 @@ def read_recipe(archive, member, path, photos):
         "sourceUrl": SOURCE_URL + quote(path), "amountLines": amount_lines,
         "notes": notes, "ingredients": ingredients, "steps": steps, "photos": photo_list
     }
-    recipe["cookMinutes"] = estimate_recipe_minutes(recipe_text, steps)
+    recipe["cookMinutes"] = estimate_recipe_minutes(recipe_text)
 
     phases = []
     for step in steps:

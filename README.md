@@ -10,6 +10,14 @@
 
 品牌短标题使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng)，菜谱标题使用 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)。本地版本分别为 KitchenBrush 和 KitchenSerif，保留所需字形和原始 OFL 文件。未收录的字使用系统字体显示。
 
+## 跟着步骤放调料
+
+[宫保鸡丁的糖醋汁](docs/screenshots/seasoning.png) · [四人份番茄炒蛋](docs/screenshots/portions.png)
+
+「本步加入」列出当前步骤要放的调料，随人数换算。以两人份鲜汁番茄炒蛋为例，打蛋时加 1 克盐，炒番茄时再加 3 克。点「整道菜」可查看备料总量。10 道内置家常菜有分步用量，导入菜谱按原方显示。
+
+调味顺序参考 The Woks of Life 的[宫保鸡丁](https://thewoksoflife.com/kung-pao-chicken/)、[鱼香茄子](https://thewoksoflife.com/fish-fragrant-eggplant-yuxiang-qiezi/)和[麻婆豆腐](https://thewoksoflife.com/ma-po-tofu-real-deal/)。配料按项目的两人份版本调整。鱼和鸡肉的中心温度、虾仁的熟度提示参考 [FoodSafety.gov](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)。
+
 ## 口味偏好
 
 [连续范围选择](docs/screenshots/taste.png) · [保存后的首页推荐](docs/screenshots/taste_result.png)
@@ -161,11 +169,13 @@ python scripts/dev_server.py
 
 打开「今日 → 新建菜谱」，在「找相似菜谱」输入菜名和手头食材。可以用「黑椒可乐焖鸡翅」试搜。点击「采用参考做法」后，可以继续修改用量和步骤。保存后进入烹饪页，在「参考做法」查看图片或展开视频。清蒸鲈鱼的做法图片可离线查看，哔哩哔哩视频需要联网。
 
-在线搜谱使用 DeepSeek 从本地初筛过的候选菜谱中选择一道。配置密钥后，点击搜索会将本次菜名、食材和候选摘要发送给 DeepSeek。服务端从环境变量读取密钥，搜索结果只包含所选菜谱的编号，教程来自项目维护的素材表。缺少密钥或在线服务无法使用时，页面会按菜名、别名和主料在本地匹配。缺少相似菜谱时，可以先填入做法草稿，再调整食材和步骤。
+在线搜谱使用 DeepSeek 从本地初筛过的候选菜谱中选择一道。配置密钥后，点击搜索会将本次菜名、食材和候选摘要发送给 DeepSeek。服务端从环境变量读取密钥，搜索结果只包含所选菜谱的编号，教程来自项目维护的素材表。缺少密钥或在线服务无法使用时，页面会按菜名、别名和主料在本地匹配。缺少相似菜谱时，编辑器保留输入的食材，按技法列出步骤标题，填好做法后保存。
 
 ## 统一食谱数据
 
-首页先显示个人菜谱，随后分批加载 695 道精选和 2,141 道扩展菜谱，按同一套规则重排。默认精选隐藏没有文字步骤的菜谱，并合并同名做法。「全部菜谱」可查看不同版本和视频索引。「古籍档案」在首次切换时单独加载 4,923 条资料。「古籍档案」按原书展示用料和做法。
+初次安装后，「为你挑的」展示 10 道整理过的家常菜和 90 道通过文字筛查的导入菜谱。口味、忌口、库存和个人菜谱会影响结果。自动菜单、菜价推荐和 AI 帮选共用筛查结果。
+
+「全部菜谱」保留 2,846 条现代记录，包括视频、待补做法和同名版本。点开可查看待核对的食材、用量或步骤。原有收藏仍能打开。「古籍档案」单独收录 4,923 条原文。
 
 菜谱数量、下载网址和文件位置集中在 `scripts/import_recipe_libraries.py` 开头。运行导入工具会从固定提交下载缺失来源文件，并重建统一目录与许可记录。重复运行会得到相同编号。
 
@@ -208,6 +218,7 @@ python -B scripts/dev_server.py
 
 ```powershell
 python scripts/check_code_style.py
+python -B scripts/verify_recipe_review.py
 node scripts/verify_logic.js
 npm run test:mobile
 ```

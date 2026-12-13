@@ -13,6 +13,7 @@ from zipfile import ZipFile
 import import_howtocook
 import recipe_vocab_data
 from recipe_quality import clean_food_rows
+from recipe_review import review_recipes
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "frontend" / "data"
@@ -1380,6 +1381,7 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
 
     # 4. 第一层：现代精选互动菜谱（695 道）
     clean_food_rows(curated_recipes)
+    review_recipes(curated_recipes)
     curated_json = json.dumps(curated_recipes, ensure_ascii=False, separators=(",", ":"))
     CURATED_OUTPUT_FILE.write_text(
         "/* 第一层：现代精选互动菜谱库（含 HowToCook、川菜复原版、三明治，统一 Schema） */\n"
@@ -1389,6 +1391,7 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
 
     # 5. 第二层：现代海量检索池（下厨房严选 1,500 道 + 食用手册 B站视频索引）
     clean_food_rows(search_pool_recipes)
+    review_recipes(search_pool_recipes)
     pool_json = json.dumps(search_pool_recipes, ensure_ascii=False, separators=(",", ":"))
     SEARCH_POOL_OUTPUT_FILE.write_text(
         "/* 第二层：现代海量菜谱检索池（含下厨房精选语料与食用手册视频菜谱索引，统一 Schema） */\n"
@@ -1397,6 +1400,8 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
     )
 
     # 6. 按需异步加载的古籍档案 JSON（不阻塞首屏解析）
+    for recipe in historical_recipes:
+        recipe["reviewReason"] = "古籍原文"
     hist_json = json.dumps(historical_recipes, ensure_ascii=False, separators=(",", ":"))
     HISTORICAL_JSON_FILE.write_text(hist_json, encoding="utf-8")
 

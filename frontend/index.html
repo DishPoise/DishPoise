@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles/page_details.css?v=20261212m">
   <link rel="stylesheet" href="styles/kitchen.css?v=20261212m">
   <link rel="stylesheet" href="styles/cookbook.css?v=20261212m">
-  <link rel="stylesheet" href="styles/cooking_film.css?v=20261212m">
+  <link rel="stylesheet" href="styles/cooking_film.css?v=1.1.0">
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
   <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
 </head>
@@ -122,9 +122,10 @@
       <button v-if="manual" class="film-auto" type="button" @click="chooseManual('')">退出手动示范</button>
       <div v-if="items.length && (step || manual)" class="film-food">
         <div class="film-heading">
-          <strong>{{ servings }} 人份 · 整道菜合计</strong>
-          <button v-if="items.length > relevantFoods.length" type="button" @click="toggleAmounts">
-            <span v-if="showAmounts">收起用量</span><span v-else>全部 {{ items.length }} 项</span>
+          <strong v-if="additions && additions.length && !showAmounts">{{ servings }} 人份 · 本步量具</strong>
+          <strong v-else>{{ servings }} 人份 · 整道菜合计</strong>
+          <button v-if="items.length > relevantFoods.length || (additions && additions.length)" type="button" @click="toggleAmounts">
+            <span v-if="showAmounts">收起用量</span><span v-else>整道菜 {{ items.length }} 项</span>
           </button>
         </div>
         <small v-if="unknownBase" class="amount-caution">原方未注明人数，克数为估算值。其他用量沿用原文。</small>
@@ -447,6 +448,7 @@
                   <div class="recipe-row-sub">
                     {{ getRecipeMinutesLabel(entry.recipe) }} · {{ entry.recipe.difficultyLabel || '家常做法' }}<span v-if="entry.hasNutritionData"> · {{ entry.perServingKcal }}千卡</span>
                   </div>
+                  <div v-if="entry.recipe.reviewReason && entry.recipe.steps.length" class="recipe-review">{{ entry.recipe.reviewReason }}</div>
                   <div v-if="stock.length && entry.stockMatch" class="stock-hint">
                     已有 {{ entry.stockMatch.found }}/{{ entry.stockMatch.total }} 种食材
                   </div>
@@ -660,6 +662,7 @@
             <span v-if="activeRecipeCost.hasPriceEstimate">约 {{ getRecipeCostLabel(activeRecipeCost) }}</span>
             <span v-if="activeNutrition.hasReliableData">{{ activeNutrition.perServingKcal }} 千卡/人</span>
           </div>
+          <p v-if="activeRecipe.reviewReason && activeRecipe.steps.length" class="recipe-review">{{ activeRecipe.reviewReason }} · 可改编为私房菜补全做法</p>
           <div v-if="editingNote" class="note-editor">
             <textarea ref="noteField" rows="2" v-model="draftNote" :maxlength="noteLimit" aria-label="我的下厨笔记" placeholder="比如，下回多留点汤汁拌饭。"></textarea>
             <div>
@@ -810,10 +813,15 @@
             </div>
           </div>
 
+          <p v-if="stepAdditions.length" class="step-additions">
+            <strong>本步加入</strong>
+            <span v-for="portion in stepAdditions" :key="portion.id">{{ portion.name }} {{ portion.grams }} 克</span>
+          </p>
           <cooking-film v-if="!focusCooking"
             :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)"
             :key="activeRecipe.id + ':' + currentStepIndex"
             :step="activeStep"
+            :additions="stepAdditions"
             :items="measuredIngredients"
             :servings="currentServings"
             :pictures="foodPictures"
@@ -1748,7 +1756,7 @@
                 v-model.number="stRow.timerSeconds"
                 type="number"
                 min="0"
-                max="3600"
+                max="10800"
                 class="editor-input timer-input"
                 placeholder="秒(0无)"
               >
@@ -1773,7 +1781,7 @@
               v-model="stRow.action"
               type="text"
               class="editor-input"
-              placeholder="输入这一步的具体操作说明"
+              placeholder="写清什么时候放调料、用什么火、做到什么程度"
             >
           </div>
         </div>
@@ -1912,10 +1920,15 @@
         <h2>{{ activeStep.title }}</h2>
         <strong v-if="activeStep.heat" class="focus-heat">{{ activeStep.heat }}</strong>
         <p class="focus-copy">{{ activeStep.action }}</p>
+        <p v-if="stepAdditions.length" class="step-additions">
+          <strong>本步加入</strong>
+          <span v-for="portion in stepAdditions" :key="portion.id">{{ portion.name }} {{ portion.grams }} 克</span>
+        </p>
         <cooking-film
           :key="activeRecipe.id + ':' + currentStepIndex"
           :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)"
           :step="activeStep"
+          :additions="stepAdditions"
           :items="measuredIngredients"
           :servings="currentServings"
           :pictures="foodPictures"
@@ -2055,52 +2068,52 @@
   <script src="data/ingredient_aliases.js?v=20261212m"></script>
   <script src="data/nutrition_table.js?v=20261212m"></script>
   <script src="data/kitchen_units.js?v=20261212m"></script>
-  <script src="data/recipes.js?v=20261212m"></script>
+  <script src="data/recipes.js?v=1.1.0"></script>
   <script src="data/recipe_guides.js?v=20261212m"></script>
-  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.0.1"></script>
-  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.0.1"></script>
+  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.1.0"></script>
+  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.1.0"></script>
 
   <script src="data/photo_credits.js"></script>
-  <script src="scripts/services/kitchen_service.js"></script>
+  <script src="scripts/services/kitchen_service.js?v=1.1.0"></script>
   <script src="scripts/services/search_intent.js"></script>
   <script src="scripts/services/tag_reader.js"></script>
 
   <!-- 核心业务与持久化服务 -->
   <script src="scripts/services/heat_guide.js?v=20261212m"></script>
-  <script src="scripts/services/cooking_motion.js?v=1.0.1"></script>
-  <script src="scripts/services/measure_service.js?v=1.0.1"></script>
+  <script src="scripts/services/cooking_motion.js?v=1.1.0"></script>
+  <script src="scripts/services/measure_service.js?v=1.1.0"></script>
   <script src="scripts/services/nutrition_service.js?v=20261212m"></script>
-  <script src="scripts/services/taste_engine.js?v=20261213a"></script>
+  <script src="scripts/services/taste_engine.js?v=1.1.0"></script>
   <script src="scripts/services/taste_preferences.js?v=20261213a"></script>
   <script src="scripts/services/cook_timer.js?v=20261212m"></script>
-  <script src="scripts/services/recipe_service.js?v=20261213a"></script>
+  <script src="scripts/services/recipe_service.js?v=1.1.0"></script>
   <script src="scripts/services/cover_service.js?v=20261212m"></script>
-  <script src="scripts/services/editor_service.js?v=20261212m"></script>
+  <script src="scripts/services/editor_service.js?v=1.1.0"></script>
   <script src="scripts/services/market_service.js?v=20261212m"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
-  <script src="scripts/services/ai_recipe_resolver.js?v=1.0.1"></script>
+  <script src="scripts/services/ai_recipe_resolver.js?v=1.1.0"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=20261213a"></script>
+  <script src="scripts/services/storage_service.js?v=1.1.0"></script>
 
   <!-- 定制厨具与开屏矢量插画 -->
   <script src="scripts/views/icons.js?v=20261212m"></script>
   <script src="scripts/views/press_feedback.js?v=20261212m"></script>
 
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
-  <script src="scripts/views/library.js"></script>
+  <script src="scripts/views/library.js?v=1.1.0"></script>
   <script src="scripts/views/kitchen.js"></script>
   <script src="scripts/views/navigation.js?v=20261212m"></script>
-  <script src="scripts/views/home.js?v=1.0.1"></script>
+  <script src="scripts/views/home.js?v=1.1.0"></script>
   <script src="scripts/views/market.js?v=20261212m"></script>
-  <script src="scripts/views/cooking_film.js?v=20261212m"></script>
-  <script src="scripts/views/cooking.js?v=20261213a"></script>
+  <script src="scripts/views/cooking_film.js?v=1.1.0"></script>
+  <script src="scripts/views/cooking.js?v=1.1.0"></script>
   <script src="scripts/views/timer.js?v=20261212m"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/taste.js?v=20261213a"></script>
   <script src="scripts/views/profile.js?v=20261212m"></script>
   <script src="scripts/views/region.js?v=20261212m"></script>
-  <script src="scripts/views/editor.js?v=20261212m"></script>
+  <script src="scripts/views/editor.js?v=1.1.0"></script>
   <script src="scripts/app.js?v=20261213a"></script>
 </body>
 </html>

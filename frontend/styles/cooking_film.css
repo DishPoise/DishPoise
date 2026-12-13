@@ -1,3 +1,30 @@
+/* 把分次投放的调料放到步骤旁边，整道菜合计保留在下方 */
+.step-additions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--leaf);
+  background: var(--leaf-wash);
+  color: var(--zw-ink);
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.step-additions strong {
+  color: var(--leaf);
+  white-space: nowrap;
+}
+
+.recipe-review {
+  margin: 5px 0;
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 /* 每个步骤的短片、火候与份量共用一个教学区域 */
 .film {
   min-width: 0;

@@ -6,7 +6,7 @@ function createHomeView() {
     recipeRegexMaxLength: 80,
     recipeRegexTimeoutMs: 1200,
     homeRecipePageSize: 24,
-    historicalArchiveUrl: "data/recipe_historical_archive.json?v=1.0.1",
+    historicalArchiveUrl: "data/recipe_historical_archive.json?v=1.1.0",
     archiveTimeoutMs: 15000
   };
   var featureRange = 48;
@@ -121,9 +121,14 @@ function createHomeView() {
     }
     var names = new Set();
     var result = [];
+    var choosing = page.homeLibraryMode === "recommended";
+    var personal = page.homeQuickFilter === "saved" || page.homeQuickFilter === "custom";
     for (var index = 0; index < entries.length; index = index + 1) {
       var entry = entries[index];
       var recipe = entry.recipe;
+      if (choosing && !personal && !canRecommendRecipe(recipe)) {
+        continue;
+      }
       if (page.fridgeOnly && entry.stockMatch.found === 0) {
         continue;
       }
@@ -131,7 +136,7 @@ function createHomeView() {
         continue;
       }
       if (page.homeLibraryMode === "recommended" && page.homeQuickFilter === "all") {
-        if (names.has(recipe.name) || (!query && !recipe.steps.length)) {
+        if (names.has(recipe.name)) {
           continue;
         }
         names.add(recipe.name);
@@ -155,14 +160,20 @@ function createHomeView() {
     if (!entries.length && !this.mealRequest.summary) {
       entries = this.rankedEntries;
     }
-    if (!entries.length) {
+    var ready = [];
+    for (var entry of entries) {
+      if (canRecommendRecipe(entry.recipe)) {
+        ready.push(entry);
+      }
+    }
+    if (!ready.length) {
       this.aiMessage = "试试放宽时间或预算";
       return;
     }
     var page = this;
     var revision = this.searchRevision;
     this.aiWaiting = true;
-    var body = buildMealRequest(query, entries);
+    var body = buildMealRequest(query, ready);
     requestApiJson("POST", API_CONFIG.recipeSearchPath, body, receivePick);
 
     /* 旧请求、未知编号及网络错误不改变当前搜索 */
@@ -297,9 +308,13 @@ function createHomeView() {
   /* 菜价页只渲染首批关联菜，更多结果可在首页查看 */
   function marketEntries() {
     var result = [];
-    var limit = Math.min(this.rankedEntries.length, settings.homeRecipePageSize);
-    for (var index = 0; index < limit; index = index + 1) {
-      var entry = this.rankedEntries[index];
+    for (var entry of this.rankedEntries) {
+      if (result.length >= settings.homeRecipePageSize) {
+        break;
+      }
+      if (!canRecommendRecipe(entry.recipe)) {
+        continue;
+      }
       result.push(ensureWrappedRecipeEntry(entry, this.userTasteProfile, this.marketPrices, this.currentServings));
     }
     return result;
@@ -367,6 +382,9 @@ function createHomeView() {
    */
   function computeHomeEmptyDescription() {
     if (this.homeSearchQuery.trim()) {
+      if (this.homeLibraryMode === "recommended" && this.homeQuickFilter === "all") {
+        return "精选里没找到，试试「全部菜谱」里的其他做法和视频。";
+      }
       return "没有找到符合搜索条件的菜谱";
     }
     if (this.isEmptyBecauseOfAvoid) {

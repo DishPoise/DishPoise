@@ -196,6 +196,13 @@ function filmPlaying() {
 async function checkMotionControls(page) {
   const focus = page.locator(".focus-screen");
   await page.waitForFunction(filmPlaying);
+  // 番茄炒蛋先用一克盐打蛋，整道菜合计四克
+  const amounts = focus.locator(".film-food");
+  assert.match(await focus.locator(".step-additions").innerText(), /食盐 1 克/);
+  assert.match(await amounts.innerText(), /食盐\s*1 g/);
+  await amounts.getByText("整道菜 6 项").click();
+  assert.match(await amounts.innerText(), /食盐\s*4 g/);
+  await amounts.getByText("收起用量").click();
   const film = focus.locator(".film-controls");
   await film.getByText("暂停", { exact: true }).click();
   await focus.getByText("俯视", { exact: true }).click();

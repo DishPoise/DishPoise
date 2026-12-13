@@ -56,7 +56,7 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
   if (!hasExactGrams) {
     var fallbackText = String(ingredient.amountText || "").trim();
     if (fallbackText.length === 0) {
-      fallbackText = "适量";
+      fallbackText = "用量待补";
     }
     return {
       id: ingredient.id,
