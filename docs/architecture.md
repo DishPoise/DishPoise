@@ -159,6 +159,12 @@ python -B scripts/dev_server.py
 
 Android 的在线搜谱还需在 [api_client.js](../frontend/scripts/services/api_client.js) 的 `androidBaseUrl` 填写手机能访问的 HTTPS 服务地址。在线搜谱与「自创」的云函数分开配置。
 
+## Android 城市与权限
+
+[城市定位插件](../android/app/src/main/java/com/zaowei/recipe/CityLocationPlugin.java)只申请大致位置。它先核对应用权限和系统位置服务，再查找五分钟内、误差半径不超过十公里的系统位置。找不到合适的记录时，插件同时尝试系统允许的网络、融合和卫星定位。先取得有效位置就取消其他请求，最长等十秒。网页端只用坐标匹配本机省市表，扩展同步只保存选定的省市和区划代码。
+
+[提醒权限](../frontend/scripts/services/reminder_access.js)分别检查通知与准时提醒。Android 14 起，用联网条件安排后台任务需要在清单中声明 [ACCESS_NETWORK_STATE](https://developer.android.com/about/versions/14/behavior-changes-14)。应用还会向系统查询已登记的任务，确认后台更新确实开启。
+
 ## Android 更新通道
 
 [版本查询](../android/app/src/main/java/com/zaowei/recipe/UpdateSource.java)先读东京项目公开桶 `dishpoise-updates` 的 `latest.json`。如果请求失败或格式有误，就读个人仓库的最新正式发布记录。手机只缓存上次成功检查的时间和版本摘要，缓存不能触发安装。

@@ -8,6 +8,16 @@ async function verifyMarkdown(browser, serveLocal, loaded) {
   await page.route("**/*", serveLocal);
   await page.goto("http://localhost/index.html");
   await page.waitForFunction(loaded);
+  // 初始菜可以编辑，列表、左滑和编辑弹窗中都没有删除入口
+  const original = page.locator(".recipe-swipe-card").filter({ has: page.locator('[title="编辑菜谱"]') }).first();
+  await original.waitFor();
+  assert.equal(await original.locator('[title="删除菜谱"]').count(), 0);
+  assert.equal(await original.getByText("删除", { exact: true }).count(), 0);
+  await original.locator('[title="编辑菜谱"]').click();
+  await page.locator(".editor-actions").waitFor();
+  assert.equal(await page.locator(".editor-actions").getByText("删除菜谱").count(), 0);
+  await page.reload();
+  await page.waitForFunction(loaded);
   await page.getByText("新建菜谱", { exact: true }).click();
   const title = page.getByPlaceholder("例如：家常红烧茄子");
   const ingredient = page.getByPlaceholder("输入或选择材料").first();
@@ -45,7 +55,18 @@ async function verifyMarkdown(browser, serveLocal, loaded) {
   assert.equal(saved.ingredients[0].id, "cucumber");
   assert.equal(saved.steps[0].heat, "常温");
   assert.equal(saved.steps[0].actionMarkdown, text);
+  await page.evaluate(openPrivateDish);
+  await page.locator(".editor-actions").getByText("删除菜谱").click();
+  await page.locator(".van-dialog").getByText("确认删除").click();
+  await page.locator(".editor-actions").waitFor({ state: "hidden" });
+  assert.notEqual((await page.evaluate(readPrivateRecipe)).id, saved.id);
   await page.close();
+}
+
+// 由正式编辑入口打开临时创建的菜谱，检查私房菜仍能确认后删除
+function openPrivateDish() {
+  const app = document.querySelector("#app")._vnode.component.proxy;
+  app.handleOpenEditRecipe(app.recipes[0]);
 }
 
 // 临时浏览器只创建了一道私房菜

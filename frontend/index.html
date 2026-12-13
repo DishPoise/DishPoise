@@ -426,7 +426,7 @@
                       @click.stop="handleOpenEditRecipe(entry.recipe)">
                       <van-icon name="edit" size="17"></van-icon>
                     </button>
-                    <button v-if="isUserEditableRecipe(entry.recipe)" type="button" class="subtle-icon-btn" title="删除菜谱"
+                    <button v-if="canDeleteRecipe(entry.recipe.id)" type="button" class="subtle-icon-btn" title="删除菜谱"
                       @click.stop="handleRequestDeleteRecipe(entry.recipe)">
                       <van-icon name="delete-o" size="17"></van-icon>
                     </button>
@@ -436,7 +436,7 @@
               <template #right>
                 <van-button square type="warning" :text="getEditLabels(entry.recipe).action" class="swipe-btn-tall"
                   @click="handleOpenEditRecipe(entry.recipe)"></van-button>
-                <van-button v-if="isUserEditableRecipe(entry.recipe)" square type="danger" text="删除"
+                <van-button v-if="canDeleteRecipe(entry.recipe.id)" square type="danger" text="删除"
                   class="swipe-btn-tall" @click="handleRequestDeleteRecipe(entry.recipe)"></van-button>
               </template>
             </van-swipe-cell>
@@ -1336,16 +1336,17 @@
             </div>
 
             <div class="profile-action-row">
-              <van-button type="primary" plain round size="small" icon="aim" :loading="locatingRegion"
+              <van-button v-if="!locatingRegion" type="primary" plain round size="small" icon="aim"
                 @click="handleLocateUserRegion">
                 一键定位当前地区
               </van-button>
+              <van-button v-else plain round size="small" @click="stopLocating">取消定位</van-button>
               <van-button plain round size="small" icon="guide-o" @click="handleToggleRegionPicker">
                 {{ regionPickerLabel }}
               </van-button>
             </div>
 
-            <p v-if="regionLocateMessage" class="profile-inline-note">{{ regionLocateMessage }}</p>
+            <p v-if="regionLocateMessage" class="profile-inline-note" role="status">{{ regionLocateMessage }}</p>
 
             <!-- 省市选择器 -->
             <div v-if="showInlineRegionPicker" class="profile-region-picker-box">
@@ -1830,7 +1831,7 @@
         </div>
 
         <div class="editor-actions">
-          <van-button v-if="editorMode === 'edit'" type="danger" plain round size="small"
+          <van-button v-if="editorMode === 'edit' && canDeleteRecipe(editorForm.editingId)" type="danger" plain round size="small"
             @click="handleDeleteFromEditor">
             删除菜谱
           </van-button>
@@ -1947,7 +1948,7 @@
           <button class="row-action" @click="removeTimer(timer)">清除</button>
         </div>
         <div v-if="supportsReminders" class="kitchen-row">
-          <span class="helper" role="status">{{ reminderMessage || "锁屏后也能收到计时提醒" }}</span>
+          <span class="helper" role="status">{{ reminderMessage || "可在这里检查锁屏提醒权限" }}</span>
           <button type="button" class="row-action" :disabled="checkingReminders"
             @click="enableTimerReminders">开启锁屏提醒</button>
         </div>
@@ -2115,7 +2116,7 @@
   <script src="data/creation_rules.js?v=1.15.0"></script>
   <script src="scripts/services/taste_engine.js?v=1.15.0"></script>
   <script src="scripts/services/taste_preferences.js?v=1.13.0"></script>
-  <script src="scripts/services/reminder_access.js?v=1.7.1"></script>
+  <script src="scripts/services/reminder_access.js?v=1.16.1"></script>
   <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
   <script src="scripts/services/recipe_service.js?v=1.8.0"></script>
   <script src="scripts/services/cover_service.js?v=20261212m"></script>
@@ -2149,7 +2150,7 @@
   <script src="scripts/views/library.js?v=1.2.0"></script>
   <script src="scripts/views/kitchen.js?v=1.15.0"></script>
   <script src="scripts/views/navigation.js?v=1.14.1"></script>
-  <script src="scripts/views/updates.js?v=1.16.0"></script>
+  <script src="scripts/views/updates.js?v=1.16.1"></script>
   <script src="scripts/views/home.js?v=1.15.0"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.15.0"></script>
@@ -2159,7 +2160,7 @@
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
   <script src="scripts/views/cooking.js?v=1.15.0"></script>
-  <script src="scripts/views/timer.js?v=1.13.0"></script>
+  <script src="scripts/views/timer.js?v=1.16.1"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/meal_rating.js?v=1.14.0"></script>
@@ -2170,8 +2171,8 @@
   <script src="scripts/views/kitchen_cloud.js?v=1.15.0"></script>
   <script src="scripts/views/account.js?v=1.15.0"></script>
   <script src="scripts/views/profile.js?v=1.14.0"></script>
-  <script src="scripts/views/region.js?v=1.14.0"></script>
-  <script src="scripts/views/editor.js?v=1.14.0"></script>
+  <script src="scripts/views/region.js?v=1.16.1"></script>
+  <script src="scripts/views/editor.js?v=1.16.1"></script>
   <script src="scripts/app.js?v=1.15.0"></script>
 </body>
 

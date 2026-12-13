@@ -46,6 +46,9 @@ function mockReminderAccess() {
   /* 模拟用户设置好通知后回到应用 */
   function openSettings() {
     state.settings = state.settings + 1;
+    if (state.unchanged) {
+      return { enabled: true };
+    }
     state.enabled = true;
     state.permission = "granted";
     return status();
@@ -59,6 +62,9 @@ function mockReminderAccess() {
   /* 模拟用户允许准时提醒 */
   function allowAlarm() {
     state.alarmPages = state.alarmPages + 1;
+    if (state.unchanged) {
+      return { exact_alarm: "granted" };
+    }
     state.exact = "granted";
     return alarm();
   }
@@ -116,6 +122,18 @@ async function readReminderState() {
   return window.reminderTest;
 }
 
+/* 模拟系统设置页已经关掉，但闹钟和通知开关没有真的生效 */
+function unchangedSettings(kind) {
+  window.reminderTest.unchanged = true;
+  if (kind === "timer") {
+    window.reminderTest.exact = "denied";
+    return timerAccess(true);
+  }
+  window.reminderTest.permission = "denied";
+  window.reminderTest.enabled = false;
+  return timerAccess(true);
+}
+
 /* 依次验证主动申请、普通通知、取消、跳转设置和准时提醒 */
 async function verifyPermissions(page) {
   await page.evaluate(mockReminderAccess);
@@ -137,6 +155,14 @@ async function verifyPermissions(page) {
   assert.equal(state.settings, 1);
   assert.equal(state.alarmPages, 1);
   assert.deepEqual(state.scheduled, [false]);
+  var alarmOff = page.evaluate(unchangedSettings, "timer");
+  await dialog.getByText("准时提醒", { exact: true }).waitFor();
+  await dialog.getByText("去设置").click();
+  assert.deepEqual(await alarmOff, { enabled: true, exact: false });
+  var notifyOff = page.evaluate(unchangedSettings, "notifications");
+  await dialog.getByText("开启通知", { exact: true }).waitFor();
+  await dialog.getByText("去设置").click();
+  assert.deepEqual(await notifyOff, { enabled: false, exact: false });
   await page.reload();
 }
 

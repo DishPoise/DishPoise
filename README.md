@@ -14,7 +14,7 @@
   <img src="docs/screenshots/creation.png" width="31%" alt="自创一道，给同一组食材选两种菜系">
 </p>
 
-[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 120 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
+[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.16.1-26.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 120 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
 
 ## 从冰箱到餐桌
 
@@ -46,7 +46,7 @@
 
 ## 近期更新
 
-- **1.16.0**　安卓测试版新增备用更新通道。断网后恢复连接会重新检查，安装包下载失败时自动换源。
+- **1.16.1**　安卓定位可以随时取消，应用会核对通知和安装授权是否生效。初始菜谱保留编辑入口，不能删除。
 - **1.15.0**　厨艺和饮食目标参与选菜。新增可单独开启的扩展同步，自创菜会检查忌口别名和辣度冲突。
 - **1.14.1**　五个栏目共用常驻标题栏。修正菜谱列表右侧的细线和自创页按钮的间距，只选食材也能生成教程。
 

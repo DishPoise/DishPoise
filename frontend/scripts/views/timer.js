@@ -26,6 +26,28 @@ function createTimerView() {
     this.refreshTimers();
     this.reminderMessage = "";
     this.timerListOpen = true;
+    this.refreshReminderState();
+  }
+
+  /* 打开计时面板或回到前台时只读取当前授权，不在用户点按钮前弹出设置页 */
+  async function refreshReminderState() {
+    if (!this.supportsReminders || this.checkingReminders || !this.timerListOpen || document.hidden) {
+      return;
+    }
+    try {
+      var enabled = await allowNotifications("timer", false);
+      if (!enabled) {
+        this.reminderMessage = "尚未允许计时通知，当前仅在前台提醒";
+        return;
+      }
+      var exact = await allowExactTimer(notificationPlugin(), false);
+      this.reminderMessage = "已允许普通通知，锁屏后提醒可能延后";
+      if (exact) {
+        this.reminderMessage = "已允许计时通知和准时提醒";
+      }
+    } catch (error) {
+      this.reminderMessage = "暂时无法读取系统通知设置";
+    }
   }
 
   /* 从计时面板重新授权后，为仍在运行的任务补上锁屏提醒 */
@@ -358,6 +380,7 @@ function createTimerView() {
   function resumeCooking() {
     this.refreshTimers();
     this.updateWakeLock();
+    this.refreshReminderState();
   }
 
   /* 页面只需要一个定时回调来更新所有任务 */
@@ -403,6 +426,7 @@ function createTimerView() {
       handlePrevStep: methodPrevStep,
       handlePrimaryStepAction: methodPrimaryStepAction,
       showTimers: showTimers,
+      refreshReminderState: refreshReminderState,
       enableTimerReminders: enableTimerReminders,
       setCookingFocus: setCookingFocus,
       saveTimers: saveTimers,

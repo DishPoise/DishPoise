@@ -159,8 +159,22 @@ function setLocationScenario(scenario) {
     return { coords: { latitude: 36.6512, longitude: 117.1201 } };
   }
 
+  /* 模拟手机迟迟不回调，保留一次迟到的结果以验证手选城市不会被覆盖 */
+  function waitForFix(resolve) {
+    window.finishCityLookup = resolve;
+  }
+
+  /* 记录页面有没有通知手机停止定位 */
+  function cancel() {
+    window.cancelledCityLookup = true;
+  }
+
   /* 按选定的场景返回坐标或定位错误 */
   async function locate() {
+    if (scenario === "DELAY") {
+      window.cancelledCityLookup = false;
+      return new Promise(waitForFix);
+    }
     if (scenario === "OK") {
       return cityPosition();
     }
@@ -172,8 +186,33 @@ function setLocationScenario(scenario) {
   window.Capacitor = {
     getPlatform: platform,
     isPluginAvailable: available,
-    Plugins: { CityLocation: { locate: locate, openSettings: cityPosition } }
+    Plugins: { CityLocation: { locate: locate, openSettings: cityPosition, cancel: cancel } }
   };
+}
+
+/* 已经选好城市后才拿到另一座城市的坐标 */
+function finishLateLookup() {
+  window.finishCityLookup({ coords: { latitude: 36.6512, longitude: 117.1201 } });
+  return window.cancelledCityLookup;
+}
+
+/* 用户可以主动取消或改用手选，系统没有响应时页面也能自动恢复 */
+async function verifyCityWait(page, locate) {
+  await page.evaluate(setLocationScenario, "DELAY");
+  await locate.click();
+  await page.getByText("取消定位", { exact: true }).click();
+  assert.equal(await page.evaluate(finishLateLookup), true);
+  await locate.click();
+  await page.getByText("手动选择省市", { exact: true }).click();
+  await page.getByPlaceholder("快速搜省份或城市，如 成都 / 广东").fill("成都");
+  await page.locator(".profile-region-picker-box button").filter({ hasText: "成都市" }).click();
+  assert.equal(await page.evaluate(finishLateLookup), true);
+  const city = page.locator(".profile-region-main");
+  await city.filter({ hasText: "成都市" }).waitFor();
+  await locate.click();
+  await page.getByText(/暂时没收到位置/).waitFor({ timeout: 17000 });
+  assert.equal(await page.evaluate(finishLateLookup), true);
+  assert.match(await city.innerText(), /成都市/);
 }
 
 /* 检查系统设置返回、手动选择和两个保存入口 */
@@ -195,6 +234,7 @@ async function checkProfileSettings(page) {
   await locate.click();
   await page.locator(".van-dialog").getByText("去设置").click();
   await page.locator(".profile-region-main").filter({ hasText: "济南市" }).waitFor();
+  await verifyCityWait(page, locate);
   await page.getByPlaceholder("给自己起个好听的昵称").fill("联调厨房");
   await page.locator(".nav-save-pill").click();
   await main.waitFor();

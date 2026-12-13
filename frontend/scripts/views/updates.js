@@ -228,7 +228,11 @@ function createUpdateView() {
         }
       }
       await plugin.reminders({ enabled: enabled });
-      this.backgroundUpdates = enabled;
+      var actual = await plugin.status();
+      this.backgroundUpdates = actual.background === true;
+      if (enabled && !this.backgroundUpdates) {
+        vant.showToast("后台任务未生效，请检查通知和后台运行设置");
+      }
     } catch (error) {
       vant.showToast("后台提醒设置失败，请检查系统通知设置");
     } finally {
@@ -283,12 +287,19 @@ function createUpdateView() {
       this.installPermissionNeeded = info.needsPermission;
       if (info.needsPermission) {
         await plugin.permission();
+        var checked = await plugin.status();
+        this.installPermissionNeeded = checked.needsPermission;
+        if (checked.needsPermission) {
+          this.updateMessage = "安装来源权限仍未开启，安装包已保留";
+        }
         return;
       }
       await plugin.install({ code: this.updateRelease.code });
     } catch (error) {
       this.updateMessage = error.message || "请重新下载或打开发布页";
-      this.updatePhase = "idle";
+      if (!this.installPermissionNeeded) {
+        this.updatePhase = "idle";
+      }
     }
   }
 

@@ -50,12 +50,17 @@ public class UpdateJob extends JobService {
 
     /** 查询用户是否主动开启了后台更新通知 */
     static boolean enabled(Context context) {
-        return automatic(context) && settings(context).getBoolean(ENABLED, false);
+        if (!automatic(context) || !settings(context).getBoolean(ENABLED, false)) {
+            return false;
+        }
+        JobScheduler scheduler = context.getSystemService(JobScheduler.class);
+        return scheduler != null && scheduler.getPendingJob(JOB_ID) != null
+            && ReminderSettingsPlugin.allowsUpdates(context);
     }
 
     /** 系统选择联网且适合运行的时机，关闭后取消任务及已有通知 */
     static boolean configure(Context context, boolean enable) {
-        if (enable && !automatic(context)) {
+        if (enable && (!automatic(context) || !ReminderSettingsPlugin.allowsUpdates(context))) {
             return false;
         }
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
@@ -72,6 +77,10 @@ public class UpdateJob extends JobService {
             if (scheduler.schedule(job.build()) != JobScheduler.RESULT_SUCCESS) {
                 return false;
             }
+        }
+        // 某些系统会拒绝登记后台任务，只有确实能查到任务才记为开启
+        if (enable && scheduler.getPendingJob(JOB_ID) == null) {
+            return false;
         }
         settings(context).edit().putBoolean(ENABLED, enable).apply();
         return true;

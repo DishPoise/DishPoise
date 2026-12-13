@@ -35,7 +35,9 @@ async function allowNotifications(purpose, interactive) {
   var permission = await plugin.checkPermissions();
   var canAsk = permission.display === "prompt" || permission.display === "prompt-with-rationale";
   if (interactive && canAsk) {
-    permission = await plugin.requestPermissions();
+    // 重新读取系统状态，不能把弹窗关闭当作授权成功
+    await plugin.requestPermissions();
+    permission = await plugin.checkPermissions();
   }
   var settings = reminderSettings();
   if (!settings) {
@@ -43,7 +45,7 @@ async function allowNotifications(purpose, interactive) {
   }
   var options = { purpose: purpose };
   var state = await settings.status(options);
-  if (state.enabled) {
+  if (permission.display === "granted" && state.enabled === true) {
     return true;
   }
   if (!interactive) {
@@ -62,8 +64,8 @@ async function allowNotifications(purpose, interactive) {
   if (!accepted) {
     return false;
   }
-  var checked = await settings.open(options);
-  return checked.enabled;
+  await settings.open(options);
+  return allowNotifications(purpose, false);
 }
 
 /* 精确闹钟是单独的系统开关，跳过时仍能安排普通通知 */
@@ -81,7 +83,8 @@ async function allowExactTimer(plugin, interactive) {
     if (!accepted) {
       return false;
     }
-    var checked = await plugin.changeExactNotificationSetting();
+    await plugin.changeExactNotificationSetting();
+    var checked = await plugin.checkExactNotificationSetting();
     return checked.exact_alarm === "granted";
   } catch (error) {
     return false;
@@ -97,7 +100,9 @@ async function checkTimerAccess(manual) {
     return { enabled: false, exact: false };
   }
   var exact = await allowExactTimer(notificationPlugin(), interactive);
-  return { enabled: true, exact: exact };
+  // 系统设置里可以同时改动通知和闹钟，返回后再确认通知没有被关掉
+  var stillAllowed = await allowNotifications("timer", false);
+  return { enabled: stillAllowed, exact: stillAllowed && exact };
 }
 
 /* 等待系统授权时不重复打开弹窗 */

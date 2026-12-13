@@ -8,10 +8,12 @@ import android.net.Uri;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 
 import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.PermissionChecker;
 import androidx.core.location.LocationManagerCompat;
 import androidx.core.util.Consumer;
 
@@ -25,6 +27,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** 点击一键定位时申请大致位置，坐标只用于设备内匹配城市 */
 @CapacitorPlugin(
     name = "CityLocation",
@@ -34,15 +39,32 @@ import com.getcapacitor.annotation.PermissionCallback;
 )
 public class CityLocationPlugin extends Plugin {
     private static final String LOCATION = "city";
-    private static final int TIMEOUT_MS = 15000;
-    private static final String[] PROVIDERS = {"fused", LocationManager.NETWORK_PROVIDER};
+    // 各来源共用十秒，不能让一个没有回调的来源占满其他来源的等待时间
+    private static final int TIMEOUT_MS = 10000;
+    // 只使用手机在大致位置权限下允许访问的来源，部分系统不提供融合定位
+    private static final String[] PROVIDERS = {
+        LocationManager.NETWORK_PROVIDER, "fused", LocationManager.GPS_PROVIDER
+    };
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private CityRequest pending;
+    private volatile CityRequest pending;
+
+    /** 同时核对 Android 运行时权限和系统对当前应用的实际位置访问限制 */
+    private PermissionState cityPermission() {
+        PermissionState state = getPermissionState(LOCATION);
+        if (state != PermissionState.GRANTED) {
+            return state;
+        }
+        int result = PermissionChecker.checkSelfPermission(getContext(), Manifest.permission.ACCESS_COARSE_LOCATION);
+        if (result == PermissionChecker.PERMISSION_GRANTED) {
+            return PermissionState.GRANTED;
+        }
+        return PermissionState.DENIED;
+    }
 
     /** 每次请求都先检查授权，系统不再弹窗时引导用户打开应用详情 */
     @PluginMethod
     public void locate(PluginCall call) {
-        PermissionState state = getPermissionState(LOCATION);
+        PermissionState state = cityPermission();
         if (state == PermissionState.GRANTED) {
             locateWithPermission(call);
         } else if (state == PermissionState.DENIED) {
@@ -55,7 +77,7 @@ public class CityLocationPlugin extends Plugin {
     /** 用户同意后接着定位，拒绝时保留手选入口 */
     @PermissionCallback
     private void afterPermission(PluginCall call) {
-        PermissionState state = getPermissionState(LOCATION);
+        PermissionState state = cityPermission();
         if (state == PermissionState.GRANTED) {
             locateWithPermission(call);
         } else if (state == PermissionState.DENIED) {
@@ -69,7 +91,7 @@ public class CityLocationPlugin extends Plugin {
     @PluginMethod
     public void openSettings(PluginCall call) {
         Intent intent;
-        if (getPermissionState(LOCATION) == PermissionState.GRANTED) {
+        if (cityPermission() == PermissionState.GRANTED) {
             intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
         } else {
             Uri app = Uri.parse("package:" + getContext().getPackageName());
@@ -97,85 +119,192 @@ public class CityLocationPlugin extends Plugin {
             call.reject("请打开手机的位置服务", "LOCATION_SETTINGS");
             return;
         }
-        if (pending != null) {
-            pending.stop();
-        }
-        pending = new CityRequest(call, manager);
-        pending.nextProvider();
+        handler.post(new StartRequest(call, manager));
     }
 
-    /** 先试系统融合定位，再试网络定位，两个来源共用一次超时 */
+    /** 在主线程统一处理开始、回调和取消，避免两个来源同时更新城市 */
+    private final class StartRequest implements Runnable {
+        private final PluginCall call;
+        private final LocationManager manager;
+
+        /** 记住已经获得授权的这次操作 */
+        StartRequest(PluginCall call, LocationManager manager) {
+            this.call = call;
+            this.manager = manager;
+        }
+
+        /** 新请求替代旧请求时，先通知旧页面停止等待 */
+        @Override
+        public void run() {
+            if (pending != null) {
+                pending.cancel();
+            }
+            pending = new CityRequest(call, manager);
+            pending.start();
+        }
+    }
+
+    /** 取消只针对当前这次定位，用户手选城市或离开设置时不再获取位置 */
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        handler.post(new CancelRequest());
+        call.resolve();
+    }
+
+    /** 与定位回调按相同的队列顺序处理取消请求 */
+    private final class CancelRequest implements Runnable {
+        /** 没有正在进行的请求时无需清理 */
+        @Override
+        public void run() {
+            if (pending != null) {
+                pending.cancel();
+            }
+        }
+    }
+
+    /** 最近有效位置可以直接用，否则让不同来源同时尝试，采用第一个有效结果 */
     private final class CityRequest implements Consumer<Location>, Runnable {
         private final PluginCall call;
         private final LocationManager manager;
-        private final CancellationSignal signal = new CancellationSignal();
-        private int index;
+        private final List<CancellationSignal> signals = new ArrayList<CancellationSignal>();
+        private int remaining;
 
-        /** 记住本次请求，超时后停止向系统订阅位置 */
+        /** 为每次定位保留独立的回调和取消信号 */
         CityRequest(PluginCall call, LocationManager manager) {
             this.call = call;
             this.manager = manager;
-            handler.postDelayed(this, TIMEOUT_MS);
         }
 
-        /** 兼容未提供融合定位的机型 */
-        void nextProvider() {
-            while (index < PROVIDERS.length) {
-                String provider = PROVIDERS[index];
-                index = index + 1;
+        /** 先查已授权的系统缓存，不主动唤醒定位硬件 */
+        private CityFix recentFix() {
+            CityFix best = null;
+            for (String provider : PROVIDERS) {
                 try {
-                    if (manager.isProviderEnabled(provider)) {
-                        LocationManagerCompat.getCurrentLocation(
-                            manager, provider, signal, ContextCompat.getMainExecutor(getContext()), this
-                        );
-                        return;
+                    CityFix fix = readFix(manager.getLastKnownLocation(provider));
+                    if (fix != null && fix.newerThan(best)) {
+                        best = fix;
                     }
-                } catch (SecurityException error) {
-                    stop();
-                    call.reject("请允许大致位置权限", "APP_SETTINGS");
-                    return;
-                } catch (IllegalArgumentException error) {
-                    // 当前机型缺少此位置来源，继续尝试下一个
+                } catch (SecurityException | IllegalArgumentException unavailable) {
+                    // 部分机型只允许读取网络位置，继续检查其他来源
                 }
             }
-            stop();
-            call.reject("暂时无法定位，请检查网络或手动选择城市");
+            return best;
         }
 
-        /** 用户离开或本次定位结束时清理监听 */
-        void stop() {
-            handler.removeCallbacks(this);
-            signal.cancel();
+        /** 系统缓存和实时回调共用同一套判断，防止过期位置覆盖手动选择 */
+        private CityFix readFix(Location location) {
+            if (location == null || !location.hasAccuracy()) {
+                return null;
+            }
+            CityFix fix = new CityFix(location.getLatitude(), location.getLongitude(),
+                location.getElapsedRealtimeNanos(), location.getAccuracy());
+            if (!fix.usable(SystemClock.elapsedRealtimeNanos())) {
+                return null;
+            }
+            return fix;
+        }
+
+        /** 每个来源独立订阅，某一项不可用时继续等待其他来源 */
+        void start() {
+            CityFix cached = recentFix();
+            if (cached != null) {
+                finish(cached);
+                return;
+            }
+            handler.postDelayed(this, TIMEOUT_MS);
+            for (String provider : PROVIDERS) {
+                requestProvider(provider);
+            }
+            if (remaining == 0) {
+                fail();
+            }
+        }
+
+        /** 大致位置权限可能只够使用部分来源，缺少某一项不代表整个应用被拒绝 */
+        private void requestProvider(String provider) {
+            try {
+                if (!manager.isProviderEnabled(provider)) {
+                    return;
+                }
+                CancellationSignal signal = new CancellationSignal();
+                LocationManagerCompat.getCurrentLocation(manager, provider, signal,
+                    ContextCompat.getMainExecutor(getContext()), this);
+                signals.add(signal);
+                remaining = remaining + 1;
+            } catch (SecurityException | IllegalArgumentException unavailable) {
+                // 忽略未授权或当前手机没有安装的单个位置来源
+            }
+        }
+
+        /** 先断开请求与页面的联系，再取消剩余监听，忽略稍后抵达的旧回调 */
+        private void stop() {
             if (pending == this) {
                 pending = null;
             }
+            handler.removeCallbacks(this);
+            for (CancellationSignal signal : signals) {
+                signal.cancel();
+            }
+            signals.clear();
         }
 
-        /** 只把有效结果交给发起本次定位的页面 */
-        @Override
-        public void accept(Location location) {
-            if (pending != this) {
-                return;
-            }
-            if (location == null) {
-                nextProvider();
-                return;
-            }
+        /** 手动选择或导航离开后，不再保留未结束的页面请求 */
+        void cancel() {
+            stop();
+            call.reject("已停止定位", "CANCELLED");
+        }
+
+        /** 坐标只交给本机的省市列表做匹配 */
+        private void finish(CityFix fix) {
             stop();
             JSObject coords = new JSObject();
-            coords.put("latitude", location.getLatitude());
-            coords.put("longitude", location.getLongitude());
+            coords.put("latitude", fix.latitude);
+            coords.put("longitude", fix.longitude);
             JSObject response = new JSObject();
             response.put("coords", coords);
             call.resolve(response);
         }
 
-        /** 超时后让用户重试或手选城市 */
+        /** 一个来源返回空值时，其他正在工作的来源仍有机会完成 */
+        @Override
+        public void accept(Location location) {
+            if (pending != this) {
+                return;
+            }
+            CityFix fix = readFix(location);
+            if (fix != null) {
+                finish(fix);
+                return;
+            }
+            remaining = remaining - 1;
+            if (remaining == 0) {
+                fail();
+            }
+        }
+
+        /** 在等待期间用户可能关闭权限或位置服务，失败时重新判断原因 */
+        private void fail() {
+            stop();
+            if (cityPermission() != PermissionState.GRANTED) {
+                call.reject("请允许大致位置权限", "APP_SETTINGS");
+            } else if (!LocationManagerCompat.isLocationEnabled(manager)) {
+                call.reject("请打开手机的位置服务", "LOCATION_SETTINGS");
+            } else {
+                call.reject("暂时没收到手机的位置，可打开 Wi-Fi 后重试或手动选择城市", "NO_FIX");
+            }
+        }
+
+        /** 超时前再查一次，兼容手机已经拿到位置、回调却迟迟没送到的情况 */
         @Override
         public void run() {
-            if (pending == this) {
-                stop();
-                call.reject("定位超时，请重试或手动选择城市");
+            if (pending != this) {
+                return;
+            }
+            CityFix cached = recentFix();
+            if (cached != null) {
+                finish(cached);
+            } else {
+                fail();
             }
         }
     }
@@ -183,8 +312,6 @@ public class CityLocationPlugin extends Plugin {
     /** 页面销毁时终止尚未完成的单次定位 */
     @Override
     protected void handleOnDestroy() {
-        if (pending != null) {
-            pending.stop();
-        }
+        handler.post(new CancelRequest());
     }
 }

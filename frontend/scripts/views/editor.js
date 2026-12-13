@@ -40,7 +40,7 @@ function createEditorView() {
   }
 
   /*
-   * 判断一道菜是否属于用户可编辑删除的本地菜谱（招牌或自建私房菜）
+   * 判断菜谱能否直接编辑，初始菜谱保留编辑功能
    * 参数 recipe 为菜谱对象
    * 返回布尔值
    */
@@ -49,6 +49,15 @@ function createEditorView() {
       return false;
     }
     return findRecipeInList(this.recipes, recipe.id) !== null;
+  }
+
+  /* 同时核对初始编号和当前厨房的私房菜标记，改过名字的初始菜仍不能删除 */
+  function canDeleteRecipe(id) {
+    if (!id || findRecipeInList(RECIPES_DATA, id)) {
+      return false;
+    }
+    var dish = findRecipeInList(this.recipes, id);
+    return Boolean(dish && dish.isCustom === true);
   }
 
   /* 根据菜谱是否属于个人菜谱库，决定编辑入口的三个文案 */
@@ -376,6 +385,10 @@ function createEditorView() {
 
   /* 删除指定菜谱后，如果用户正在查看它，就切回第一道菜 */
   function executeRecipeDeletionById(page, recipeId) {
+    // 确认框打开期间可能切换账号，实际写入前重新核对当前菜谱
+    if (!page.canDeleteRecipe(recipeId)) {
+      return;
+    }
     if (page.recipes.length <= 1) {
       vant.showToast("请至少保留一道菜谱");
       return;
@@ -402,6 +415,10 @@ function createEditorView() {
 
   /* 先确认再删除，避免误触时丢失私房菜 */
   function methodRequestDeleteRecipe(recipe) {
+    if (!recipe || !this.canDeleteRecipe(recipe.id)) {
+      return;
+    }
+    var session = activeKitchen;
     var page = this;
     var targetId = recipe.id;
     var message = "确认要从菜谱库中移除「" + recipe.name + "」吗？";
@@ -412,7 +429,9 @@ function createEditorView() {
 
     /* 等待确认期间即使切换了菜谱，仍按原来的编号删除 */
     function confirmDeleteCurrentRecipe() {
-      executeRecipeDeletionById(page, targetId);
+      if (activeKitchen === session) {
+        executeRecipeDeletionById(page, targetId);
+      }
     }
   }
 
@@ -457,6 +476,7 @@ function createEditorView() {
     },
     methods: {
       isUserEditableRecipe: methodIsUserEditableRecipe,
+      canDeleteRecipe: canDeleteRecipe,
       handleOpenCreateRecipe: methodOpenCreateRecipe,
       handleOpenEditRecipe: methodOpenEditRecipe,
       handleRunAiRecipeResolve: methodRunAiRecipeResolve,

@@ -82,6 +82,10 @@ function mockAndroidUpdates() {
 
   /* 模拟系统设置页授予权限后返回 */
   function permission() {
+    if (!window.updateTest.permissionPageSeen) {
+      window.updateTest.permissionPageSeen = true;
+      return;
+    }
     needsPermission = false;
     document.dispatchEvent(new Event("visibilitychange"));
   }
@@ -253,6 +257,9 @@ async function checkUpdatePage(page) {
   await sheet.getByText("取消下载").click();
   await sheet.getByText("已取消下载").waitFor();
   await download.click();
+  await sheet.getByText("去系统设置").click();
+  await sheet.getByText("安装来源权限仍未开启，安装包已保留").waitFor();
+  assert.equal((await page.evaluate(updateActions)).installed, 0);
   await sheet.getByText("去系统设置").click();
   await sheet.getByText("继续安装").waitFor();
   const before = await page.evaluate(updateActions);

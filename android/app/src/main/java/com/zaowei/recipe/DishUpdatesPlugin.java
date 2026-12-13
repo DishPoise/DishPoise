@@ -2,12 +2,14 @@ package com.zaowei.recipe;
 
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.pm.PackageInfoCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.io.File;
@@ -193,7 +195,25 @@ public class DishUpdatesPlugin extends Plugin implements UpdateTransfer.Progress
     /** 打开本应用的安装来源设置 */
     @PluginMethod
     public void permission(PluginCall call) {
-        showPage(call, installer.permissionPage());
+        if (!installer.needsPermission()) {
+            call.resolve();
+            return;
+        }
+        try {
+            startActivityForResult(call, installer.permissionPage(), "afterInstallPermission");
+        } catch (RuntimeException error) {
+            call.reject("请在系统设置中允许饭事有谱安装应用");
+        }
+    }
+
+    /** 打开设置不代表用户同意，回到应用后再核对安装来源权限 */
+    @ActivityCallback
+    private void afterInstallPermission(PluginCall call, ActivityResult result) {
+        if (call != null) {
+            JSObject state = new JSObject();
+            state.put("needsPermission", installer.needsPermission());
+            call.resolve(state);
+        }
     }
 
     /** 安装前再次确认缓存文件仍然属于用户选中的版本 */

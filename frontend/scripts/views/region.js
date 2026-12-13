@@ -1,11 +1,16 @@
 /* 组装地区选择和定位的 Vue 配置，供主页面组合使用 */
 function createRegionView() {
-  var locationRevision = 0;
+  // 系统定位最多等十秒，额外留两秒接收原生回调。网页只复用五分钟内的位置
+  var requestTimeoutMs = 12000;
+  var maxRadiusMeters = 10000;
   var locationOptions = {
     enableHighAccuracy: false,
     timeout: 8000,
     maximumAge: 300000
   };
+  var locationRevision = 0;
+  var timeoutId = null;
+  var activeLocator = null;
 
   /* 初次打开时创建地区选择和定位的页面状态 */
   function createRegionState() {
@@ -71,6 +76,9 @@ function createRegionView() {
    * 展开或收起页面内嵌的省市选择器
    */
   function methodToggleRegionPicker() {
+    if (this.locatingRegion) {
+      this.stopLocating();
+    }
     this.showInlineRegionPicker = !this.showInlineRegionPicker;
     if (this.showInlineRegionPicker) {
       this.selectedRegionProvinceName = this.accountState.regionProvince || DEFAULT_ACCOUNT_STATE.regionProvince;
@@ -82,6 +90,7 @@ function createRegionView() {
    * 参数 provinceName 为选中的省份全称
    */
   function methodSelectRegionProvince(provinceName) {
+    this.stopLocating();
     this.selectedRegionProvinceName = provinceName;
     var province = findChinaProvinceByName(provinceName);
     if (province && Array.isArray(province.cities) && province.cities.length === 1) {
@@ -144,6 +153,14 @@ function createRegionView() {
       this.showLocationFailure(missingCoordinatesMessage);
       return;
     }
+    if (Math.abs(coordinates.latitude) > 90 || Math.abs(coordinates.longitude) > 180) {
+      this.showLocationFailure(missingCoordinatesMessage);
+      return;
+    }
+    if ((coordinates.latitude === 0 && coordinates.longitude === 0) || coordinates.accuracy > maxRadiusMeters) {
+      this.showLocationFailure("位置误差太大，请手动选择城市");
+      return;
+    }
     var matched = findNearestChinaRegion(coordinates.latitude, coordinates.longitude);
     this.accountState.regionProvince = matched.province;
     this.accountState.regionCity = matched.city;
@@ -158,10 +175,15 @@ function createRegionView() {
   }
 
   /* 只有定位服务关闭或系统已停止弹出权限框时，才需要去设置 */
-  async function locateOnAndroid(plugin) {
+  async function locateOnAndroid(plugin, request) {
     try {
       return await plugin.locate();
     } catch (error) {
+      if (request !== locationRevision) {
+        return null;
+      }
+      // 用户决定是否打开系统设置时，暂停页面计时，避免确认期间就被判为超时
+      window.clearTimeout(timeoutId);
       if (error.code === "DENIED") {
         await vant.showConfirmDialog({
           title: "使用大致位置",
@@ -169,6 +191,10 @@ function createRegionView() {
           confirmButtonText: "重新申请",
           cancelButtonText: "手动选择"
         });
+        if (request !== locationRevision) {
+          return null;
+        }
+        watchLocation(this, request);
         return plugin.locate();
       }
       if (error.code !== "APP_SETTINGS" && error.code !== "LOCATION_SETTINGS") {
@@ -184,6 +210,10 @@ function createRegionView() {
         confirmButtonText: "去设置",
         cancelButtonText: "手动选择"
       });
+      if (request !== locationRevision) {
+        return null;
+      }
+      watchLocation(this, request);
       return plugin.openSettings();
     }
   }
@@ -197,20 +227,36 @@ function createRegionView() {
     navigator.geolocation.getCurrentPosition(resolve, reject, locationOptions);
   }
 
+  /* 系统或浏览器没有发回任何结果时，页面仍能结束等待，不会覆盖原来的城市 */
+  function watchLocation(page, request) {
+    window.clearTimeout(timeoutId);
+    timeoutId = window.setTimeout(endWait, requestTimeoutMs);
+
+    /* 作废请求编号后，即使稍后拿到了位置，也不会改动用户手动选择的城市 */
+    function endWait() {
+      if (request === locationRevision) {
+        page.stopLocating();
+        page.showLocationFailure("暂时没收到位置，可打开 Wi-Fi 后重试或手动选择城市");
+      }
+    }
+  }
+
   /* 每次点击定位只发起一个请求，手选城市或离开设置后丢弃迟到的结果 */
   async function methodLocateUserRegion() {
     if (this.locatingRegion) {
       return;
     }
     this.locatingRegion = true;
-    this.regionLocateMessage = "正在请求位置权限并匹配最近城市…";
+    this.regionLocateMessage = "正在获取大致位置，也可以直接手动选择省市";
     locationRevision = locationRevision + 1;
     var request = locationRevision;
+    watchLocation(this, request);
     var bridge = getAndroidBridge();
     try {
       var position = null;
       if (bridge && bridge.isPluginAvailable("CityLocation")) {
-        position = await locateOnAndroid(bridge.Plugins.CityLocation);
+        activeLocator = bridge.Plugins.CityLocation;
+        position = await locateOnAndroid.call(this, activeLocator, request);
       } else {
         position = await new Promise(browserPosition);
       }
@@ -230,14 +276,29 @@ function createRegionView() {
         reason = error.message;
       }
       this.showLocationFailure(reason);
+    } finally {
+      if (request === locationRevision) {
+        window.clearTimeout(timeoutId);
+        activeLocator = null;
+      }
     }
   }
 
   /* 手选和离开设置时清除本次定位的等待状态 */
-  function stopLocating() {
+  async function stopLocating() {
+    window.clearTimeout(timeoutId);
+    var locator = activeLocator;
+    activeLocator = null;
     locationRevision = locationRevision + 1;
     this.locatingRegion = false;
     this.regionLocateMessage = "";
+    if (locator && typeof locator.cancel === "function") {
+      try {
+        await locator.cancel();
+      } catch (error) {
+        // 页面已丢弃旧请求，原生定位也会按自己的时限结束
+      }
+    }
   }
 
   /* 保存或返回后，前一页的定位状态随之结束 */
@@ -249,6 +310,7 @@ function createRegionView() {
 
   return {
     data: createRegionState,
+    beforeUnmount: stopLocating,
     watch: { profileSubPage: regionPageChanged },
     computed: {
       accountRegionDisplayText: computeAccountRegionDisplayText,
