@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -21,6 +22,7 @@
   <link rel="stylesheet" href="styles/markdown.css?v=1.14.0">
   <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
 </head>
+
 <body>
   <!-- 两个做菜视图复用这一套教学模板，演示片和灶台计时分别控制 -->
   <template id="cooking-film-template">
@@ -35,20 +37,9 @@
         </div>
 
         <div v-if="!failed || !missingPicture" class="film-stage">
-          <video
-            v-if="!failed && movieUrl"
-            :key="fileStem"
-            ref="movie"
-            :src="movieUrl"
-            :poster="fileStem + '.webp'"
-            preload="metadata"
-            playsinline
-            muted
-            :aria-label="clip.title + '动作示范'"
-            @loadedmetadata="onReady"
-            @ended="finishSegment"
-            @error="onVideoError"
-          ></video>
+          <video v-if="!failed && movieUrl" :key="fileStem" ref="movie" :src="movieUrl" :poster="fileStem + '.webp'"
+            preload="metadata" playsinline muted :aria-label="clip.title + '动作示范'" @loadedmetadata="onReady"
+            @ended="finishSegment" @error="onVideoError"></video>
           <img v-else-if="!missingPicture" :src="fileStem + '.webp'" :alt="clip.title + '示意图'" @error="onPictureError">
           <div v-if="clip.heat.onStove" class="film-heat">
             <span v-if="clip.heat.level" class="heat-bars" aria-hidden="true">
@@ -57,13 +48,8 @@
             {{ clip.heat.label }}
           </div>
           <span v-else class="film-heat">{{ clip.heat.label }}</span>
-          <div
-            v-if="clip.heat.level && !angleTop"
-            class="film-fire"
-            :class="{ 'is-moving': playing }"
-            :data-level="clip.heat.level"
-            aria-hidden="true"
-          >
+          <div v-if="clip.heat.level && !angleTop" class="film-fire" :class="{ 'is-moving': playing }"
+            :data-level="clip.heat.level" aria-hidden="true">
             <i v-for="flame in 9" :key="flame"></i>
           </div>
           <span class="film-stamp" v-if="manualHeat">火力对照</span>
@@ -86,13 +72,9 @@
 
         <p v-if="manualHeat" class="film-transition">对照火苗大小，按菜谱调火</p>
         <div v-if="sequence.length > 1 && !manual" class="film-parts" aria-label="本步动作">
-          <button
-            v-for="(segment, index) in sequence"
-            :key="index"
-            type="button"
-            :aria-pressed="index === partIndex"
-            @click="choosePart(index)"
-          >{{ index + 1 }}. {{ segment.title }}<span v-if="segment.heat.level"> · {{ segment.heat.label }}</span></button>
+          <button v-for="(segment, index) in sequence" :key="index" type="button" :aria-pressed="index === partIndex"
+            @click="choosePart(index)">{{ index + 1 }}. {{ segment.title }}<span v-if="segment.heat.level"> · {{
+              segment.heat.label }}</span></button>
         </div>
         <p v-if="heatOrder.length > 1 && !manual" class="film-transition">
           {{ heatOrder.join(" → ") }}，点上方动作切换，按菜谱提示转火
@@ -130,7 +112,8 @@
         <div class="film-heading">
           <strong v-if="additions && additions.length && !showAmounts">{{ servings }} 人份 · 本步量具</strong>
           <strong v-else>{{ servings }} 人份 · 整道菜合计</strong>
-          <button v-if="items.length > relevantFoods.length || (additions && additions.length)" type="button" @click="toggleAmounts">
+          <button v-if="items.length > relevantFoods.length || (additions && additions.length)" type="button"
+            @click="toggleAmounts">
             <span v-if="showAmounts">收起用量</span><span v-else>整道菜 {{ items.length }} 项</span>
           </button>
         </div>
@@ -162,38 +145,19 @@
         <button type="button" :aria-pressed="isFull(group, range)" @click="toggleGroup">都喜欢</button>
         <button type="button" :disabled="!range" @click="clearGroup">清除</button>
       </div>
-      <div
-        class="range-touch"
-        aria-hidden="true"
-        @pointerdown="beginRange"
-        @pointermove="moveRange"
-        @touchmove="preventSwipeScroll"
-        @pointerup="finishRange"
-        @pointercancel="cancelRange"
-        @lostpointercapture="cancelRange"
-      >
+      <div class="range-touch" aria-hidden="true" @pointerdown="beginRange" @pointermove="moveRange"
+        @touchmove="preventSwipeScroll" @pointerup="finishRange" @pointercancel="cancelRange"
+        @lostpointercapture="cancelRange">
         <div ref="track" class="range-track" :style="trackStyle">
-          <span
-            v-if="visibleRange"
-            class="range-fill"
-            :style="{ left: stopPosition(visibleRange[0]), width: stopPosition(visibleRange[1] - visibleRange[0]) }"
-          ></span>
-          <i
-            v-for="(option, index) in group.options"
-            :key="option.label"
-            :style="{ left: stopPosition(index) }"
-            :class="{ 'is-in': isSelected(index), 'is-edge': visibleRange && visibleRange.includes(index) }"
-          ></i>
+          <span v-if="visibleRange" class="range-fill"
+            :style="{ left: stopPosition(visibleRange[0]), width: stopPosition(visibleRange[1] - visibleRange[0]) }"></span>
+          <i v-for="(option, index) in group.options" :key="option.label" :style="{ left: stopPosition(index) }"
+            :class="{ 'is-in': isSelected(index), 'is-edge': visibleRange && visibleRange.includes(index) }"></i>
         </div>
       </div>
       <div class="range-labels">
-        <button
-          v-for="(option, index) in group.options"
-          :key="option.label"
-          type="button"
-          :aria-pressed="isSelected(index)"
-          @click="tapStop(index)"
-        >{{ option.label }}</button>
+        <button v-for="(option, index) in group.options" :key="option.label" type="button"
+          :aria-pressed="isSelected(index)" @click="tapStop(index)">{{ option.label }}</button>
       </div>
     </div>
   </template>
@@ -202,19 +166,20 @@
   <template id="seasoning-dose-template">
     <span class="seasoning-dose">
       <img v-if="picture" class="dose-icon" :src="picture" alt="">
-      <svg v-else class="dose-icon" viewBox="0 0 34 32" fill="none" stroke="#394a3e" stroke-width="1.5" aria-hidden="true">
-        <path d="M4 13Q7 24 14 25L14 27H21L21 25Q29 23 30 12" fill="#e1e9de"/>
-        <ellipse cx="17" cy="12" rx="13" ry="5.6" fill="#fffdf7"/>
-        <ellipse cx="17" cy="13" rx="10" ry="3.5" fill="#c78147" stroke="none"/>
-        <path d="M7 18Q18 23 27 18" stroke="#8ba894"/>
+      <svg v-else class="dose-icon" viewBox="0 0 34 32" fill="none" stroke="#394a3e" stroke-width="1.5"
+        aria-hidden="true">
+        <path d="M4 13Q7 24 14 25L14 27H21L21 25Q29 23 30 12" fill="#e1e9de" />
+        <ellipse cx="17" cy="12" rx="13" ry="5.6" fill="#fffdf7" />
+        <ellipse cx="17" cy="13" rx="10" ry="3.5" fill="#c78147" stroke="none" />
+        <path d="M7 18Q18 23 27 18" stroke="#8ba894" />
       </svg>
       <span class="dose-name"><md-text inline :text="food.nameMarkdown || food.name"></md-text></span>
       <span class="dose-weight">{{ food.grams }} 克</span>
       <span v-if="spoon" class="dose-spoons">
         <svg v-if="spoon.level" viewBox="0 0 46 22" aria-hidden="true">
-          <path d="M24 9L42 3Q46 3 43 7L25 12" fill="#d2a975" stroke="currentColor" stroke-width="1.5"/>
-          <path d="M2 9Q13 7 28 9Q25 19 14 19Q5 19 2 9Z" fill="#fffefa" stroke="currentColor" stroke-width="1.5"/>
-          <path :d="spoon.level" fill="#ce7319"/>
+          <path d="M24 9L42 3Q46 3 43 7L25 12" fill="#d2a975" stroke="currentColor" stroke-width="1.5" />
+          <path d="M2 9Q13 7 28 9Q25 19 14 19Q5 19 2 9Z" fill="#fffefa" stroke="currentColor" stroke-width="1.5" />
+          <path :d="spoon.level" fill="#ce7319" />
         </svg>
         <span class="dose-conversion">{{ spoon.text }}</span>
       </span>
@@ -237,11 +202,14 @@
   <template id="meal-rating-template">
     <div class="rating-control">
       <div class="rating-line">
-        <van-rate v-model="review.stars" clearable color="#D4882A" void-color="#DFD2C1" :size="22" aria-label="本次评分"></van-rate>
-        <button type="button" class="rating-clear" :aria-pressed="!review.stars && !review.tags.length" @click="clearRating">不评价</button>
+        <van-rate v-model="review.stars" clearable color="#D4882A" void-color="#DFD2C1" :size="22"
+          aria-label="本次评分"></van-rate>
+        <button type="button" class="rating-clear" :aria-pressed="!review.stars && !review.tags.length"
+          @click="clearRating">不评价</button>
       </div>
       <div class="btn-grid-5">
-        <button v-for="tag in options" :key="tag.id" type="button" :aria-pressed="review.tags.includes(tag.id)" @click="selectTag(tag.id)">
+        <button v-for="tag in options" :key="tag.id" type="button" :aria-pressed="review.tags.includes(tag.id)"
+          @click="selectTag(tag.id)">
           {{ tag.label }}
         </button>
       </div>
@@ -250,15 +218,8 @@
 
   <div id="app" class="app-shell" v-cloak>
     <!-- 暖宣纸开屏「砂锅揭盖飘香」幕布（点击任意处可立即跳过） -->
-    <div
-      v-if="showSplash"
-      class="splash-curtain"
-      data-press-feedback
-      :class="{ 'is-leaving': splashLeaving }"
-      @click="handleDismissSplash"
-      role="button"
-      aria-label="进入饭事有谱"
-    >
+    <div v-if="showSplash" class="splash-curtain" data-press-feedback :class="{ 'is-leaving': splashLeaving }"
+      @click="handleDismissSplash" role="button" aria-label="进入饭事有谱">
       <div v-html="splashSvgHtml"></div>
       <div class="splash-brand-title">饭事有谱</div>
       <div class="splash-brand-sub">今日好菜，趁热开锅</div>
@@ -277,7 +238,8 @@
         <button type="button" class="nav-icon-btn" @click="showTimers" aria-label="打开计时器">
           <van-icon name="clock-o" size="21" :dot="isAnyTimerRunning"></van-icon>
         </button>
-        <button type="button" class="user-pill-trigger" @click="handleOpenProfilePage" :aria-label="'个人主页，' + accountTopLabel">
+        <button type="button" class="user-pill-trigger" @click="handleOpenProfilePage"
+          :aria-label="'个人主页，' + accountTopLabel">
           <van-icon name="user-o" size="19"></van-icon>
           <span>{{ accountTopLabel }}</span>
         </button>
@@ -289,15 +251,8 @@
     </van-nav-bar>
 
     <!-- 跨页面悬浮计时提示条：切去查菜价或改口味时依然实时走秒 -->
-    <van-notice-bar
-      v-if="showFloatingTimerBar"
-      data-press-feedback
-      left-icon="clock-o"
-      color="var(--leaf)"
-      background="var(--leaf-wash)"
-      mode="link"
-      @click="jumpTimer(nextTimer)"
-    >
+    <van-notice-bar v-if="showFloatingTimerBar" data-press-feedback left-icon="clock-o" color="var(--leaf)"
+      background="var(--leaf-wash)" mode="link" @click="jumpTimer(nextTimer)">
       正在计时：{{ timerDisplayLabel }} · 剩余 {{ formattedRemainingTime }}
     </van-notice-bar>
 
@@ -311,17 +266,9 @@
           <button type="button" @click="remindLater">稍后</button>
         </div>
         <label class="recipe-search-label" for="home-recipe-search">搜索菜谱</label>
-        <van-search
-          id="home-recipe-search"
-          v-model="homeSearchQuery"
-          :maxlength="recipeSearchLimit"
-          placeholder="搜菜名，或说说冰箱里有什么"
-          :error="Boolean(homeRegexError)"
-          autocapitalize="off"
-          :spellcheck="false"
-          shape="round"
-          clearable
-        ></van-search>
+        <van-search id="home-recipe-search" v-model="homeSearchQuery" :maxlength="recipeSearchLimit"
+          placeholder="搜菜名，或说说冰箱里有什么" :error="Boolean(homeRegexError)" autocapitalize="off" :spellcheck="false"
+          shape="round" clearable></van-search>
         <md-text v-if="!homeRegexSearch" preview inline :text="homeSearchQuery"></md-text>
         <div role="status">
           <p v-if="homeRegexError" class="recipe-search-status recipe-search-error">{{ homeRegexError }}</p>
@@ -348,12 +295,15 @@
           <div class="daily-content">
             <div>
               <h2><md-text inline :text="featuredEntry.recipe.nameMarkdown || featuredEntry.recipe.name"></md-text></h2>
-              <p>{{ getRecipeMinutesLabel(featuredEntry.recipe) }} · {{ currentServings }} 人份<span v-if="featuredEntry.hasPriceEstimate"> · 约 {{ getRecipeCostLabel(featuredEntry) }}</span></p>
+              <p>{{ getRecipeMinutesLabel(featuredEntry.recipe) }} · {{ currentServings }} 人份<span
+                  v-if="featuredEntry.hasPriceEstimate"> · 约 {{ getRecipeCostLabel(featuredEntry) }}</span></p>
             </div>
-            <button class="start-dish" @click="handleOpenRecipe(featuredEntry.recipe.id)">看做法 <van-icon name="arrow"></van-icon></button>
+            <button class="start-dish" @click="handleOpenRecipe(featuredEntry.recipe.id)">看做法 <van-icon
+                name="arrow"></van-icon></button>
           </div>
           <div class="daily-reasons">
-            <span v-if="featuredEntry.tasteMatch !== null" class="pencil-score">{{ featuredEntry.tasteMatch }}% 合口味</span>
+            <span v-if="featuredEntry.tasteMatch !== null" class="pencil-score">{{ featuredEntry.tasteMatch }}%
+              合口味</span>
             <span class="daily-caption"><md-text inline :text="dailyCaption"></md-text></span>
           </div>
         </article>
@@ -379,7 +329,8 @@
           </van-tabs>
         </div>
 
-        <van-tabs v-if="homeLibraryMode !== 'archive'" v-model:active="homeQuickFilter" class="quick-tabs" :line-height="0">
+        <van-tabs v-if="homeLibraryMode !== 'archive'" v-model:active="homeQuickFilter" class="quick-tabs"
+          :line-height="0">
           <van-tab name="all" title="全部"></van-tab>
           <van-tab name="beginner" title="新手"></van-tab>
           <van-tab name="fast" :title="fastRecipeMinutes + '分内'"></van-tab>
@@ -389,14 +340,8 @@
 
         <!-- 海量菜谱分类筛选胶囊条 -->
         <div v-if="homeLibraryMode === 'all_modern'" class="category-chip-scroll">
-          <button
-            v-for="catName in homeCategoryOptions"
-            :key="catName"
-            type="button"
-            class="category-chip"
-            :class="{ 'is-active': homeRecipeCategory === catName }"
-            @click="handleSelectHomeCategory(catName)"
-          >
+          <button v-for="catName in homeCategoryOptions" :key="catName" type="button" class="category-chip"
+            :class="{ 'is-active': homeRecipeCategory === catName }" @click="handleSelectHomeCategory(catName)">
             {{ catName }}
           </button>
         </div>
@@ -419,13 +364,7 @@
 
         <!-- 选中特价食材后的筛选提示条 -->
         <div v-if="selectedMarketIngredientId" class="section-pad">
-          <van-tag
-            type="primary"
-            plain
-            closeable
-            size="medium"
-            @close="handleClearMarketFilter"
-          >
+          <van-tag type="primary" plain closeable size="medium" @close="handleClearMarketFilter">
             已按食材筛选：{{ selectedMarketIngredientName }}
           </van-tag>
         </div>
@@ -433,40 +372,34 @@
         <div class="section-heading-row">
           <div>
             <div class="section-heading-title">
-              {{ homeListSectionTitle }}<small v-if="!homeRegexPending && !homeRegexError">{{ filteredHomeEntries.length }} 道</small>
+              {{ homeListSectionTitle }}<small v-if="!homeRegexPending && !homeRegexError">{{ filteredHomeEntries.length
+                }} 道</small>
             </div>
 
           </div>
-          <van-button
-            size="mini"
-            plain
-            type="primary"
-            icon="plus"
-            round
-            class="btn-no-wrap"
-            @click="handleOpenCreateRecipe"
-          >
+          <van-button size="mini" plain type="primary" icon="plus" round class="btn-no-wrap"
+            @click="handleOpenCreateRecipe">
             新建菜谱
           </van-button>
         </div>
 
         <div v-if="visibleHomeEntries.length > 0" class="recipe-list-wrap">
-          <div
-            v-for="entry in visibleHomeEntries"
-            :key="entry.recipe.id"
-            class="recipe-swipe-card"
-          >
+          <div v-for="entry in visibleHomeEntries" :key="entry.recipe.id" class="recipe-swipe-card">
             <van-swipe-cell>
               <div class="recipe-row-inner" data-press-feedback @click="handleOpenRecipe(entry.recipe.id)">
-                <img class="recipe-thumb" :src="getRecipeCoverImage(entry.recipe)" :alt="entry.recipe.name" loading="lazy">
+                <img class="recipe-thumb" :src="getRecipeCoverImage(entry.recipe)" :alt="entry.recipe.name"
+                  loading="lazy">
                 <div class="recipe-summary">
                   <div class="recipe-row-title-line">
-                    <h3 class="recipe-row-title"><md-text inline :text="entry.recipe.nameMarkdown || entry.recipe.name"></md-text></h3>
+                    <h3 class="recipe-row-title"><md-text inline
+                        :text="entry.recipe.nameMarkdown || entry.recipe.name"></md-text></h3>
                   </div>
                   <div class="recipe-row-sub">
-                    {{ getRecipeMinutesLabel(entry.recipe) }} · {{ entry.recipe.difficultyLabel || '家常做法' }}<span v-if="entry.hasNutritionData"> · {{ entry.perServingKcal }}千卡</span>
+                    {{ getRecipeMinutesLabel(entry.recipe) }} · {{ entry.recipe.difficultyLabel || '家常做法' }}<span
+                      v-if="entry.hasNutritionData"> · {{ entry.perServingKcal }}千卡</span>
                   </div>
-                  <div v-if="entry.recipe.reviewReason && entry.recipe.steps.length" class="recipe-review">{{ entry.recipe.reviewReason }}</div>
+                  <div v-if="entry.recipe.reviewReason && entry.recipe.steps.length" class="recipe-review">{{
+                    entry.recipe.reviewReason }}</div>
                   <div v-if="stock.length && entry.stockMatch" class="stock-hint">
                     已有 {{ entry.stockMatch.found }}/{{ entry.stockMatch.total }} 种食材
                   </div>
@@ -483,51 +416,27 @@
                 <div class="recipe-row-right">
                   <span v-if="entry.hasPriceEstimate" class="recipe-cost-text">{{ getRecipeCostLabel(entry) }}</span>
                   <div class="row-icon-tools">
-                    <button
-                      type="button"
-                      class="subtle-icon-btn"
-                      :class="{ 'is-active': isRecipeSaved(entry.recipe.id) }"
-                      title="收藏想做"
-                      @click.stop="handleToggleBookmark(entry.recipe.id)"
-                    >
+                    <button type="button" class="subtle-icon-btn"
+                      :class="{ 'is-active': isRecipeSaved(entry.recipe.id) }" title="收藏想做"
+                      @click.stop="handleToggleBookmark(entry.recipe.id)">
                       <van-icon :name="getBookmarkIconName(entry.recipe.id)" size="17"></van-icon>
                     </button>
-                    <button
-                      type="button"
-                      class="subtle-icon-btn"
-                      :title="getEditLabels(entry.recipe).title"
-                      @click.stop="handleOpenEditRecipe(entry.recipe)"
-                    >
+                    <button type="button" class="subtle-icon-btn" :title="getEditLabels(entry.recipe).title"
+                      @click.stop="handleOpenEditRecipe(entry.recipe)">
                       <van-icon name="edit" size="17"></van-icon>
                     </button>
-                    <button
-                      v-if="isUserEditableRecipe(entry.recipe)"
-                      type="button"
-                      class="subtle-icon-btn"
-                      title="删除菜谱"
-                      @click.stop="handleRequestDeleteRecipe(entry.recipe)"
-                    >
+                    <button v-if="isUserEditableRecipe(entry.recipe)" type="button" class="subtle-icon-btn" title="删除菜谱"
+                      @click.stop="handleRequestDeleteRecipe(entry.recipe)">
                       <van-icon name="delete-o" size="17"></van-icon>
                     </button>
                   </div>
                 </div>
               </div>
               <template #right>
-                <van-button
-                  square
-                  type="warning"
-                  :text="getEditLabels(entry.recipe).action"
-                  class="swipe-btn-tall"
-                  @click="handleOpenEditRecipe(entry.recipe)"
-                ></van-button>
-                <van-button
-                  v-if="isUserEditableRecipe(entry.recipe)"
-                  square
-                  type="danger"
-                  text="删除"
-                  class="swipe-btn-tall"
-                  @click="handleRequestDeleteRecipe(entry.recipe)"
-                ></van-button>
+                <van-button square type="warning" :text="getEditLabels(entry.recipe).action" class="swipe-btn-tall"
+                  @click="handleOpenEditRecipe(entry.recipe)"></van-button>
+                <van-button v-if="isUserEditableRecipe(entry.recipe)" square type="danger" text="删除"
+                  class="swipe-btn-tall" @click="handleRequestDeleteRecipe(entry.recipe)"></van-button>
               </template>
             </van-swipe-cell>
           </div>
@@ -539,22 +448,14 @@
           </div>
         </div>
 
-        <van-empty
-          v-else-if="!homeRegexPending && !homeRegexError"
-          :description="homeEmptyDescription"
-          image="search"
-        >
+        <van-empty v-else-if="!homeRegexPending && !homeRegexError" :description="homeEmptyDescription" image="search">
           <div class="empty-actions-row">
-            <van-button
-              v-if="isEmptyBecauseOfAvoid"
-              round
-              type="primary"
-              size="small"
-              @click="handleClearAllAvoidances"
-            >
+            <van-button v-if="isEmptyBecauseOfAvoid" round type="primary" size="small"
+              @click="handleClearAllAvoidances">
               清空忌口恢复菜谱
             </van-button>
-            <van-button round :type="createButtonType" :plain="isEmptyBecauseOfAvoid" size="small" icon="plus" @click="handleOpenCreateRecipe">
+            <van-button round :type="createButtonType" :plain="isEmptyBecauseOfAvoid" size="small" icon="plus"
+              @click="handleOpenCreateRecipe">
               新建私房菜
             </van-button>
             <van-button v-if="!isEmptyBecauseOfAvoid" round plain size="small" @click="handleResetHomeFilters">
@@ -578,12 +479,15 @@
               <img src="assets/icons/basket.svg" alt="">
             </header>
             <div class="creation-field">
-              <input v-model="creationInput" aria-label="输入食材" :disabled="creationBusy" maxlength="160" placeholder="输入食材，用逗号隔开" @keyup.enter="addCreationFoods" @input="clearCreationResult">
-              <button type="button" :disabled="creationBusy || !creationInput.trim()" @click="addCreationFoods">加入</button>
+              <input v-model="creationInput" aria-label="输入食材" :disabled="creationBusy" maxlength="160"
+                placeholder="输入食材，用逗号隔开" @keyup.enter="addCreationFoods" @input="clearCreationResult">
+              <button type="button" :disabled="creationBusy || !creationInput.trim()"
+                @click="addCreationFoods">加入</button>
             </div>
             <md-text preview inline :text="creationInput"></md-text>
             <div v-if="creationFoods.length" class="creation-selected">
-              <button v-for="name in creationFoods" :key="name" type="button" :aria-label="'移除' + name" :disabled="creationBusy" @click="toggleCreationOption(creationFoods, name, creationRules.maxFoods)">
+              <button v-for="name in creationFoods" :key="name" type="button" :aria-label="'移除' + name"
+                :disabled="creationBusy" @click="toggleCreationOption(creationFoods, name, creationRules.maxFoods)">
                 {{ name }} <van-icon name="cross"></van-icon>
               </button>
             </div>
@@ -597,7 +501,9 @@
               </button>
             </div>
             <div class="creation-choices">
-              <button v-for="name in suggestedFoods" :key="name" type="button" :disabled="creationBusy" :aria-pressed="Boolean(selectedCreationName(creationFoods, name))" @click="toggleCreationOption(creationFoods, name, creationRules.maxFoods)">{{ name }}</button>
+              <button v-for="name in suggestedFoods" :key="name" type="button" :disabled="creationBusy"
+                :aria-pressed="Boolean(selectedCreationName(creationFoods, name))"
+                @click="toggleCreationOption(creationFoods, name, creationRules.maxFoods)">{{ name }}</button>
             </div>
             <p v-if="avoidedIngredientLabels.length" class="creation-note">已选忌口 · {{ avoidedSummaryText }}</p>
             <div class="creation-caption">
@@ -608,13 +514,19 @@
             </div>
             <p class="creation-note">不选就自由搭配，最多选 {{ creationRules.maxStyles }} 个菜系</p>
             <div class="creation-choices">
-              <button v-for="style in visibleCuisines" :key="style" type="button" :aria-pressed="creationStyles.includes(style)" :disabled="creationBusy" @click="toggleCreationOption(creationStyles, style, creationRules.maxStyles)">{{ style }}</button>
+              <button v-for="style in visibleCuisines" :key="style" type="button"
+                :aria-pressed="creationStyles.includes(style)" :disabled="creationBusy"
+                @click="toggleCreationOption(creationStyles, style, creationRules.maxStyles)">{{ style }}</button>
             </div>
             <div class="creation-choices flavor-choices">
-              <button v-for="flavor in creationRules.flavors" :key="flavor" type="button" :aria-pressed="creationFlavors.includes(flavor)" :disabled="creationBusy" @click="toggleCreationOption(creationFlavors, flavor, creationRules.maxFlavors)">{{ flavor }}</button>
+              <button v-for="flavor in creationRules.flavors" :key="flavor" type="button"
+                :aria-pressed="creationFlavors.includes(flavor)" :disabled="creationBusy"
+                @click="toggleCreationOption(creationFlavors, flavor, creationRules.maxFlavors)">{{ flavor }}</button>
             </div>
             <label for="creation-idea" class="creation-idea-label">还有什么讲究？</label>
-            <textarea id="creation-idea" v-model="creationIdea" :maxlength="creationRules.maxIdea" :disabled="creationBusy" rows="2" placeholder="比如只用一口锅，少油，想留点汤汁拌饭" @input="clearCreationResult"></textarea>
+            <textarea id="creation-idea" v-model="creationIdea" :maxlength="creationRules.maxIdea"
+              :disabled="creationBusy" rows="2" placeholder="比如只用一口锅，少油，想留点汤汁拌饭"
+              @input="clearCreationResult"></textarea>
             <md-text preview :text="creationIdea"></md-text>
 
             <div v-if="creationPhone" class="creation-note">
@@ -628,7 +540,8 @@
             <p v-else class="creation-note">电脑本地生成 · 两人份 · 首次加载模型需要一点时间</p>
             <div class="tutorial-toggle">
               <span>生成后自动加入教程</span>
-              <van-switch :model-value="autoTutorial" :disabled="creationBusy" aria-label="生成后自动加入教程" size="22" @update:model-value="changeAutoTutorial"></van-switch>
+              <van-switch :model-value="autoTutorial" :disabled="creationBusy" aria-label="生成后自动加入教程" size="22"
+                @update:model-value="changeAutoTutorial"></van-switch>
             </div>
             <p v-if="autoTutorial" class="creation-note">保存到私房菜，单道生成后直接打开做法。开启厨房同步后会随账号同步</p>
             <p v-else class="creation-note">先预览，选好后再加入教程</p>
@@ -659,13 +572,15 @@
               </details>
               <ol>
                 <li v-for="(step, index) in result.recipe.steps" :key="index">
-                  <strong>{{ step.title }} · {{ step.heat }}<span v-if="step.timerSeconds"> · {{ formatClock(step.timerSeconds) }}</span></strong>
+                  <strong>{{ step.title }} · {{ step.heat }}<span v-if="step.timerSeconds"> · {{
+                      formatClock(step.timerSeconds) }}</span></strong>
                   <div>{{ step.action }}</div>
                 </li>
               </ol>
               <p v-if="linkedTutorial(result)" class="creation-note">已加入私房菜 · {{ linkedTutorial(result).name }}</p>
               <div class="creation-actions">
-                <button type="button" class="row-action" :disabled="creationBusy" @click="editTutorial(result)">编辑私房菜</button>
+                <button type="button" class="row-action" :disabled="creationBusy"
+                  @click="editTutorial(result)">编辑私房菜</button>
                 <button type="button" class="creation-submit" :disabled="creationBusy" @click="openTutorial(result)">
                   <span v-if="linkedTutorial(result)">打开教程</span>
                   <span v-else>加入教程并跟做</span>
@@ -676,25 +591,33 @@
         </div>
 
         <div v-else class="recipe-workbench studio-local">
-          <header><p>按两人份试配，先挑主料，再选配菜和调味</p></header>
+          <header>
+            <p>按两人份试配，先挑主料，再选配菜和调味</p>
+          </header>
           <div class="workbench-body studio-options">
             <h3>主料</h3>
             <div class="workbench-options">
-              <button v-for="food in studioOptions.mains" :key="food.name" type="button" :aria-pressed="studioMain === food.name" @click="studioMain = food.name">{{ food.name }}</button>
+              <button v-for="food in studioOptions.mains" :key="food.name" type="button"
+                :aria-pressed="studioMain === food.name" @click="studioMain = food.name">{{ food.name }}</button>
             </div>
             <h3>配菜</h3>
             <div class="workbench-options">
-              <button v-for="food in studioOptions.sides" :key="food.name" type="button" :aria-pressed="studioSide === food.name" @click="studioSide = food.name">{{ food.name }}</button>
+              <button v-for="food in studioOptions.sides" :key="food.name" type="button"
+                :aria-pressed="studioSide === food.name" @click="studioSide = food.name">{{ food.name }}</button>
             </div>
             <h3>调味</h3>
             <div class="workbench-options">
-              <button v-for="sauce in studioOptions.sauces" :key="sauce.title" type="button" :aria-pressed="studioSauce === sauce.title" @click="studioSauce = sauce.title">{{ sauce.title }}</button>
+              <button v-for="sauce in studioOptions.sauces" :key="sauce.title" type="button"
+                :aria-pressed="studioSauce === sauce.title" @click="studioSauce = sauce.title">{{ sauce.title
+                }}</button>
             </div>
             <h3>怎么吃</h3>
             <div class="workbench-options">
-              <button v-for="choice in servingChoices" :key="choice" type="button" :aria-pressed="studioServing === choice" @click="studioServing = choice">{{ choice }}</button>
+              <button v-for="choice in servingChoices" :key="choice" type="button"
+                :aria-pressed="studioServing === choice" @click="studioServing = choice">{{ choice }}</button>
             </div>
-            <p v-if="libraryError">{{ libraryError }} <button class="row-action" type="button" @click="requestAll">重试</button></p>
+            <p v-if="libraryError">{{ libraryError }} <button class="row-action" type="button"
+                @click="requestAll">重试</button></p>
             <p v-else-if="loadedLibraries < 2">正在翻调味配方…</p>
             <p v-if="userTasteProfile.avoidIngredientIds.length">已按忌口筛选可用搭配</p>
             <article v-if="studioDraft" class="studio-preview">
@@ -702,7 +625,8 @@
               <p>碗汁参考「{{ studioReference }}」</p>
               <ol>
                 <li v-for="step in studioDraft.steps" :key="step.title">
-                  <strong>{{ step.title }} · {{ step.heat }}<span v-if="step.timerSeconds"> · {{ formatClock(step.timerSeconds) }}</span></strong>
+                  <strong>{{ step.title }} · {{ step.heat }}<span v-if="step.timerSeconds"> · {{
+                      formatClock(step.timerSeconds) }}</span></strong>
                   <div>{{ step.action }}</div>
                 </li>
               </ol>
@@ -711,7 +635,8 @@
           </div>
           <footer>
             <button type="button" :disabled="!studioDraft" @click="shuffleStudio">保留主料换搭配</button>
-            <button type="button" class="workbench-submit" :disabled="!studioDraft" @click="editCreation(studioDraft)">编辑私房菜</button>
+            <button type="button" class="workbench-submit" :disabled="!studioDraft"
+              @click="editCreation(studioDraft)">编辑私房菜</button>
           </footer>
         </div>
       </section>
@@ -757,10 +682,12 @@
         <div class="market-grid">
           <div class="ledger-heading"><span>食材</span><span>每斤</span><span>涨跌</span></div>
           <div v-for="item in filteredMarketPrices" :key="item.id" class="ledger-line">
-            <button class="market-tile" :aria-pressed="selectedMarketIngredientId === item.id" @click="handleToggleMarketFilter(item.id)">
+            <button class="market-tile" :aria-pressed="selectedMarketIngredientId === item.id"
+              @click="handleToggleMarketFilter(item.id)">
               <span>{{ item.name }}<small v-if="personalPrices[item.id]">{{ item.tag }}</small></span>
               <span class="num-tabular">¥{{ item.pricePerJin.toFixed(2) }}</span>
-              <span v-if="!item.personalOnly" class="num-tabular price-change" :style="{ color: getPriceDeltaColor(item.changePercent) }">
+              <span v-if="!item.personalOnly" class="num-tabular price-change"
+                :style="{ color: getPriceDeltaColor(item.changePercent) }">
                 {{ formatPriceDeltaText(item.changePercent) }}
               </span>
               <span v-else>—</span>
@@ -771,33 +698,24 @@
 
         <div class="section-heading-row">
           <span class="section-heading-title">{{ marketLinkedTitle }}</span>
-          <van-button
-            v-if="selectedMarketIngredientId"
-            size="mini"
-            plain
-            round
-            @click="handleClearMarketFilter"
-          >
+          <van-button v-if="selectedMarketIngredientId" size="mini" plain round @click="handleClearMarketFilter">
             显示全部
           </van-button>
         </div>
 
         <div class="recipe-list-wrap">
-          <div
-            v-for="entry in marketEntries"
-            :key="entry.recipe.id"
-            class="recipe-swipe-card"
-            data-press-feedback
-            @click="handleOpenRecipe(entry.recipe.id)"
-          >
+          <div v-for="entry in marketEntries" :key="entry.recipe.id" class="recipe-swipe-card" data-press-feedback
+            @click="handleOpenRecipe(entry.recipe.id)">
             <div class="recipe-row-inner">
               <img class="recipe-thumb" :src="getRecipeCoverImage(entry.recipe)" :alt="entry.recipe.name">
               <div class="recipe-summary">
                 <div class="recipe-row-title-line">
-                  <h3 class="recipe-row-title"><md-text inline :text="entry.recipe.nameMarkdown || entry.recipe.name"></md-text></h3>
+                  <h3 class="recipe-row-title"><md-text inline
+                      :text="entry.recipe.nameMarkdown || entry.recipe.name"></md-text></h3>
                 </div>
                 <div class="recipe-row-sub">
-                  {{ getRecipeMinutesLabel(entry.recipe) }}<span v-if="entry.hasNutritionData"> · {{ entry.perServingKcal }}千卡/人</span>
+                  {{ getRecipeMinutesLabel(entry.recipe) }}<span v-if="entry.hasNutritionData"> · {{
+                    entry.perServingKcal }}千卡/人</span>
                 </div>
               </div>
               <div class="recipe-row-right">
@@ -818,7 +736,8 @@
             <button :aria-label="getEditLabels(activeRecipe).title" @click="handleOpenEditRecipe(activeRecipe)">
               <van-icon name="edit"></van-icon>
             </button>
-            <button :aria-label="getBookmarkLabel(activeRecipe.id)" :aria-pressed="isRecipeSaved(activeRecipe.id)" @click="handleToggleBookmark(activeRecipe.id)">
+            <button :aria-label="getBookmarkLabel(activeRecipe.id)" :aria-pressed="isRecipeSaved(activeRecipe.id)"
+              @click="handleToggleBookmark(activeRecipe.id)">
               <van-icon :name="getBookmarkIconName(activeRecipe.id)"></van-icon>
             </button>
           </div>
@@ -826,7 +745,8 @@
         <header class="dish-intro">
           <div class="dish-headline">
             <h1><md-text inline :text="activeRecipe.nameMarkdown || activeRecipe.name"></md-text></h1>
-            <span v-if="activeRecipe.sourceType !== 'historical' && activeRecipeMatchScore !== null" class="pencil-score">{{ activeRecipeMatchScore }}% 合口味</span>
+            <span v-if="activeRecipe.sourceType !== 'historical' && activeRecipeMatchScore !== null"
+              class="pencil-score">{{ activeRecipeMatchScore }}% 合口味</span>
           </div>
           <div v-if="activeRecipe.sourceType !== 'historical'" class="dish-meta">
             <span><van-icon name="clock-o"></van-icon> {{ getRecipeMinutesLabel(activeRecipe) }}</span>
@@ -836,9 +756,11 @@
             <span v-if="activeNutrition.hasReliableData">{{ activeNutrition.perServingKcal }} 千卡/人</span>
           </div>
           <p v-if="activeRecipe.tutorialVersion" class="creation-note">AI 自创 · 按实际熟度掌握出锅时间，点右上角可调整配方</p>
-          <p v-if="activeRecipe.reviewReason && activeRecipe.steps.length" class="recipe-review">{{ activeRecipe.reviewReason }} · 可改编为私房菜补全做法</p>
+          <p v-if="activeRecipe.reviewReason && activeRecipe.steps.length" class="recipe-review">{{
+            activeRecipe.reviewReason }} · 可改编为私房菜补全做法</p>
           <div v-if="editingNote" class="note-editor">
-            <textarea ref="noteField" rows="2" v-model="draftNote" :maxlength="noteLimit" aria-label="我的下厨笔记" placeholder="下回多留点汤汁拌饭（支持 Markdown）"></textarea>
+            <textarea ref="noteField" rows="2" v-model="draftNote" :maxlength="noteLimit" aria-label="我的下厨笔记"
+              placeholder="下回多留点汤汁拌饭（支持 Markdown）"></textarea>
             <md-text preview :text="draftNote"></md-text>
             <div>
               <button @click="closeNote">取消</button>
@@ -852,24 +774,22 @@
           </button>
         </header>
         <div v-if="activeRecipe.sourceType !== 'historical'" class="cook-tools">
-          <button v-if="activeStep" class="pill-primary" @click="setCookingFocus(true)"><van-icon name="play"></van-icon>专注跟做</button>
+          <button v-if="activeStep" class="pill-primary" @click="setCookingFocus(true)"><van-icon
+              name="play"></van-icon>专注跟做</button>
           <button @click="openKitchen('plan',activeRecipe)">＋ 加菜单</button>
-          <button @click="showTimers"><van-icon name="clock-o"></van-icon> 计时<span v-if="timers.length"> · {{ timers.length }}</span></button>
+          <button @click="showTimers"><van-icon name="clock-o"></van-icon> 计时<span v-if="timers.length"> · {{
+              timers.length }}</span></button>
         </div>
         <section v-if="activeRecipe.sourceType !== 'historical'" class="prep-section">
           <div class="servings-control-row">
-            <h3 class="book-heading">用料 <small v-if="preparedCount">已备 {{ preparedCount }}/{{ measuredIngredients.length }}</small></h3>
+            <h3 class="book-heading">用料 <small v-if="preparedCount">已备 {{ preparedCount }}/{{ measuredIngredients.length
+                }}</small></h3>
             <div class="serving-actions">
-              <van-stepper
-                v-model="currentServings"
-                :min="profileLimits.minServings"
-                :max="profileLimits.maxServings"
-                integer
-                button-size="30"
-                aria-label="用餐人数"
-              ></van-stepper>
+              <van-stepper v-model="currentServings" :min="profileLimits.minServings" :max="profileLimits.maxServings"
+                integer button-size="30" aria-label="用餐人数"></van-stepper>
               <span>人份</span>
-              <button v-if="currentServings !== accountState.defaultServings" @click="handleSaveDefaultServings">设为默认</button>
+              <button v-if="currentServings !== accountState.defaultServings"
+                @click="handleSaveDefaultServings">设为默认</button>
             </div>
           </div>
           <button v-if="tomatoGuideId" class="row-action" type="button" @click="handleOpenRecipe(tomatoGuideId)">
@@ -884,10 +804,12 @@
               <h4>什么时候放调料</h4>
               <small>点一下看这步</small>
             </div>
-            <button v-for="row in seasoningPlan" :key="row.index + row.title" type="button" @click="openSeasoningStep(row.index)">
+            <button v-for="row in seasoningPlan" :key="row.index + row.title" type="button"
+              @click="openSeasoningStep(row.index)">
               <strong>{{ row.title }}</strong>
               <span class="seasoning-amounts">
-                <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food" :picture="foodPictures[food.id]"></seasoning-dose>
+                <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food"
+                  :picture="foodPictures[food.id]"></seasoning-dose>
               </span>
               <van-icon name="arrow"></van-icon>
             </button>
@@ -897,19 +819,10 @@
             <span>点食材看用量，备好了打个勾</span>
             <button v-if="activeStep" @click="jumpToDirections">看做法 <van-icon name="arrow-down"></van-icon></button>
           </div>
-          <div
-            v-for="ing in measuredIngredients"
-            :key="ing.id + '_' + ing.name"
-            class="utensil-row"
-            :class="{ 'is-checked': isPrepChecked(ing.id) }"
-          >
-            <button
-              type="button"
-              class="utensil-thumb-btn"
-              title="点击放大查看实物参照"
-              @click="handleOpenUtensilPopup(ing)"
-              :aria-label="'查看' + ing.name + '的量具参照'"
-            >
+          <div v-for="ing in measuredIngredients" :key="ing.id + '_' + ing.name" class="utensil-row"
+            :class="{ 'is-checked': isPrepChecked(ing.id) }">
+            <button type="button" class="utensil-thumb-btn" title="点击放大查看实物参照" @click="handleOpenUtensilPopup(ing)"
+              :aria-label="'查看' + ing.name + '的量具参照'">
               <img v-if="foodPictures[ing.id]" :src="foodPictures[ing.id]" alt="">
               <span v-else-if="ing.unitCount" v-html="getUtensilSvg(ing)"></span>
               <van-icon v-else name="balance-o" size="21"></van-icon>
@@ -922,48 +835,45 @@
               <span v-if="ing.hasExactGrams">{{ ing.grams }} g</span>
               <span v-else>按原方</span>
             </div>
-            <van-checkbox
-              :model-value="isPrepChecked(ing.id)"
-              checked-color="var(--leaf)" :aria-label="'已备好' + ing.name"
-              @update:model-value="handleTogglePrepChecked(ing.id)"
-            ></van-checkbox>
+            <van-checkbox :model-value="isPrepChecked(ing.id)" checked-color="var(--leaf)"
+              :aria-label="'已备好' + ing.name" @update:model-value="handleTogglePrepChecked(ing.id)"></van-checkbox>
           </div>
           <details v-if="activeNutrition.hasReliableData" class="nutrition-fold">
             <summary>营养参考 <span>{{ activeNutrition.perServingKcal }} 千卡 / 人</span></summary>
-          <div>
-            <!-- 三大营养素比例条 -->
             <div>
-              <div class="macro-bar-track">
-                <div class="macro-seg-protein" :style="{ width: activeNutrition.proteinPercent + '%' }"></div>
-                <div class="macro-seg-carbs" :style="{ width: activeNutrition.carbsPercent + '%' }"></div>
-                <div class="macro-seg-fat" :style="{ width: activeNutrition.fatPercent + '%' }"></div>
+              <!-- 三大营养素比例条 -->
+              <div>
+                <div class="macro-bar-track">
+                  <div class="macro-seg-protein" :style="{ width: activeNutrition.proteinPercent + '%' }"></div>
+                  <div class="macro-seg-carbs" :style="{ width: activeNutrition.carbsPercent + '%' }"></div>
+                  <div class="macro-seg-fat" :style="{ width: activeNutrition.fatPercent + '%' }"></div>
+                </div>
+                <div class="nutrition-caption">
+                  <span>蛋白 {{ activeNutrition.proteinPercent }}%</span>
+                  <span>碳水 {{ activeNutrition.carbsPercent }}%</span>
+                  <span>脂肪 {{ activeNutrition.fatPercent }}%</span>
+                </div>
               </div>
-              <div class="nutrition-caption">
-                <span>蛋白 {{ activeNutrition.proteinPercent }}%</span>
-                <span>碳水 {{ activeNutrition.carbsPercent }}%</span>
-                <span>脂肪 {{ activeNutrition.fatPercent }}%</span>
-              </div>
-            </div>
 
-            <div class="macro-four-grid nutrition-grid">
-              <div class="macro-box">
-                <div class="macro-num">{{ activeNutrition.perServingKcal }}</div>
-                <div class="macro-name">千卡/人</div>
-              </div>
-              <div class="macro-box">
-                <div class="macro-num">{{ activeNutrition.proteinGrams }}g</div>
-                <div class="macro-name">总蛋白</div>
-              </div>
-              <div class="macro-box">
-                <div class="macro-num">{{ activeNutrition.carbsGrams }}g</div>
-                <div class="macro-name">总碳水</div>
-              </div>
-              <div class="macro-box">
-                <div class="macro-num">{{ activeNutrition.fatGrams }}g</div>
-                <div class="macro-name">总脂肪</div>
+              <div class="macro-four-grid nutrition-grid">
+                <div class="macro-box">
+                  <div class="macro-num">{{ activeNutrition.perServingKcal }}</div>
+                  <div class="macro-name">千卡/人</div>
+                </div>
+                <div class="macro-box">
+                  <div class="macro-num">{{ activeNutrition.proteinGrams }}g</div>
+                  <div class="macro-name">总蛋白</div>
+                </div>
+                <div class="macro-box">
+                  <div class="macro-num">{{ activeNutrition.carbsGrams }}g</div>
+                  <div class="macro-name">总碳水</div>
+                </div>
+                <div class="macro-box">
+                  <div class="macro-num">{{ activeNutrition.fatGrams }}g</div>
+                  <div class="macro-name">总脂肪</div>
+                </div>
               </div>
             </div>
-          </div>
           </details>
           <p v-else class="cook-nutrition-placeholder">缺少用量或成分数据，热量待估算</p>
         </section>
@@ -972,38 +882,30 @@
         <div v-if="activeStep" ref="directions" class="cook-step-card">
           <div class="detail-heading">
             <h3 class="book-heading">做法 <small>{{ currentStepIndex + 1 }} / {{ activeRecipe.steps.length }}</small></h3>
-            <span v-if="activeStep.heat" class="heat-setting"><van-icon name="fire-o"></van-icon> <md-text inline :text="activeStep.heatMarkdown || activeStep.heat"></md-text></span>
+            <span v-if="activeStep.heat" class="heat-setting"><van-icon name="fire-o"></van-icon> <md-text inline
+                :text="activeStep.heatMarkdown || activeStep.heat"></md-text></span>
           </div>
 
           <!-- 在步骤之间切换，长标题仍可滚动查看 -->
           <div class="btn-grid-2 step-picker">
-            <van-button
-              v-for="(stepItem, idx) in activeRecipe.steps"
-              :key="idx"
-              size="mini"
-              round
-              :type="getStepButtonType(idx)"
-              :plain="currentStepIndex !== idx"
-              class="cook-step-pill-btn"
+            <van-button v-for="(stepItem, idx) in activeRecipe.steps" :key="idx" size="mini" round
+              :type="getStepButtonType(idx)" :plain="currentStepIndex !== idx" class="cook-step-pill-btn"
               :aria-pressed="currentStepIndex === idx"
               :class="{ 'is-step-selected': currentStepIndex === idx, 'is-step-overflow': isStepPillOverflowing(idx) }"
-              @click="handleJumpToStep(idx)"
-            >
+              @click="handleJumpToStep(idx)">
               <span class="step-pill-viewport" :data-step-idx="idx">
                 <span class="step-pill-track" :style="getStepPillMarqueeStyle(idx)">
                   <span class="step-pill-copy">{{ idx + 1 }}. {{ stepItem.title }}</span>
-                  <span
-                    v-if="currentStepIndex === idx && isStepPillOverflowing(idx)"
-                    class="step-pill-copy"
-                    aria-hidden="true"
-                  >{{ idx + 1 }}. {{ stepItem.title }}</span>
+                  <span v-if="currentStepIndex === idx && isStepPillOverflowing(idx)" class="step-pill-copy"
+                    aria-hidden="true">{{ idx + 1 }}. {{ stepItem.title }}</span>
                 </span>
               </span>
             </van-button>
           </div>
 
           <div>
-            <div class="cook-step-active-title"><md-text inline :text="activeStep.titleMarkdown || activeStep.title"></md-text></div>
+            <div class="cook-step-active-title"><md-text inline
+                :text="activeStep.titleMarkdown || activeStep.title"></md-text></div>
             <div class="cook-action">
               <md-text :text="stepInstructions"></md-text>
             </div>
@@ -1012,18 +914,14 @@
           <div v-if="currentSeasonings.length" class="step-additions">
             <div v-for="row in currentSeasonings" :key="row.title" class="stage-dose">
               <strong v-if="row.title !== activeStep.title">{{ row.title }}</strong>
-              <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food" :picture="foodPictures[food.id]"></seasoning-dose>
+              <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food"
+                :picture="foodPictures[food.id]"></seasoning-dose>
             </div>
           </div>
           <cooking-film v-if="!focusCooking"
             :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)"
-            :key="activeRecipe.id + ':' + currentStepIndex"
-            :step="activeStep"
-            :additions="stepAdditions"
-            :items="measuredIngredients"
-            :servings="currentServings"
-            :pictures="foodPictures"
-          ></cooking-film>
+            :key="activeRecipe.id + ':' + currentStepIndex" :step="activeStep" :additions="stepAdditions"
+            :items="measuredIngredients" :servings="currentServings" :pictures="foodPictures"></cooking-film>
 
           <div v-if="activeStep.parallelTip" class="parallel-tip-box">
             {{ activeStep.parallelTip }}
@@ -1031,37 +929,19 @@
 
           <!-- 带倒计时的灶台环形计时台 -->
           <div v-if="activeStep.timerSeconds > 0" class="timer-stage-box">
-            <van-circle
-              :current-rate="cookStepRingPercent"
-              :rate="cookStepRingPercent"
-              :speed="0"
-              :size="72"
-              :stroke-width="76"
-              :color="matchRingGradient"
-              layer-color="#EAE0D2"
-              :text="activeStepClockText"
-            ></van-circle>
+            <van-circle :current-rate="cookStepRingPercent" :rate="cookStepRingPercent" :speed="0" :size="72"
+              :stroke-width="76" :color="matchRingGradient" layer-color="#EAE0D2"
+              :text="activeStepClockText"></van-circle>
             <div class="grow-content">
               <div class="cook-label">{{ activeStepTimerStatusTitle }}</div>
               <div class="timer-hint">{{ activeStepTimerStatusSub }}</div>
               <div class="timer-actions">
-                <van-button
-                  v-if="isCurrentStepTimerRunning"
-                  size="mini"
-                  plain
-                  round
-                  type="warning"
-                  @click="togglePause(timerSnapshot)"
-                >
+                <van-button v-if="isCurrentStepTimerRunning" size="mini" plain round type="warning"
+                  @click="togglePause(timerSnapshot)">
                   暂停计时
                 </van-button>
-                <van-button
-                  v-if="currentStepTimerStatus !== 'idle'"
-                  size="mini"
-                  plain
-                  round
-                  @click="removeTimer(timerSnapshot)"
-                >
+                <van-button v-if="currentStepTimerStatus !== 'idle'" size="mini" plain round
+                  @click="removeTimer(timerSnapshot)">
                   重置计时
                 </van-button>
               </div>
@@ -1069,23 +949,11 @@
           </div>
 
           <div class="cook-step-actions-row">
-            <van-button
-              v-if="currentStepIndex > 0"
-              size="small"
-              plain
-              round
-              class="btn-no-wrap"
-              @click="handlePrevStep"
-            >
+            <van-button v-if="currentStepIndex > 0" size="small" plain round class="btn-no-wrap"
+              @click="handlePrevStep">
               上一步
             </van-button>
-            <van-button
-              type="primary"
-              block
-              size="small"
-              round
-              @click="handlePrimaryStepAction"
-            >
+            <van-button type="primary" block size="small" round @click="handlePrimaryStepAction">
               {{ primaryStepButtonText }}
             </van-button>
           </div>
@@ -1093,7 +961,8 @@
 
         <!-- 食用手册视频菜谱或古籍原典无分步时的专属引导卡片 -->
         <div v-else-if="activeRecipe.sourceType === 'yunyoujun'" class="cook-info-notice-card">
-          <div class="detail-title">视频教学指引 · <md-text inline :text="activeRecipe.nameMarkdown || activeRecipe.name"></md-text></div>
+          <div class="detail-title">视频教学指引 · <md-text inline
+              :text="activeRecipe.nameMarkdown || activeRecipe.name"></md-text></div>
           <div class="guide-paragraph">
             本菜谱收录自开源「食用手册」。需要的厨具有{{ recipeTools }}。展开下方的视频就能跟做，也可以把做法记进自己的菜谱
           </div>
@@ -1113,15 +982,9 @@
           <pre class="ancient-method-pre">{{ activeRecipe.originalMethod }}</pre>
         </div>
 
-        <cooking-film
-          v-if="!activeStep && activeRecipe.sourceType !== 'historical'"
-          :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)"
-          :key="activeRecipe.id"
-          :step="null"
-          :items="measuredIngredients"
-          :servings="currentServings"
-          :pictures="foodPictures"
-        ></cooking-film>
+        <cooking-film v-if="!activeStep && activeRecipe.sourceType !== 'historical'"
+          :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)" :key="activeRecipe.id"
+          :step="null" :items="measuredIngredients" :servings="currentServings" :pictures="foodPictures"></cooking-film>
 
         <!-- 参考素材对应整道菜，放在分步操作卡之外 -->
         <section v-if="activeRecipeGuide" class="cook-guide-card" aria-labelledby="cook-guide-title">
@@ -1132,23 +995,20 @@
               <figcaption>{{ picture.caption }}</figcaption>
             </figure>
           </div>
-          <a v-if="activeRecipeGuide.imageSource" :href="activeRecipeGuide.imageSource" data-press-feedback target="_blank" rel="noopener noreferrer">
+          <a v-if="activeRecipeGuide.imageSource" :href="activeRecipeGuide.imageSource" data-press-feedback
+            target="_blank" rel="noopener noreferrer">
             查看来源出处 · {{ activeRecipeGuide.sourceName || 'HowToCook' }}
           </a>
           <div v-if="guideVideoLink" class="cook-guide-video-actions">
-            <van-button size="small" plain round icon="play-circle-o" :aria-expanded="guideVideoOpen" @click="handleToggleGuideVideo">
+            <van-button size="small" plain round icon="play-circle-o" :aria-expanded="guideVideoOpen"
+              @click="handleToggleGuideVideo">
               <span v-if="guideVideoOpen">收起视频</span>
               <span v-else>展开视频</span>
             </van-button>
             <a :href="guideVideoLink" data-press-feedback target="_blank" rel="noopener noreferrer">在哔哩哔哩打开</a>
           </div>
-          <iframe
-            v-if="guideVideoPlayer"
-            class="cook-guide-player"
-            :src="guideVideoPlayer"
-            :title="activeRecipeGuide.recipeName + '做法视频'"
-            allowfullscreen
-          ></iframe>
+          <iframe v-if="guideVideoPlayer" class="cook-guide-player" :src="guideVideoPlayer"
+            :title="activeRecipeGuide.recipeName + '做法视频'" allowfullscreen></iframe>
         </section>
         <div v-if="activeCredit" class="helper market-note">
           成品参考图 · <a :href="activeCredit.source" target="_blank" rel="noopener">{{ activeCredit.author }}</a>
@@ -1175,12 +1035,16 @@
                     <van-icon name="location-o" size="12"></van-icon>
                     <span>{{ accountRegionDisplayText }}</span>
                   </span>
-                  <button v-if="accountConfigured && !accountState.isLoggedIn" type="button" class="row-action" @click="openAccountSettings">登录 / 注册</button>
-                  <span v-else-if="accountState.isLoggedIn" class="profile-meta-muted">@{{ accountState.username }}</span>
+                  <button v-if="accountConfigured && !accountState.isLoggedIn" type="button" class="row-action"
+                    @click="openAccountSettings">登录 / 注册</button>
+                  <span v-else-if="accountState.isLoggedIn" class="profile-meta-muted">@{{ accountState.username
+                    }}</span>
                 </div>
-                <div v-if="accountState.bio" class="profile-hero-bio"><md-text inline :text="accountState.bio"></md-text></div>
+                <div v-if="accountState.bio" class="profile-hero-bio"><md-text inline
+                    :text="accountState.bio"></md-text></div>
               </div>
-              <button type="button" class="profile-settings-link" aria-label="个人信息设置" @click="handleOpenProfileSettings">
+              <button type="button" class="profile-settings-link" aria-label="个人信息设置"
+                @click="handleOpenProfileSettings">
                 <van-icon name="setting-o" size="19"></van-icon>
                 设置
               </button>
@@ -1205,7 +1069,8 @@
           <section v-if="accountState.isLoggedIn" class="kitchen-sync" aria-label="厨房云同步">
             <div class="account-heading">
               <strong>厨房云同步</strong>
-              <button v-if="kitchenEnabled" class="row-action" type="button" :disabled="kitchenBusy" @click="toggleKitchenPause">
+              <button v-if="kitchenEnabled" class="row-action" type="button" :disabled="kitchenBusy"
+                @click="toggleKitchenPause">
                 <span v-if="kitchenPaused">恢复同步</span>
                 <span v-else>暂停同步</span>
               </button>
@@ -1216,10 +1081,13 @@
               <p>可同步头像底色、所在省市、家庭资料、饮食目标、厨艺、人数、预算、自动导入偏好，以及冰箱、菜单、采购勾选、个人菜价和菜谱笔记</p>
               <p>资料保存在东京，与基础数据共用 256 KiB。请先把其他设备升级至 1.15.0，旧版无法读取扩展数据</p>
               <div v-if="!extrasEnabled" class="sync-choices">
-                <button type="button" :disabled="kitchenBusy || backupBusy" @click="changeExtraSync(true, true)">合并本机资料</button>
-                <button type="button" :disabled="kitchenBusy || backupBusy" @click="changeExtraSync(true, false)">只用云端资料</button>
+                <button type="button" :disabled="kitchenBusy || backupBusy"
+                  @click="changeExtraSync(true, true)">合并本机资料</button>
+                <button type="button" :disabled="kitchenBusy || backupBusy"
+                  @click="changeExtraSync(true, false)">只用云端资料</button>
               </div>
-              <button v-else type="button" class="row-action" :disabled="kitchenBusy || backupBusy" @click="changeExtraSync(false, false)">关闭扩展同步</button>
+              <button v-else type="button" class="row-action" :disabled="kitchenBusy || backupBusy"
+                @click="changeExtraSync(false, false)">关闭扩展同步</button>
             </details>
             <details v-if="kitchenEnabled && capacity" class="sync-capacity">
               <summary>
@@ -1237,7 +1105,8 @@
               </div>
               <div class="sync-choices">
                 <button type="button" :disabled="backupBusy" @click="exportKitchen">导出本机备份</button>
-                <button type="button" :disabled="backupBusy || kitchenBusy" @click="$refs.kitchenFile.click()">合并备份</button>
+                <button type="button" :disabled="backupBusy || kitchenBusy"
+                  @click="$refs.kitchenFile.click()">合并备份</button>
                 <input ref="kitchenFile" hidden type="file" accept=".json,application/json" @change="importKitchen">
               </div>
               <p>备份含已开启同步的资料和私房菜封面，请妥善保管</p>
@@ -1271,32 +1140,25 @@
               <p v-if="personalized">结合饮食目标、厨艺、口味和库存选菜</p>
               <p v-else>按菜谱原有顺序展示，仍会避开忌口</p>
             </div>
-            <van-switch :model-value="personalized" aria-label="个性化推荐" size="23" @update:model-value="changePersonalization"></van-switch>
+            <van-switch :model-value="personalized" aria-label="个性化推荐" size="23"
+              @update:model-value="changePersonalization"></van-switch>
           </div>
           <section v-show="personalized" class="taste-panel" aria-label="口味偏好">
             <div class="taste-line taste-heading">
               <h2>口味偏好</h2>
-              <button type="button" :aria-pressed="tasteState === 'all'" @click="setEveryTaste(tasteState !== 'all')">都喜欢</button>
+              <button type="button" :aria-pressed="tasteState === 'all'"
+                @click="setEveryTaste(tasteState !== 'all')">都喜欢</button>
               <button type="button" :disabled="tasteState === 'empty'" @click="setEveryTaste(false)">清空</button>
             </div>
             <p class="taste-help">点两档选中整段，拖动圆点调范围。再点端点可取消</p>
             <div class="taste-presets" role="group" aria-label="快捷搭配">
-              <button
-                v-for="preset in tastePresets"
-                :key="preset.id"
-                type="button"
+              <button v-for="preset in tastePresets" :key="preset.id" type="button"
                 :aria-pressed="shownTasteProfile.presetIds.includes(preset.id)"
-                @click="handleApplyTastePreset(preset.id)"
-              >{{ preset.label }}</button>
+                @click="handleApplyTastePreset(preset.id)">{{ preset.label }}</button>
             </div>
-            <taste-range
-              v-for="group in tasteLevelGroups"
-              :key="group.key"
-              :group="group"
-              :range="tasteRanges[group.key]"
-              @select="handleSelectTasteLevel(group.key, $event)"
-              @change="changeTasteRange(group.key, $event)"
-            ></taste-range>
+            <taste-range v-for="group in tasteLevelGroups" :key="group.key" :group="group"
+              :range="tasteRanges[group.key]" @select="handleSelectTasteLevel(group.key, $event)"
+              @change="changeTasteRange(group.key, $event)"></taste-range>
             <details class="taste-graph">
               <summary>查看口味图</summary>
               <p>{{ tasteSummaryText }}</p>
@@ -1305,45 +1167,14 @@
                   <polygon :points="radarOuterGrid" fill="#f3f6ef" stroke="#CDBBA5" stroke-width="1.25"></polygon>
                   <polygon :points="radarMidGrid" fill="none" stroke="#E8DDD0" stroke-width="1"></polygon>
                   <polygon :points="radarInnerGrid" fill="none" stroke="#EFE6DA" stroke-width="1"></polygon>
-                  <line
-                    v-for="axis in radarAxisLines"
-                    :key="axis.key"
-                    x1="106"
-                    y1="98"
-                    :x2="axis.x"
-                    :y2="axis.y"
-                    stroke="#EAE0D2"
-                    stroke-width="1"
-                  ></line>
-                  <polygon
-                    v-if="radarPolygonPoints"
-                    :points="radarPolygonPoints"
-                    fill="rgba(64, 111, 74, 0.19)"
-                    stroke="#3d6546"
-                    stroke-width="2"
-                    stroke-linejoin="round"
-                  ></polygon>
-                  <circle
-                    v-for="pt in radarDataPoints"
-                    :key="pt.key + '_dot'"
-                    :cx="pt.cx"
-                    :cy="pt.cy"
-                    r="3.2"
-                    fill="#FFFDF9"
-                    stroke="#355840"
-                    stroke-width="1.8"
-                  ></circle>
-                  <text
-                    v-for="axis in radarAxisLines"
-                    :key="axis.key + '_lbl'"
-                    :x="axis.labelX"
-                    :y="axis.labelY"
-                    text-anchor="middle"
-                    dominant-baseline="middle"
-                    fill="#5e6458"
-                    font-size="11"
-                    font-weight="700"
-                  >
+                  <line v-for="axis in radarAxisLines" :key="axis.key" x1="106" y1="98" :x2="axis.x" :y2="axis.y"
+                    stroke="#EAE0D2" stroke-width="1"></line>
+                  <polygon v-if="radarPolygonPoints" :points="radarPolygonPoints" fill="rgba(64, 111, 74, 0.19)"
+                    stroke="#3d6546" stroke-width="2" stroke-linejoin="round"></polygon>
+                  <circle v-for="pt in radarDataPoints" :key="pt.key + '_dot'" :cx="pt.cx" :cy="pt.cy" r="3.2"
+                    fill="#FFFDF9" stroke="#355840" stroke-width="1.8"></circle>
+                  <text v-for="axis in radarAxisLines" :key="axis.key + '_lbl'" :x="axis.labelX" :y="axis.labelY"
+                    text-anchor="middle" dominant-baseline="middle" fill="#5e6458" font-size="11" font-weight="700">
                     {{ axis.label }}
                   </text>
                 </svg>
@@ -1359,15 +1190,9 @@
           <!-- 忌口食材多选（3×2 等宽网格 + 一键清空） -->
           <van-cell-group inset title="这些食材不放">
             <div class="btn-grid-3 avoid-grid-box">
-              <van-button
-                v-for="avoid in avoidOptions"
-                :key="avoid.id"
-                size="small"
-                round
-                :type="getAvoidButtonType(avoid.id)"
-                :plain="!isAvoidIngredientSelected(avoid.id)"
-                @click="handleToggleAvoidIngredient(avoid.id)"
-              >
+              <van-button v-for="avoid in avoidOptions" :key="avoid.id" size="small" round
+                :type="getAvoidButtonType(avoid.id)" :plain="!isAvoidIngredientSelected(avoid.id)"
+                @click="handleToggleAvoidIngredient(avoid.id)">
                 {{ avoid.label }}
               </van-button>
             </div>
@@ -1382,19 +1207,17 @@
             <van-cell-group v-if="activeRecipe" inset title="这顿吃得怎么样？">
               <div class="feedback-form">
                 <div class="feedback-header">
-                  <img
-                    :src="getRecipeCoverImage(activeRecipe)"
-                    :alt="activeRecipe.name"
-                    class="feedback-cover"
-                  >
+                  <img :src="getRecipeCoverImage(activeRecipe)" :alt="activeRecipe.name" class="feedback-cover">
                   <div class="grow-content">
-                    <div class="detail-title"><md-text inline :text="activeRecipe.nameMarkdown || activeRecipe.name"></md-text></div>
-                    <div v-if="activeRecipeMatchScore !== null" class="feedback-score">{{ activeRecipeMatchScore }}% 合口味</div>
+                    <div class="detail-title"><md-text inline
+                        :text="activeRecipe.nameMarkdown || activeRecipe.name"></md-text></div>
+                    <div v-if="activeRecipeMatchScore !== null" class="feedback-score">{{ activeRecipeMatchScore }}% 合口味
+                    </div>
                   </div>
                 </div>
                 <meal-rating :review="draftReview"></meal-rating>
-                <textarea class="meal-reflection" rows="2" v-model="draftReflection" :maxlength="reflectionLimit" aria-label="这次下厨的心得"
-                  placeholder="写点心得（选填，支持 Markdown）"></textarea>
+                <textarea class="meal-reflection" rows="2" v-model="draftReflection" :maxlength="reflectionLimit"
+                  aria-label="这次下厨的心得" placeholder="写点心得（选填，支持 Markdown）"></textarea>
                 <md-text preview :text="draftReflection"></md-text>
                 <span v-if="kitchenEnabled" class="taste-help">心得会随下厨记录同步</span>
                 <van-button type="primary" block round size="small" @click="handleSubmitCookingFeedback">
@@ -1406,22 +1229,28 @@
             <section class="history-group" aria-label="下厨记录">
               <div class="history-heading">
                 <h2>下厨记录</h2>
-                <button v-if="cookHistory.length" type="button" class="history-remove" @click="askDeleteHistory()">清空记录</button>
+                <button v-if="cookHistory.length" type="button" class="history-remove"
+                  @click="askDeleteHistory()">清空记录</button>
               </div>
               <p v-if="!cookHistory.length" class="history-empty">记下第一顿饭，下次做时就能翻到心得</p>
               <article v-for="row in historyRows" :key="row.key" class="history-entry">
                 <div class="history-heading">
-                  <button v-if="dishIndex[row.record.recipeId]" type="button" class="history-recipe" @click="handleOpenRecipe(row.record.recipeId)">
-                    <md-text inline :text="row.record.nameMarkdown || row.record.recipeName"></md-text> <van-icon name="arrow"></van-icon>
+                  <button v-if="dishIndex[row.record.recipeId]" type="button" class="history-recipe"
+                    @click="handleOpenRecipe(row.record.recipeId)">
+                    <md-text inline :text="row.record.nameMarkdown || row.record.recipeName"></md-text> <van-icon
+                      name="arrow"></van-icon>
                   </button>
-                  <strong v-else><md-text inline :text="row.record.nameMarkdown || row.record.recipeName"></md-text></strong>
+                  <strong v-else><md-text inline
+                      :text="row.record.nameMarkdown || row.record.recipeName"></md-text></strong>
                   <span>{{ row.summary }}</span>
                 </div>
                 <template v-if="editingRecord === row.key">
-                  <p v-if="(row.record.reflection || '') !== originalReflection" class="history-reflection">最新心得 · {{ row.record.reflection || '已清空' }}</p>
+                  <p v-if="(row.record.reflection || '') !== originalReflection" class="history-reflection">最新心得 · {{
+                    row.record.reflection || '已清空' }}</p>
                   <meal-rating :review="editingReview"></meal-rating>
                   <textarea class="meal-reflection" rows="3" v-model="reflectionDraft" aria-label="编辑下厨心得"
-                    :maxlength="Math.max(reflectionLimit, (row.record.reflection || '').length)" placeholder="记下这一次的心得"></textarea>
+                    :maxlength="Math.max(reflectionLimit, (row.record.reflection || '').length)"
+                    placeholder="记下这一次的心得"></textarea>
                   <md-text preview :text="reflectionDraft"></md-text>
                   <div class="history-actions">
                     <button type="button" @click="closeReflection">取消</button>
@@ -1429,7 +1258,8 @@
                   </div>
                 </template>
                 <template v-else>
-                  <md-text v-if="row.record.reflection" class="history-reflection" :text="row.record.reflection"></md-text>
+                  <md-text v-if="row.record.reflection" class="history-reflection"
+                    :text="row.record.reflection"></md-text>
                   <div class="history-actions">
                     <button type="button" @click="editReflection(row)">
                       编辑评价与心得
@@ -1438,7 +1268,8 @@
                   </div>
                 </template>
               </article>
-              <button type="button" v-if="cookHistory.length > historyRows.length" class="history-more" @click="moreHistory">查看更多记录</button>
+              <button type="button" v-if="cookHistory.length > historyRows.length" class="history-more"
+                @click="moreHistory">查看更多记录</button>
             </section>
           </div>
         </div>
@@ -1451,396 +1282,294 @@
               <van-icon name="arrow-left" size="16"></van-icon>
               返回
             </button>
-            <button type="button" class="nav-save-pill" :disabled="savingProfile || authBusy" @click="handleSaveProfileSettings">
+            <button type="button" class="nav-save-pill" :disabled="savingProfile || authBusy"
+              @click="handleSaveProfileSettings">
               保存
             </button>
           </div>
 
-        <!-- 卡片 1：基础个人信息 -->
-        <div class="profile-section-card">
-          <div class="profile-section-header">
-            <div class="profile-section-title">基础个人信息</div>
-          </div>
-
-          <van-cell-group inset class="settings-group">
-            <van-field
-              v-model="accountState.nickname"
-              :disabled="authBusy || savingProfile"
-              label="厨房昵称"
-              :maxlength="profileLimits.nickname"
-              placeholder="给自己起个好听的昵称"
-            ></van-field>
-            <md-text preview inline :text="accountState.nickname"></md-text>
-            <van-field
-              v-model="accountState.bio"
-              :disabled="authBusy || savingProfile"
-              label="个人签名"
-              :maxlength="profileLimits.biography"
-              placeholder="如：爱吃清蒸鱼，下班 20 分钟搞定晚餐"
-            ></van-field>
-            <md-text preview inline :text="accountState.bio"></md-text>
-          </van-cell-group>
-
-          <div>
-            <div class="profile-field-label">头像底色</div>
-            <div class="profile-swatch-row">
-              <button
-                v-for="theme in profileAvatarThemes"
-                :key="theme.id"
-                type="button"
-                class="profile-swatch-btn"
-                :class="{ 'is-active': accountState.avatarColor === theme.id }"
-                @click="handleSelectProfileOption('avatarColor', theme.id)"
-              >
-                <span
-                  class="profile-swatch-dot"
-                  :style="{ backgroundColor: theme.bgColor, borderColor: theme.borderColor }"
-                ></span>
-                <span>{{ theme.label }}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 卡片 2：所在地区与定位（用于地区菜价与统计） -->
-        <div class="profile-section-card">
-          <div class="profile-section-header">
-            <div>
-              <div class="profile-section-title">所在地区与定位</div>
-              <div class="profile-section-sub">选择常住城市。菜价页显示石家庄零售周报</div>
-            </div>
-            <van-tag color="#f5f2e9" text-color="#8A542E" round>{{ accountRegionSourceLabel }}</van-tag>
-          </div>
-
-          <div class="profile-region-current">
-            <div>
-              <div class="profile-region-main">{{ accountRegionDisplayText }}</div>
-              <div class="profile-region-code">行政区划代码：{{ accountState.regionCode }}</div>
-            </div>
-          </div>
-
-          <div class="profile-action-row">
-            <van-button
-              type="primary"
-              plain
-              round
-              size="small"
-              icon="aim"
-              :loading="locatingRegion"
-              @click="handleLocateUserRegion"
-            >
-              一键定位当前地区
-            </van-button>
-            <van-button
-              plain
-              round
-              size="small"
-              icon="guide-o"
-              @click="handleToggleRegionPicker"
-            >
-              {{ regionPickerLabel }}
-            </van-button>
-          </div>
-
-          <p v-if="regionLocateMessage" class="profile-inline-note">{{ regionLocateMessage }}</p>
-
-          <!-- 省市选择器 -->
-          <div v-if="showInlineRegionPicker" class="profile-region-picker-box">
-            <van-search
-              v-model="regionSearchQuery"
-              placeholder="快速搜省份或城市，如 成都 / 广东"
-              shape="round"
-              clearable
-              class="region-search"
-            ></van-search>
-            <md-text preview inline :text="regionSearchQuery"></md-text>
-
-            <div v-if="regionSearchQuery.trim().length > 0">
-              <div class="profile-field-label">搜索匹配结果</div>
-              <div v-if="filteredRegionResults.length > 0" class="profile-chip-grid-3">
-                <button
-                  v-for="item in filteredRegionResults"
-                  :key="item.code"
-                  type="button"
-                  class="profile-chip-btn"
-                  :class="{ 'is-active': accountState.regionCode === item.code }"
-                  @click="handleSelectRegionCity(item.province, { code: item.code, name: item.city })"
-                >
-                  {{ formatRegionResult(item) }}
-                </button>
-              </div>
-              <p v-else class="profile-inline-note">未找到匹配省市，请换个关键词试试</p>
+          <!-- 卡片 1：基础个人信息 -->
+          <div class="profile-section-card">
+            <div class="profile-section-header">
+              <div class="profile-section-title">基础个人信息</div>
             </div>
 
-            <div v-else>
-              <div class="profile-field-label">第一步：选择省份 / 直辖市</div>
-              <div class="profile-chip-grid-4">
-                <button
-                  v-for="prov in chinaRegions"
-                  :key="prov.code"
-                  type="button"
-                  class="profile-chip-btn"
-                  :class="{ 'is-active': selectedRegionProvinceName === prov.province }"
-                  @click="handleSelectRegionProvince(prov.province)"
-                >
-                  {{ prov.shortName }}
-                </button>
-              </div>
-
-              <div class="profile-field-label city-heading">
-                第二步：选择 {{ selectedRegionProvinceName }} 内城市
-              </div>
-              <div class="profile-chip-grid-3">
-                <button
-                  v-for="cityItem in activeRegionCities"
-                  :key="cityItem.code"
-                  type="button"
-                  class="profile-chip-btn"
-                  :class="{ 'is-active': accountState.regionCode === cityItem.code }"
-                  @click="handleSelectRegionCity(selectedRegionProvinceName, cityItem)"
-                >
-                  {{ cityItem.name }}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 卡片 3：人群画像与统计配置 -->
-        <div class="profile-section-card">
-          <div class="profile-section-header">
-            <div>
-              <div class="profile-section-title">关于你和家里人</div>
-              <div class="profile-section-sub">这些信息可以留空，也可以随时修改</div>
-            </div>
-          </div>
-
-          <div class="profile-option-block">
-            <div class="profile-field-label">性别</div>
-            <div class="profile-chip-grid-3">
-              <button
-                v-for="opt in profileGenderOptions"
-                :key="opt.value"
-                type="button"
-                class="profile-chip-btn"
-                :class="{ 'is-active': accountState.gender === opt.value }"
-                @click="handleSelectProfileOption('gender', opt.value)"
-              >
-                {{ opt.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="profile-option-block">
-            <div class="profile-field-label">年龄段</div>
-            <div class="profile-chip-grid-3">
-              <button
-                v-for="opt in profileAgeGroupOptions"
-                :key="opt.value"
-                type="button"
-                class="profile-chip-btn"
-                :class="{ 'is-active': accountState.ageGroup === opt.value }"
-                @click="handleSelectProfileOption('ageGroup', opt.value)"
-              >
-                {{ opt.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="profile-option-block">
-            <div class="profile-field-label">家庭餐桌结构</div>
-            <div class="profile-chip-grid-3">
-              <button
-                v-for="opt in profileHouseholdOptions"
-                :key="opt.value"
-                type="button"
-                class="profile-chip-btn"
-                :class="{ 'is-active': accountState.householdType === opt.value }"
-                @click="handleSelectProfileOption('householdType', opt.value)"
-              >
-                {{ opt.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="profile-option-block">
-            <div class="profile-field-label">下厨熟练度</div>
-            <div class="profile-chip-grid-3">
-              <button
-                v-for="opt in profileSkillOptions"
-                :key="opt.value"
-                type="button"
-                class="profile-chip-btn"
-                :class="{ 'is-active': accountState.cookingSkillLevel === opt.value }"
-                @click="handleSelectProfileOption('cookingSkillLevel', opt.value)"
-              >
-                {{ opt.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="profile-option-block">
-            <div class="profile-field-label">主要饮食目标</div>
-            <div class="profile-chip-grid-3">
-              <button
-                v-for="opt in profileDietaryGoalOptions"
-                :key="opt.value"
-                type="button"
-                class="profile-chip-btn"
-                :class="{ 'is-active': accountState.dietaryGoal === opt.value }"
-                @click="handleSelectProfileOption('dietaryGoal', opt.value)"
-              >
-                {{ opt.label }}
-              </button>
-            </div>
-          </div>
-
-          <div class="profile-privacy-row">
-            <div class="privacy-setting">
-              <div class="field-title">允许参与匿名饮食统计</div>
-              <div class="field-hint">
-                统计地区、性别、年龄段、家庭结构、厨艺、饮食目标、人数、预算、口味和菜谱使用情况。用户名和昵称不参与统计
-              </div>
-            </div>
-            <van-switch
-              v-model="accountState.allowAnonymousStats"
-              size="22px"
-              active-color="#355840"
-              @change="handleUpdateAccountSettings"
-            ></van-switch>
-          </div>
-
-          <div class="profile-stats-preview-bar">
-            <div class="profile-stats-preview-title">你选择分享的信息</div>
-            <div v-if="accountState.allowAnonymousStats" class="profile-stats-tags">
-              <span v-for="(tagText, tIdx) in profileStatsSummaryTags" :key="tIdx" class="profile-stats-tag">
-                {{ tagText }}
-              </span>
-            </div>
-            <div v-else class="profile-inline-note privacy-note">
-              匿名统计已关闭，个人设置保存在本机
-            </div>
-          </div>
-        </div>
-
-        <!-- 卡片 4：家庭厨房默认配置与保存 -->
-        <div class="profile-section-card">
-          <div class="profile-section-header">
-            <div>
-              <div class="profile-section-title">家庭厨房默认配置</div>
-              <div class="profile-section-sub">打开任意菜谱时自动按此人数换算克重与餐费预算</div>
-            </div>
-          </div>
-
-          <van-cell-group inset class="settings-group">
-            <van-cell title="默认做菜人数" center>
-              <template #right-icon>
-                <van-stepper
-                  v-model="accountState.defaultServings"
-                  :min="profileLimits.minServings"
-                  :max="profileLimits.maxServings"
-                  integer
-                  button-size="26"
-                  @change="handleUpdateAccountSettings"
-                ></van-stepper>
-              </template>
-            </van-cell>
-            <van-cell title="每日买菜预算（元）" center>
-              <template #right-icon>
-                <van-stepper
-                  v-model="accountState.dailyBudgetYuan"
-                  :min="profileLimits.minBudget"
-                  :max="profileLimits.maxBudget"
-                  :step="5"
-                  integer
-                  button-size="26"
-                  @change="handleUpdateAccountSettings"
-                ></van-stepper>
-              </template>
-            </van-cell>
-          </van-cell-group>
-
-          <van-button type="primary" block round size="small" :loading="savingProfile" :disabled="authBusy" @click="handleSaveProfileSettings">
-            保存个人设置
-          </van-button>
-          <p v-if="accountState.updatedAtText" class="profile-saved-hint">
-            最近保存：{{ accountState.updatedAtText }}
-          </p>
-        </div>
-
-        <!-- 卡片 5：账号登录与本机数据管理 -->
-        <div ref="accountSection" class="profile-section-card account-card">
-          <div class="profile-section-header">
-            <div>
-              <div class="profile-section-title">账号与本机数据</div>
-              <div v-if="accountConfigured" class="profile-section-sub">昵称和签名随账号同步。登录后可在「我的」开启厨房云同步</div>
-              <div v-else class="profile-section-sub">{{ authMessage || "可以继续使用访客模式" }}</div>
-            </div>
-          </div>
-
-          <div v-if="accountConfigured && !accountState.isLoggedIn">
-            <van-tabs v-model:active="authTabMode" line-width="24">
-              <van-tab name="login" title="账号登录"></van-tab>
-              <van-tab name="register" title="新用户注册"></van-tab>
-            </van-tabs>
-
-            <van-cell-group inset class="login-fields">
-              <van-field
-                v-model="authForm.username"
-                autocomplete="username"
-                label="用户名"
-                type="text"
-                autocapitalize="off"
-                :maxlength="profileLimits.maxUsernameLength"
-                placeholder="3 至 15 位，可用中文"
-              ></van-field>
-              <van-field
-                v-if="authTabMode === 'register'"
-                v-model="authForm.nickname"
-                label="昵称"
-                :maxlength="profileLimits.nickname"
-                placeholder="给自己起个厨房昵称"
-              ></van-field>
-              <md-text preview inline :text="authForm.nickname"></md-text>
-              <van-field
-                v-model="authForm.password"
-                :autocomplete="passwordAutocomplete"
-                label="密码"
-                type="password"
-                :maxlength="profileLimits.maxPasswordLength"
-                :placeholder="'至少 ' + profileLimits.minPasswordLength + ' 个字符'"
-              ></van-field>
+            <van-cell-group inset class="settings-group">
+              <van-field v-model="accountState.nickname" :disabled="authBusy || savingProfile" label="厨房昵称"
+                :maxlength="profileLimits.nickname" placeholder="给自己起个好听的昵称"></van-field>
+              <md-text preview inline :text="accountState.nickname"></md-text>
+              <van-field v-model="accountState.bio" :disabled="authBusy || savingProfile" label="个人签名"
+                :maxlength="profileLimits.biography" placeholder="如：爱吃清蒸鱼，下班 20 分钟搞定晚餐"></van-field>
+              <md-text preview inline :text="accountState.bio"></md-text>
             </van-cell-group>
 
-            <p v-if="authTabMode === 'register'" class="profile-inline-note signup-note">
-              用户名可用汉字、英文字母、数字和下划线，字母不分大小写。账号由 Supabase 东京项目托管，暂不支持找回密码
+            <div>
+              <div class="profile-field-label">头像底色</div>
+              <div class="profile-swatch-row">
+                <button v-for="theme in profileAvatarThemes" :key="theme.id" type="button" class="profile-swatch-btn"
+                  :class="{ 'is-active': accountState.avatarColor === theme.id }"
+                  @click="handleSelectProfileOption('avatarColor', theme.id)">
+                  <span class="profile-swatch-dot"
+                    :style="{ backgroundColor: theme.bgColor, borderColor: theme.borderColor }"></span>
+                  <span>{{ theme.label }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 卡片 2：所在地区与定位（用于地区菜价与统计） -->
+          <div class="profile-section-card">
+            <div class="profile-section-header">
+              <div>
+                <div class="profile-section-title">所在地区与定位</div>
+                <div class="profile-section-sub">选择常住城市。菜价页显示石家庄零售周报</div>
+              </div>
+              <van-tag color="#f5f2e9" text-color="#8A542E" round>{{ accountRegionSourceLabel }}</van-tag>
+            </div>
+
+            <div class="profile-region-current">
+              <div>
+                <div class="profile-region-main">{{ accountRegionDisplayText }}</div>
+                <div class="profile-region-code">行政区划代码：{{ accountState.regionCode }}</div>
+              </div>
+            </div>
+
+            <div class="profile-action-row">
+              <van-button type="primary" plain round size="small" icon="aim" :loading="locatingRegion"
+                @click="handleLocateUserRegion">
+                一键定位当前地区
+              </van-button>
+              <van-button plain round size="small" icon="guide-o" @click="handleToggleRegionPicker">
+                {{ regionPickerLabel }}
+              </van-button>
+            </div>
+
+            <p v-if="regionLocateMessage" class="profile-inline-note">{{ regionLocateMessage }}</p>
+
+            <!-- 省市选择器 -->
+            <div v-if="showInlineRegionPicker" class="profile-region-picker-box">
+              <van-search v-model="regionSearchQuery" placeholder="快速搜省份或城市，如 成都 / 广东" shape="round" clearable
+                class="region-search"></van-search>
+              <md-text preview inline :text="regionSearchQuery"></md-text>
+
+              <div v-if="regionSearchQuery.trim().length > 0">
+                <div class="profile-field-label">搜索匹配结果</div>
+                <div v-if="filteredRegionResults.length > 0" class="profile-chip-grid-3">
+                  <button v-for="item in filteredRegionResults" :key="item.code" type="button" class="profile-chip-btn"
+                    :class="{ 'is-active': accountState.regionCode === item.code }"
+                    @click="handleSelectRegionCity(item.province, { code: item.code, name: item.city })">
+                    {{ formatRegionResult(item) }}
+                  </button>
+                </div>
+                <p v-else class="profile-inline-note">未找到匹配省市，请换个关键词试试</p>
+              </div>
+
+              <div v-else>
+                <div class="profile-field-label">第一步：选择省份 / 直辖市</div>
+                <div class="profile-chip-grid-4">
+                  <button v-for="prov in chinaRegions" :key="prov.code" type="button" class="profile-chip-btn"
+                    :class="{ 'is-active': selectedRegionProvinceName === prov.province }"
+                    @click="handleSelectRegionProvince(prov.province)">
+                    {{ prov.shortName }}
+                  </button>
+                </div>
+
+                <div class="profile-field-label city-heading">
+                  第二步：选择 {{ selectedRegionProvinceName }} 内城市
+                </div>
+                <div class="profile-chip-grid-3">
+                  <button v-for="cityItem in activeRegionCities" :key="cityItem.code" type="button"
+                    class="profile-chip-btn" :class="{ 'is-active': accountState.regionCode === cityItem.code }"
+                    @click="handleSelectRegionCity(selectedRegionProvinceName, cityItem)">
+                    {{ cityItem.name }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 卡片 3：人群画像与统计配置 -->
+          <div class="profile-section-card">
+            <div class="profile-section-header">
+              <div>
+                <div class="profile-section-title">关于你和家里人</div>
+                <div class="profile-section-sub">这些信息可以留空，也可以随时修改</div>
+              </div>
+            </div>
+
+            <div class="profile-option-block">
+              <div class="profile-field-label">性别</div>
+              <div class="profile-chip-grid-3">
+                <button v-for="opt in profileGenderOptions" :key="opt.value" type="button" class="profile-chip-btn"
+                  :class="{ 'is-active': accountState.gender === opt.value }"
+                  @click="handleSelectProfileOption('gender', opt.value)">
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="profile-option-block">
+              <div class="profile-field-label">年龄段</div>
+              <div class="profile-chip-grid-3">
+                <button v-for="opt in profileAgeGroupOptions" :key="opt.value" type="button" class="profile-chip-btn"
+                  :class="{ 'is-active': accountState.ageGroup === opt.value }"
+                  @click="handleSelectProfileOption('ageGroup', opt.value)">
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="profile-option-block">
+              <div class="profile-field-label">家庭餐桌结构</div>
+              <div class="profile-chip-grid-3">
+                <button v-for="opt in profileHouseholdOptions" :key="opt.value" type="button" class="profile-chip-btn"
+                  :class="{ 'is-active': accountState.householdType === opt.value }"
+                  @click="handleSelectProfileOption('householdType', opt.value)">
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="profile-option-block">
+              <div class="profile-field-label">下厨熟练度</div>
+              <div class="profile-chip-grid-3">
+                <button v-for="opt in profileSkillOptions" :key="opt.value" type="button" class="profile-chip-btn"
+                  :class="{ 'is-active': accountState.cookingSkillLevel === opt.value }"
+                  @click="handleSelectProfileOption('cookingSkillLevel', opt.value)">
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="profile-option-block">
+              <div class="profile-field-label">主要饮食目标</div>
+              <div class="profile-chip-grid-3">
+                <button v-for="opt in profileDietaryGoalOptions" :key="opt.value" type="button" class="profile-chip-btn"
+                  :class="{ 'is-active': accountState.dietaryGoal === opt.value }"
+                  @click="handleSelectProfileOption('dietaryGoal', opt.value)">
+                  {{ opt.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="profile-privacy-row">
+              <div class="privacy-setting">
+                <div class="field-title">允许参与匿名饮食统计</div>
+                <div class="field-hint">
+                  统计地区、性别、年龄段、家庭结构、厨艺、饮食目标、人数、预算、口味和菜谱使用情况。用户名和昵称不参与统计
+                </div>
+              </div>
+              <van-switch v-model="accountState.allowAnonymousStats" size="22px" active-color="#355840"
+                @change="handleUpdateAccountSettings"></van-switch>
+            </div>
+
+            <div class="profile-stats-preview-bar">
+              <div class="profile-stats-preview-title">你选择分享的信息</div>
+              <div v-if="accountState.allowAnonymousStats" class="profile-stats-tags">
+                <span v-for="(tagText, tIdx) in profileStatsSummaryTags" :key="tIdx" class="profile-stats-tag">
+                  {{ tagText }}
+                </span>
+              </div>
+              <div v-else class="profile-inline-note privacy-note">
+                匿名统计已关闭，个人设置保存在本机
+              </div>
+            </div>
+          </div>
+
+          <!-- 卡片 4：家庭厨房默认配置与保存 -->
+          <div class="profile-section-card">
+            <div class="profile-section-header">
+              <div>
+                <div class="profile-section-title">家庭厨房默认配置</div>
+                <div class="profile-section-sub">打开任意菜谱时自动按此人数换算克重与餐费预算</div>
+              </div>
+            </div>
+
+            <van-cell-group inset class="settings-group">
+              <van-cell title="默认做菜人数" center>
+                <template #right-icon>
+                  <van-stepper v-model="accountState.defaultServings" :min="profileLimits.minServings"
+                    :max="profileLimits.maxServings" integer button-size="26"
+                    @change="handleUpdateAccountSettings"></van-stepper>
+                </template>
+              </van-cell>
+              <van-cell title="每日买菜预算（元）" center>
+                <template #right-icon>
+                  <van-stepper v-model="accountState.dailyBudgetYuan" :min="profileLimits.minBudget"
+                    :max="profileLimits.maxBudget" :step="5" integer button-size="26"
+                    @change="handleUpdateAccountSettings"></van-stepper>
+                </template>
+              </van-cell>
+            </van-cell-group>
+
+            <van-button type="primary" block round size="small" :loading="savingProfile" :disabled="authBusy"
+              @click="handleSaveProfileSettings">
+              保存个人设置
+            </van-button>
+            <p v-if="accountState.updatedAtText" class="profile-saved-hint">
+              最近保存：{{ accountState.updatedAtText }}
             </p>
-            <div class="login-actions">
-              <p v-if="authMessage" class="profile-inline-note" role="status">{{ authMessage }}</p>
-              <van-button type="primary" block round size="small" :loading="authBusy" :disabled="savingProfile" @click="handleSubmitAuthForm">
-                {{ authSubmitButtonText }}
+          </div>
+
+          <!-- 卡片 5：账号登录与本机数据管理 -->
+          <div ref="accountSection" class="profile-section-card account-card">
+            <div class="profile-section-header">
+              <div>
+                <div class="profile-section-title">账号与本机数据</div>
+                <div v-if="accountConfigured" class="profile-section-sub">昵称和签名随账号同步。登录后可在「我的」开启厨房云同步</div>
+                <div v-else class="profile-section-sub">{{ authMessage || "可以继续使用访客模式" }}</div>
+              </div>
+            </div>
+
+            <div v-if="accountConfigured && !accountState.isLoggedIn">
+              <van-tabs v-model:active="authTabMode" line-width="24">
+                <van-tab name="login" title="账号登录"></van-tab>
+                <van-tab name="register" title="新用户注册"></van-tab>
+              </van-tabs>
+
+              <van-cell-group inset class="login-fields">
+                <van-field v-model="authForm.username" autocomplete="username" label="用户名" type="text"
+                  autocapitalize="off" :maxlength="profileLimits.maxUsernameLength"
+                  placeholder="3 至 15 位，可用中文"></van-field>
+                <van-field v-if="authTabMode === 'register'" v-model="authForm.nickname" label="昵称"
+                  :maxlength="profileLimits.nickname" placeholder="给自己起个厨房昵称"></van-field>
+                <md-text preview inline :text="authForm.nickname"></md-text>
+                <van-field v-model="authForm.password" :autocomplete="passwordAutocomplete" label="密码" type="password"
+                  :maxlength="profileLimits.maxPasswordLength"
+                  :placeholder="'至少 ' + profileLimits.minPasswordLength + ' 个字符'"></van-field>
+              </van-cell-group>
+
+              <p v-if="authTabMode === 'register'" class="profile-inline-note signup-note">
+                用户名可用汉字、英文字母、数字和下划线，字母不分大小写。账号由 Supabase 东京项目托管，暂不支持找回密码
+              </p>
+              <div class="login-actions">
+                <p v-if="authMessage" class="profile-inline-note" role="status">{{ authMessage }}</p>
+                <van-button type="primary" block round size="small" :loading="authBusy" :disabled="savingProfile"
+                  @click="handleSubmitAuthForm">
+                  {{ authSubmitButtonText }}
+                </van-button>
+              </div>
+            </div>
+
+            <div v-else-if="accountState.isLoggedIn" class="profile-logged-row">
+              <div class="secondary-text">
+                当前账号 {{ accountState.username }}
+              </div>
+              <van-button type="danger" plain round size="mini" :loading="authBusy" :disabled="savingProfile"
+                @click="handleLogoutAccount">
+                退出登录
+              </van-button>
+            </div>
+
+            <div class="cook-step-actions-row">
+              <van-button plain block round size="small" @click="handleRestoreDefaultRecipes">
+                恢复内置菜谱
+              </van-button>
+              <van-button plain block round size="small" @click="handleResetProfileSettings">
+                重置个人设置
               </van-button>
             </div>
           </div>
-
-          <div v-else-if="accountState.isLoggedIn" class="profile-logged-row">
-            <div class="secondary-text">
-              当前账号 {{ accountState.username }}
-            </div>
-            <van-button type="danger" plain round size="mini" :loading="authBusy" :disabled="savingProfile" @click="handleLogoutAccount">
-              退出登录
-            </van-button>
-          </div>
-
-          <div class="cook-step-actions-row">
-            <van-button plain block round size="small" @click="handleRestoreDefaultRecipes">
-              恢复内置菜谱
-            </van-button>
-            <van-button plain block round size="small" @click="handleResetProfileSettings">
-              重置个人设置
-            </van-button>
-          </div>
-        </div>
         </div>
       </section>
     </main>
@@ -1890,33 +1619,39 @@
       </div>
       <div class="reminder-row">
         <span>自动更新提示</span>
-        <van-switch :model-value="automaticUpdates" :disabled="changingUpdates" size="22" aria-label="自动更新提示" @update:model-value="changeAutomatic"></van-switch>
+        <van-switch :model-value="automaticUpdates" :disabled="changingUpdates" size="22" aria-label="自动更新提示"
+          @update:model-value="changeAutomatic"></van-switch>
       </div>
       <small v-if="automaticUpdates">每次启动检查一次，发现新版时在首页提醒，下载和安装由你确认</small>
       <small v-else>已停止启动和后台检查，仍可手动检查更新</small>
       <div v-if="automaticUpdates" class="reminder-row">
         <span>后台提醒我有新版本</span>
-        <van-switch :model-value="backgroundUpdates" :loading="changingUpdates" size="22" aria-label="后台更新提醒" @update:model-value="changeReminders"></van-switch>
+        <van-switch :model-value="backgroundUpdates" :loading="changingUpdates" size="22" aria-label="后台更新提醒"
+          @update:model-value="changeReminders"></van-switch>
       </div>
       <small v-if="automaticUpdates">开启后，系统约每 6 小时检查一次，有新版时发送通知</small>
       <a :href="releasePage" target="_blank" rel="noopener noreferrer">查看 GitHub 发布页 ↗</a>
     </van-popup>
 
     <!-- 分类面板里的选择在确认后才会写回创作页 -->
-    <van-popup v-model:show="foodPickerOpen" position="bottom" round class="food-picker" aria-label="分类选食材" @closed="discardFoodPicker">
+    <van-popup v-model:show="foodPickerOpen" position="bottom" round class="food-picker" aria-label="分类选食材"
+      @closed="discardFoodPicker">
       <header class="food-picker-head">
         <h2>选食材</h2>
         <button type="button" class="food-cancel" @click="foodPickerOpen = false">取消</button>
       </header>
       <div class="food-search">
         <van-icon name="search" aria-hidden="true"></van-icon>
-        <input v-model="foodSearch" type="search" aria-label="搜索全部食材" placeholder="搜食材，比如西红柿" :maxlength="creationRules.maxName" @input="pickerNotice = ''">
-        <button v-if="foodSearch" type="button" aria-label="清空搜索" @click="foodSearch = ''"><van-icon name="clear"></van-icon></button>
+        <input v-model="foodSearch" type="search" aria-label="搜索全部食材" placeholder="搜食材，比如西红柿"
+          :maxlength="creationRules.maxName" @input="pickerNotice = ''">
+        <button v-if="foodSearch" type="button" aria-label="清空搜索" @click="foodSearch = ''"><van-icon
+            name="clear"></van-icon></button>
       </div>
       <md-text preview inline :text="foodSearch"></md-text>
       <div class="food-browser">
         <nav v-if="!foodSearch.trim()" aria-label="食材分类" class="food-categories">
-          <button v-for="group in foodSections" :key="group.label" type="button" :aria-pressed="group.label === foodSection" @click="pickSection(group.label)">
+          <button v-for="group in foodSections" :key="group.label" type="button"
+            :aria-pressed="group.label === foodSection" @click="pickSection(group.label)">
             {{ group.label }}
           </button>
         </nav>
@@ -1927,7 +1662,8 @@
             <span>{{ visibleFoods.length }} 种</span>
           </div>
           <div v-if="visibleFoods.length" class="food-grid">
-            <button v-for="name in visibleFoods" :key="name" type="button" :aria-pressed="Boolean(selectedCreationName(pendingFoods, name))" @click="togglePendingFood(name)">
+            <button v-for="name in visibleFoods" :key="name" type="button"
+              :aria-pressed="Boolean(selectedCreationName(pendingFoods, name))" @click="togglePendingFood(name)">
               {{ name }}
             </button>
           </div>
@@ -1936,7 +1672,8 @@
       </div>
       <footer>
         <div v-if="pendingFoods.length" ref="foodBasket" class="food-basket">
-          <button v-for="name in pendingFoods" :key="name" type="button" :aria-label="'取消选择' + name" @click="togglePendingFood(name)">
+          <button v-for="name in pendingFoods" :key="name" type="button" :aria-label="'取消选择' + name"
+            @click="togglePendingFood(name)">
             {{ name }} <van-icon name="cross"></van-icon>
           </button>
         </div>
@@ -1960,31 +1697,14 @@
           <div class="ai-assist-header">
             <span class="ai-assist-title">找相似菜谱</span>
           </div>
-          <input
-            v-model="aiAssist.dishName"
-            type="text"
-            class="editor-input"
-            aria-label="搜谱菜名"
-            :maxlength="recipeSearchLimit"
-            placeholder="想做的菜名，如 黑椒可乐焖鸡翅"
-            @input="handleClearRecipeSearch"
-          >
+          <input v-model="aiAssist.dishName" type="text" class="editor-input" aria-label="搜谱菜名"
+            :maxlength="recipeSearchLimit" placeholder="想做的菜名，如 黑椒可乐焖鸡翅" @input="handleClearRecipeSearch">
           <md-text preview inline :text="aiAssist.dishName"></md-text>
-          <input
-            v-model="aiAssist.materialsText"
-            type="text"
-            class="editor-input"
-            aria-label="手头食材"
-            :maxlength="recipeSearchLimit"
-            placeholder="手头材料（选填，空格或逗号隔开），如 土豆 青椒"
-            @input="handleClearRecipeSearch"
-          >
+          <input v-model="aiAssist.materialsText" type="text" class="editor-input" aria-label="手头食材"
+            :maxlength="recipeSearchLimit" placeholder="手头材料（选填，空格或逗号隔开），如 土豆 青椒" @input="handleClearRecipeSearch">
           <md-text preview inline :text="aiAssist.materialsText"></md-text>
-          <van-button
-            type="primary" size="small" round block icon="search"
-            :loading="aiAssist.loading" loading-text="正在找相似菜谱"
-            @click="handleRunAiRecipeResolve"
-          >
+          <van-button type="primary" size="small" round block icon="search" :loading="aiAssist.loading"
+            loading-text="正在找相似菜谱" @click="handleRunAiRecipeResolve">
             搜索相似菜谱
           </van-button>
           <div v-if="aiAssist.result" class="ai-assist-feedback">
@@ -2004,14 +1724,8 @@
         </div>
 
         <van-cell-group inset class="popup-fields">
-          <van-field
-            v-model="editorForm.name"
-            label="菜品名称"
-            placeholder="例如：家常红烧茄子"
-            :maxlength="recipeSearchLimit"
-            @update:model-value="handleClearRecipeSearch"
-            required
-          ></van-field>
+          <van-field v-model="editorForm.name" label="菜品名称" placeholder="例如：家常红烧茄子" :maxlength="recipeSearchLimit"
+            @update:model-value="handleClearRecipeSearch" required></van-field>
           <md-text preview inline :text="editorForm.name"></md-text>
 
           <van-cell title="参考耗时（分钟）" center>
@@ -2023,26 +1737,16 @@
           <van-cell title="制作难度" center>
             <template #right-icon>
               <div class="difficulty-actions">
-                <van-button
-                  v-for="diffOpt in difficultyOptions"
-                  :key="diffOpt.value"
-                  size="mini"
-                  round
-                  :type="getDifficultyBtnType(diffOpt.value)"
-                  :plain="editorForm.difficulty !== diffOpt.value"
-                  @click="handleSelectEditorDifficulty(diffOpt.value, diffOpt.label)"
-                >
+                <van-button v-for="diffOpt in difficultyOptions" :key="diffOpt.value" size="mini" round
+                  :type="getDifficultyBtnType(diffOpt.value)" :plain="editorForm.difficulty !== diffOpt.value"
+                  @click="handleSelectEditorDifficulty(diffOpt.value, diffOpt.label)">
                   {{ diffOpt.label }}
                 </van-button>
               </div>
             </template>
           </van-cell>
 
-          <van-field
-            v-model="editorForm.flavorTagsText"
-            label="风味标签"
-            placeholder="用空格分隔，如 咸鲜 下饭 快手"
-          ></van-field>
+          <van-field v-model="editorForm.flavorTagsText" label="风味标签" placeholder="用空格分隔，如 咸鲜 下饭 快手"></van-field>
           <md-text preview inline :text="editorForm.flavorTagsText"></md-text>
         </van-cell-group>
 
@@ -2058,23 +1762,11 @@
           <div class="cover-editor">
             <div class="btn-grid-2">
               <label class="cover-upload-btn" data-press-feedback>
-                <input
-                  type="file"
-                  accept="image/*"
-                  class="file-picker"
-                  @change="handleEditorCoverUpload"
-                >
+                <input type="file" accept="image/*" class="file-picker" @change="handleEditorCoverUpload">
                 <van-icon name="photograph" size="13"></van-icon>
                 <span>上传图片</span>
               </label>
-              <van-button
-                size="mini"
-                type="primary"
-                plain
-                round
-                icon="guide-o"
-                @click="handleAiGenerateDishCover"
-              >
+              <van-button size="mini" type="primary" plain round icon="guide-o" @click="handleAiGenerateDishCover">
                 匹配封面
               </van-button>
             </div>
@@ -2094,38 +1786,14 @@
             </van-button>
           </div>
           <datalist id="ingredientCatalogDatalist">
-            <option
-              v-for="cat in ingredientCatalog"
-              :key="cat.id"
-              :value="cat.name"
-            ></option>
+            <option v-for="cat in ingredientCatalog" :key="cat.id" :value="cat.name"></option>
           </datalist>
-          <div
-            v-for="(ingRow, iIdx) in editorForm.ingredients"
-            :key="iIdx"
-            class="editor-sub-row"
-          >
-            <input
-              v-model="ingRow.name"
-              list="ingredientCatalogDatalist"
-              type="text"
-              class="editor-input"
-              placeholder="输入或选择材料"
-            >
-            <input
-              v-model.number="ingRow.grams"
-              type="number"
-              min="1"
-              max="3000"
-              class="editor-input"
-              :placeholder="ingRow.amountText || '克数可留空'"
-            >
-            <button
-              type="button"
-              class="subtle-icon-btn"
-              title="删除该食材"
-              @click="handleRemoveEditorIngredient(iIdx)"
-            >
+          <div v-for="(ingRow, iIdx) in editorForm.ingredients" :key="iIdx" class="editor-sub-row">
+            <input v-model="ingRow.name" list="ingredientCatalogDatalist" type="text" class="editor-input"
+              placeholder="输入或选择材料">
+            <input v-model.number="ingRow.grams" type="number" min="1" max="3000" class="editor-input"
+              :placeholder="ingRow.amountText || '克数可留空'">
+            <button type="button" class="subtle-icon-btn" title="删除该食材" @click="handleRemoveEditorIngredient(iIdx)">
               <van-icon name="cross" size="13"></van-icon>
             </button>
             <md-text preview inline :text="ingRow.name"></md-text>
@@ -2140,63 +1808,28 @@
               加步骤
             </van-button>
           </div>
-          <div
-            v-for="(stRow, sIdx) in editorForm.steps"
-            :key="sIdx"
-            class="editor-step-box"
-          >
+          <div v-for="(stRow, sIdx) in editorForm.steps" :key="sIdx" class="editor-step-box">
             <div class="control-row">
-              <input
-                v-model="stRow.title"
-                type="text"
-                class="editor-input"
-                :placeholder="'步骤 ' + (sIdx + 1) + ' 标题'"
-              >
-              <input
-                v-model.number="stRow.timerSeconds"
-                type="number"
-                min="0"
-                max="86400"
-                class="editor-input timer-input"
-                placeholder="秒(0无)"
-              >
-              <button
-                type="button"
-                class="subtle-icon-btn"
-                title="删除该步骤"
-                @click="handleRemoveEditorStep(sIdx)"
-              >
+              <input v-model="stRow.title" type="text" class="editor-input" :placeholder="'步骤 ' + (sIdx + 1) + ' 标题'">
+              <input v-model.number="stRow.timerSeconds" type="number" min="0" max="86400"
+                class="editor-input timer-input" placeholder="秒(0无)">
+              <button type="button" class="subtle-icon-btn" title="删除该步骤" @click="handleRemoveEditorStep(sIdx)">
                 <van-icon name="cross" size="13"></van-icon>
               </button>
             </div>
             <md-text preview inline :text="stRow.title"></md-text>
-            <input
-              v-model="stRow.heat"
-              type="text"
-              class="editor-input"
-              maxlength="30"
-              aria-label="本步火候"
-              placeholder="火候可留空，例如中火、大火转小火"
-            >
+            <input v-model="stRow.heat" type="text" class="editor-input" maxlength="30" aria-label="本步火候"
+              placeholder="火候可留空，例如中火、大火转小火">
             <md-text preview inline :text="stRow.heat"></md-text>
-            <textarea rows="3"
-              v-model="stRow.action"
-              class="editor-input"
-              placeholder="写清什么时候放调料、用什么火、做到什么程度"
-            ></textarea>
+            <textarea rows="3" v-model="stRow.action" class="editor-input"
+              placeholder="写清什么时候放调料、用什么火、做到什么程度"></textarea>
             <md-text preview :text="stRow.action"></md-text>
           </div>
         </div>
 
         <div class="editor-actions">
-          <van-button
-            v-if="editorMode === 'edit'"
-            type="danger"
-            plain
-            round
-            size="small"
-            @click="handleDeleteFromEditor"
-          >
+          <van-button v-if="editorMode === 'edit'" type="danger" plain round size="small"
+            @click="handleDeleteFromEditor">
             删除菜谱
           </van-button>
           <van-button type="primary" block round size="small" @click="handleSaveRecipeEditor">
@@ -2226,11 +1859,13 @@
           </div>
           <md-text preview inline :text="foodName"></md-text>
           <div class="quick-foods">
-            <button v-for="food in ingredientSuggestions" :key="food.id" @click="selectFood(food)">{{ food.name }}</button>
+            <button v-for="food in ingredientSuggestions" :key="food.id" @click="selectFood(food)">{{ food.name
+              }}</button>
           </div>
           <p class="helper">同种食材按最新总量保存，点食材名修改余量</p>
           <div v-for="(item, index) in stock" :key="item.id" class="kitchen-row">
-            <button class="row-link" @click="editStock(item)"><md-text inline :text="item.nameMarkdown || item.name"></md-text> · {{ item.grams }} 克</button>
+            <button class="row-link" @click="editStock(item)"><md-text inline
+                :text="item.nameMarkdown || item.name"></md-text> · {{ item.grams }} 克</button>
             <button class="row-action" @click="removeStock(index)">移除</button>
           </div>
           <van-button round block type="primary" :disabled="!stock.length" @click="searchStock">用现有食材找菜</van-button>
@@ -2258,8 +1893,10 @@
               <button class="row-action" @click="changeMeal(meal,0)">移除</button>
             </div>
             <p v-if="!dayMeals.length" class="helper">从菜谱详情添加一道菜，或自动补齐空白日期</p>
-            <van-button block round plain type="primary" :disabled="loadedLibraries < 2" @click="fillWeek">为每个空白日推荐一道菜</van-button>
-            <p class="helper">按 {{ currentServings }} 人份和每日 ¥{{ accountState.dailyBudgetYuan }} 预算优先选菜。待估价的菜需核对食材价格和用量</p>
+            <van-button block round plain type="primary" :disabled="loadedLibraries < 2"
+              @click="fillWeek">为每个空白日推荐一道菜</van-button>
+            <p class="helper">按 {{ currentServings }} 人份和每日 ¥{{ accountState.dailyBudgetYuan }} 预算优先选菜。待估价的菜需核对食材价格和用量
+            </p>
           </div>
           <div v-if="kitchenTab === 'shop'">
             <div class="kitchen-row">
@@ -2309,7 +1946,8 @@
         </div>
         <div v-if="supportsReminders" class="kitchen-row">
           <span class="helper" role="status">{{ reminderMessage || "锁屏后也能收到计时提醒" }}</span>
-          <button type="button" class="row-action" :disabled="checkingReminders" @click="enableTimerReminders">开启锁屏提醒</button>
+          <button type="button" class="row-action" :disabled="checkingReminders"
+            @click="enableTimerReminders">开启锁屏提醒</button>
         </div>
         <p v-else class="helper">请保持页面在前台，返回时按结束时间校准</p>
       </div>
@@ -2322,10 +1960,13 @@
           <button class="row-action" @click="setCookingFocus(false)">‹ 返回菜谱</button>
           <button class="row-action" @click="showTimers">计时任务 · {{ timers.length }}</button>
         </div>
-        <p class="focus-caption"><md-text inline :text="activeRecipe.nameMarkdown || activeRecipe.name"></md-text> · 第 {{ currentStepIndex + 1 }} / {{ activeRecipe.steps.length }} 步</p>
-        <van-progress :percentage="Math.round((currentStepIndex + 1) * 100 / activeRecipe.steps.length)" :show-pivot="false" color="var(--leaf)"></van-progress>
+        <p class="focus-caption"><md-text inline :text="activeRecipe.nameMarkdown || activeRecipe.name"></md-text> · 第
+          {{ currentStepIndex + 1 }} / {{ activeRecipe.steps.length }} 步</p>
+        <van-progress :percentage="Math.round((currentStepIndex + 1) * 100 / activeRecipe.steps.length)"
+          :show-pivot="false" color="var(--leaf)"></van-progress>
         <h2><md-text inline :text="activeStep.titleMarkdown || activeStep.title"></md-text></h2>
-        <strong v-if="activeStep.heat" class="focus-heat"><md-text inline :text="activeStep.heatMarkdown || activeStep.heat"></md-text></strong>
+        <strong v-if="activeStep.heat" class="focus-heat"><md-text inline
+            :text="activeStep.heatMarkdown || activeStep.heat"></md-text></strong>
         <div class="focus-copy"><md-text :text="stepInstructions"></md-text></div>
         <button v-if="tomatoGuideId" class="row-action" type="button" @click="handleOpenRecipe(tomatoGuideId)">
           看番茄炒蛋分步调味 ›
@@ -2333,18 +1974,14 @@
         <div v-if="currentSeasonings.length" class="step-additions">
           <div v-for="row in currentSeasonings" :key="row.title" class="stage-dose">
             <strong v-if="row.title !== activeStep.title">{{ row.title }}</strong>
-            <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food" :picture="foodPictures[food.id]"></seasoning-dose>
+            <seasoning-dose v-for="food in row.foods" :key="food.id" :food="food"
+              :picture="foodPictures[food.id]"></seasoning-dose>
           </div>
         </div>
-        <cooking-film
-          :key="activeRecipe.id + ':' + currentStepIndex"
-          :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)"
-          :step="activeStep"
-          :additions="stepAdditions"
-          :items="measuredIngredients"
-          :servings="currentServings"
-          :pictures="foodPictures"
-        ></cooking-film>
+        <cooking-film :key="activeRecipe.id + ':' + currentStepIndex"
+          :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)" :step="activeStep"
+          :additions="stepAdditions" :items="measuredIngredients" :servings="currentServings"
+          :pictures="foodPictures"></cooking-film>
         <p v-if="activeStep.parallelTip" class="helper">{{ activeStep.parallelTip }}</p>
         <div class="focus-controls">
           <div v-if="activeStep.timerSeconds && currentStepTimerStatus !== 'idle'" class="focus-timer">
@@ -2368,20 +2005,9 @@
         </div>
 
         <label class="scan-upload-box" data-press-feedback>
-          <input
-            type="file"
-            accept="image/*"
-            capture="environment"
-            :disabled="scanBusy"
-            class="file-picker"
-            @change="handleScanFileChange"
-          >
-          <img
-            v-if="scanForm.previewUrl"
-            :src="scanForm.previewUrl"
-            alt="价签预览"
-            class="scan-preview-img"
-          >
+          <input type="file" accept="image/*" capture="environment" :disabled="scanBusy" class="file-picker"
+            @change="handleScanFileChange">
+          <img v-if="scanForm.previewUrl" :src="scanForm.previewUrl" alt="价签预览" class="scan-preview-img">
           <div v-else class="secondary-label">
             <van-icon name="photograph" size="22" color="#355840"></van-icon>
             <div class="scan-instruction">点击拍摄或选择超市价签照片</div>
@@ -2391,16 +2017,12 @@
         <button type="button" class="row-action" :disabled="scanBusy" @click="$refs.pricePhoto.click()">从相册选择价签</button>
         <input ref="pricePhoto" type="file" accept="image/*" hidden @change="handleScanFileChange">
         <p class="helper" role="status">{{ scanMessage }}</p>
-        <details v-if="scanText"><summary>查看识别原文</summary>{{ scanText }}</details>
+        <details v-if="scanText">
+          <summary>查看识别原文</summary>{{ scanText }}
+        </details>
         <div class="scan-sample-grid">
-          <button
-            v-for="sample in scanTagSamples"
-            :key="sample.id"
-            type="button"
-            class="scan-sample-tile"
-            :class="{ 'is-active': scanForm.activeSampleId === sample.id }"
-            @click="handlePickScanSample(sample)"
-          >
+          <button v-for="sample in scanTagSamples" :key="sample.id" type="button" class="scan-sample-tile"
+            :class="{ 'is-active': scanForm.activeSampleId === sample.id }" @click="handlePickScanSample(sample)">
             <span class="scan-sample-title">{{ sample.title }}</span>
             <span class="scan-sample-sub">{{ sample.rawLabel }}</span>
           </button>
@@ -2409,34 +2031,18 @@
         <div>
           <div class="scan-ingredient-title">选择对应食材</div>
           <div class="btn-grid-4">
-            <button
-              v-for="mp in scanOptions"
-              :key="mp.id"
-              type="button"
-              class="scan-ing-chip"
-              :class="{ 'is-active': scanForm.ingredientId === mp.id }"
-              @click="handleSelectScanIngredient(mp.id)"
-            >
+            <button v-for="mp in scanOptions" :key="mp.id" type="button" class="scan-ing-chip"
+              :class="{ 'is-active': scanForm.ingredientId === mp.id }" @click="handleSelectScanIngredient(mp.id)">
               {{ mp.name }}
             </button>
           </div>
         </div>
 
         <van-cell-group inset class="popup-fields">
-          <van-field
-            :disabled="scanBusy"
-            v-model.number="scanForm.priceYuan"
-            type="number"
-            label="价签标价(元)"
-            placeholder="例如 2.4"
-          ></van-field>
-          <van-field
-            :disabled="scanBusy"
-            v-model.number="scanForm.weightGrams"
-            type="number"
-            label="包装克重(g)"
-            placeholder="例如 350"
-          ></van-field>
+          <van-field :disabled="scanBusy" v-model.number="scanForm.priceYuan" type="number" label="价签标价(元)"
+            placeholder="例如 2.4"></van-field>
+          <van-field :disabled="scanBusy" v-model.number="scanForm.weightGrams" type="number" label="包装克重(g)"
+            placeholder="例如 350"></van-field>
         </van-cell-group>
 
         <div class="scan-result-bar">
@@ -2456,7 +2062,8 @@
     <van-popup v-model:show="showUtensilPopup" position="bottom" round closeable>
       <div v-if="selectedUtensilItem" class="popup-inner utensil-detail">
         <h3 class="popup-title">实物参照 · {{ selectedUtensilItem.name }}</h3>
-        <div v-if="selectedUtensilItem.unitCount" class="utensil-zoom-stage" v-html="getUtensilSvg(selectedUtensilItem)"></div>
+        <div v-if="selectedUtensilItem.unitCount" class="utensil-zoom-stage"
+          v-html="getUtensilSvg(selectedUtensilItem)"></div>
         <div class="popup-value">
           {{ selectedUtensilItem.summaryText }}
         </div>
@@ -2565,4 +2172,5 @@
   <script src="scripts/views/editor.js?v=1.14.0"></script>
   <script src="scripts/app.js?v=1.15.0"></script>
 </body>
+
 </html>
