@@ -53,6 +53,7 @@ var zaoweiAppConfig = {
     createAccountView(),
     createRegionView(),
     createStudioView(),
+    createTutorialView(),
     createCreationView(),
     createEditorView()
   ],

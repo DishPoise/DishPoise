@@ -72,6 +72,7 @@ DishPoise/
 | --- | --- | --- |
 | 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [食材与菜系筛选](../frontend/scripts/services/recipe_picks.js) · [推荐排序](../frontend/scripts/services/taste_engine.js) |
 | AI 创作 | [原料和口味选择](../frontend/scripts/views/creation.js) | [调用模型](../frontend/scripts/services/creation_client.js) · [解析做法](../frontend/scripts/services/creation_recipe.js) |
+| AI 分步教程 | [导入与跟做](../frontend/scripts/views/tutorial.js) | [格式校验](../frontend/scripts/services/tutorial_schema.js) · [保存私房菜](../frontend/scripts/services/tutorial_import.js) |
 | 离线试配 | [试配面板](../frontend/scripts/views/studio.js) | [组合食材和调味汁](../frontend/scripts/services/recipe_studio.js) |
 | 编辑私房菜 | [菜谱编辑器](../frontend/scripts/views/editor.js) | [校验配方和分配用量](../frontend/scripts/services/editor_service.js) · [本机存储](../frontend/scripts/services/storage_service.js) |
 | 冰箱、菜单和采购 | [厨房工具](../frontend/scripts/views/kitchen.js) | [库存抵扣和菜单安排](../frontend/scripts/services/kitchen_service.js) |

@@ -347,14 +347,23 @@ function createEditorView() {
       };
     }
 
-    /* 只写入表单中可修改的内容，保留原菜谱的编号和口味向量 */
-    applyRecipeFields(recipe, checked.data);
+    // 先准备副本。只有存储成功后才替换列表，重试时不会留下重复记录
+    var next = this.recipes.slice();
     if (isNew) {
-      this.recipes.unshift(recipe);
+      next.unshift(recipe);
+    } else {
+      var index = next.indexOf(recipe);
+      recipe = clonePlainData(recipe);
+      next[index] = recipe;
     }
-    if (!saveUserRecipesList(this.recipes)) {
+    applyRecipeFields(recipe, checked.data);
+    if (!saveUserRecipesList(next)) {
       vant.showToast("菜谱未保存，请检查本机空间");
       return;
+    }
+    this.recipes = next;
+    if (this.editorForm.tutorialResult) {
+      this.editorForm.tutorialResult.tutorialId = recipe.id;
     }
     this.showEditorPopup = false;
     if (isNew) {

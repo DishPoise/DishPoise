@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
   <link rel="stylesheet" href="styles/updates.css?v=1.8.1">
   <link rel="stylesheet" href="styles/recipe_studio.css?v=1.9.0">
-  <link rel="stylesheet" href="styles/creation.css?v=1.9.0">
+  <link rel="stylesheet" href="styles/creation.css?v=1.10.0">
   <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
 </head>
 <body>
@@ -639,6 +639,12 @@
               <p class="creation-note">生成时直连 DeepSeek，发送所选食材、菜系、口味、忌口和备注。每道菜单独计费，密钥仅在本次运行中使用，停止等待后已提交的请求仍可能计费</p>
             </div>
             <p v-else class="creation-note">电脑本地生成 · 两人份 · 首次加载模型需要一点时间</p>
+            <div class="tutorial-toggle">
+              <span>生成后自动加入教程</span>
+              <van-switch :model-value="autoTutorial" :disabled="creationBusy" aria-label="生成后自动加入教程" size="22" @update:model-value="changeAutoTutorial"></van-switch>
+            </div>
+            <p v-if="autoTutorial" class="creation-note">保存到私房菜，单道生成后直接打开做法。开启厨房同步后会随账号同步</p>
+            <p v-else class="creation-note">先预览，选好后再加入教程</p>
             <div class="creation-bar">
               <div class="creation-actions">
                 <button v-if="creationBusy" type="button" class="row-action" @click="cancelCreation">停止等待</button>
@@ -663,12 +669,18 @@
               </details>
               <ol>
                 <li v-for="(step, index) in result.recipe.steps" :key="index">
-                  <strong>{{ step.title }} · {{ step.heat }}</strong>
+                  <strong>{{ step.title }} · {{ step.heat }}<span v-if="step.timerSeconds"> · {{ formatClock(step.timerSeconds) }}</span></strong>
                   <div>{{ step.action }}</div>
                 </li>
               </ol>
-              <p class="creation-note">AI 草稿，先核对用量和熟度，再保存跟做</p>
-              <button type="button" class="creation-submit" @click="editCreation(result.recipe)">编辑私房菜</button>
+              <p v-if="linkedTutorial(result)" class="creation-note">已加入私房菜 · {{ linkedTutorial(result).name }}</p>
+              <div class="creation-actions">
+                <button type="button" class="row-action" :disabled="creationBusy" @click="editTutorial(result)">编辑私房菜</button>
+                <button type="button" class="creation-submit" :disabled="creationBusy" @click="openTutorial(result)">
+                  <span v-if="linkedTutorial(result)">打开教程</span>
+                  <span v-else>加入教程并跟做</span>
+                </button>
+              </div>
             </article>
           </div>
         </div>
@@ -700,7 +712,7 @@
               <p>碗汁参考「{{ studioReference }}」</p>
               <ol>
                 <li v-for="step in studioDraft.steps" :key="step.title">
-                  <strong>{{ step.title }} · {{ step.heat }}</strong>
+                  <strong>{{ step.title }} · {{ step.heat }}<span v-if="step.timerSeconds"> · {{ formatClock(step.timerSeconds) }}</span></strong>
                   <div>{{ step.action }}</div>
                 </li>
               </ol>
@@ -833,6 +845,7 @@
             <span v-if="activeRecipeCost.hasPriceEstimate">约 {{ getRecipeCostLabel(activeRecipeCost) }}</span>
             <span v-if="activeNutrition.hasReliableData">{{ activeNutrition.perServingKcal }} 千卡/人</span>
           </div>
+          <p v-if="activeRecipe.tutorialVersion" class="creation-note">AI 自创 · 按实际熟度掌握出锅时间，点右上角可调整配方</p>
           <p v-if="activeRecipe.reviewReason && activeRecipe.steps.length" class="recipe-review">{{ activeRecipe.reviewReason }} · 可改编为私房菜补全做法</p>
           <div v-if="editingNote" class="note-editor">
             <textarea ref="noteField" rows="2" v-model="draftNote" :maxlength="noteLimit" aria-label="我的下厨笔记" placeholder="比如，下回多留点汤汁拌饭"></textarea>
@@ -2440,9 +2453,11 @@
   <script src="scripts/services/cover_service.js?v=20261212m"></script>
   <script src="scripts/services/editor_service.js?v=1.9.0"></script>
   <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
-  <script src="data/creation_rules.js?v=1.9.0"></script>
-  <script src="scripts/services/creation_recipe.js?v=1.9.0"></script>
-  <script src="scripts/services/creation_client.js?v=1.9.0"></script>
+  <script src="data/creation_rules.js?v=1.10.0"></script>
+  <script src="scripts/services/tutorial_schema.js?v=1.10.0"></script>
+  <script src="scripts/services/creation_recipe.js?v=1.10.0"></script>
+  <script src="scripts/services/tutorial_import.js?v=1.10.0"></script>
+  <script src="scripts/services/creation_client.js?v=1.10.0"></script>
   <script src="scripts/services/market_service.js?v=20261212m"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
   <script src="scripts/services/cloud_account.js?v=1.6.0"></script>
@@ -2466,7 +2481,8 @@
   <script src="scripts/views/updates.js?v=1.8.1"></script>
   <script src="scripts/views/home.js?v=1.8.0"></script>
   <script src="scripts/views/studio.js?v=1.9.0"></script>
-  <script src="scripts/views/creation.js?v=1.9.0"></script>
+  <script src="scripts/views/tutorial.js?v=1.10.0"></script>
+  <script src="scripts/views/creation.js?v=1.10.0"></script>
   <script src="scripts/views/market.js?v=20261212m"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.2.0"></script>
@@ -2480,7 +2496,7 @@
   <script src="scripts/views/account.js?v=1.6.0"></script>
   <script src="scripts/views/profile.js?v=1.5.0"></script>
   <script src="scripts/views/region.js?v=1.7.1"></script>
-  <script src="scripts/views/editor.js?v=1.8.0"></script>
-  <script src="scripts/app.js?v=1.9.0"></script>
+  <script src="scripts/views/editor.js?v=1.10.0"></script>
+  <script src="scripts/app.js?v=1.10.0"></script>
 </body>
 </html>

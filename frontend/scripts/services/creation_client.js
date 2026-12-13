@@ -19,6 +19,14 @@ function creationServiceError(status) {
   return "暂时无法生成，请检查网络或切换离线试配";
 }
 
+/* 两端从同一份配置生成教程要求，只允许模型选择已知动作 */
+function tutorialInstruction() {
+  var heats = CREATION_RULES.heats.join("、");
+  var motions = Object.keys(CREATION_RULES.motions).join("、");
+  var example = JSON.stringify(CREATION_RULES.example);
+  return [CREATION_RULES.instruction, "可选火候：" + heats, "可选动作：" + motions, "格式示例：" + example].join("\n");
+}
+
 /* 手机只向固定的官方地址提交本次选项，禁用重定向 */
 async function generateOnPhone(selection, key) {
   var bridge = getAndroidBridge();
@@ -29,7 +37,7 @@ async function generateOnPhone(selection, key) {
     throw new Error("请填写自己的 DeepSeek API 密钥");
   }
   var messages = [
-    { role: "system", content: CREATION_RULES.instruction },
+    { role: "system", content: tutorialInstruction() },
     { role: "user", content: JSON.stringify(selection) }
   ];
   var payload = {

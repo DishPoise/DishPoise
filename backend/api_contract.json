@@ -105,13 +105,22 @@
         "cuisine": "菜系，可留空",
         "flavors": ["口味"],
         "idea": "其他要求，可留空",
-        "avoid": ["忌口名称"]
+        "avoid": ["忌口名称"],
+        "correction": "可选，仅本机重试时传入上次未通过的原因"
       },
       "response_schema": {
+        "formatVersion": 1,
+        "servings": 2,
         "name": "菜名",
-        "minutes": "总分钟数",
+        "minutes": "含备料的总分钟数，整数",
         "steps": [
-          { "title": "步骤名", "heat": "火候", "action": "含【食材名 数量 克】的具体操作" }
+          {
+            "title": "步骤名",
+            "heat": "creation_rules.js 中的火候",
+            "motion": "creation_rules.js 中的主要动作",
+            "action": "含【食材名 数量 克】的具体操作和完成标志",
+            "timerSeconds": "本步计时秒数，非负整数，无需计时填 0"
+          }
         ]
       }
     },

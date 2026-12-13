@@ -170,7 +170,8 @@ function createCreationView() {
         throw error;
       }
       this.creationMessage = "正在重新核对用量和做法";
-      raw = await generateOnComputer(selection, request);
+      var corrected = Object.assign({}, selection, { correction: error.message });
+      raw = await generateOnComputer(corrected, request);
       if (request.signal.aborted) {
         return null;
       }
@@ -204,6 +205,7 @@ function createCreationView() {
     if (!this.readyForCreation()) {
       return;
     }
+    var kitchen = activeKitchen;
     var styles = this.creationStyles.slice();
     if (!styles.length) {
       styles.push("");
@@ -225,7 +227,7 @@ function createCreationView() {
           if (running !== request) {
             return;
           }
-          this.creationResults.push({ label: cuisine, recipe: recipe });
+          this.creationResults.push({ label: cuisine, recipe: recipe, tutorialId: "" });
           if (this.creationResults.length === 1) {
             this.$nextTick(this.showCreationResult);
           }
@@ -234,12 +236,15 @@ function createCreationView() {
             return;
           }
           failures.push(label + " · " + (error.message || "未能完成生成"));
-          if (this.creationPhone || error.serviceUnavailable) {
+          if (this.creationPhone || error.serviceUnavailable || request.signal.aborted) {
             break;
           }
         }
       }
       this.creationMessage = failures.join(" / ");
+      if (running === request && kitchen === activeKitchen) {
+        this.finishTutorials(styles.length === 1);
+      }
     } finally {
       if (running === request) {
         running = null;
@@ -291,6 +296,7 @@ function createCreationView() {
     beforeUnmount: releaseCreation,
     watch: {
       "accountState.username": releaseCreation,
+      kitchenEnabled: resetCreation,
       avoidedSummaryText: resetCreation
     },
     methods: {

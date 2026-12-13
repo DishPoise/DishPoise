@@ -64,6 +64,9 @@ function creationFood(name) {
     throw new Error("菜谱中有无法识别的食材名称，请重新生成");
   }
   var id = kitchenIngredientId(label);
+  if (typeof id !== "string" || !id) {
+    throw new Error("食材编号无效");
+  }
   return { id: id, name: label, avoidGroup: getIngredientAvoidGroup({ id: id, name: label }) };
 }
 
@@ -98,24 +101,6 @@ function creationGrams(food, number, unit) {
   return Math.round(grams * 100) / 100;
 }
 
-/* 从动作里的时长提取第一个计时点，避免倒计时和正文各说一个时间 */
-function creationTimer(text) {
-  var match = text.match(/(\d+(?:\.\d+)?)\s*(分钟|小时|秒)/);
-  if (!match) {
-    return 0;
-  }
-  var seconds = Number(match[1]);
-  if (match[2] === "分钟") {
-    seconds = seconds * 60;
-  } else if (match[2] === "小时") {
-    seconds = seconds * 3600;
-  }
-  if (seconds > CREATION_RULES.maxSeconds) {
-    throw new Error("单步等待时间太长，请调整要求");
-  }
-  return Math.round(seconds);
-}
-
 /* 主料在切配后重新下锅不重复计重，分次投入的调味品分别计入每一步 */
 function readCreationStep(raw, dish, selected) {
   if (!raw || typeof raw !== "object") {
@@ -124,7 +109,20 @@ function readCreationStep(raw, dish, selected) {
   var title = creationText(raw.title, CREATION_RULES.maxName);
   var heat = creationText(raw.heat, CREATION_RULES.maxName);
   var text = creationText(raw.action, CREATION_TEXT_LIMIT);
-  var step = { title: title, heat: heat, addGrams: {}, timerSeconds: creationTimer(text) };
+  if (!CREATION_RULES.heats.includes(heat)) {
+    throw new Error("火候无法识别");
+  }
+  var remaining = text.replace(CREATION_AMOUNT, "");
+  if (TUTORIAL_OTHER_AMOUNT.test(remaining) || /[【】]/.test(remaining)) {
+    throw new Error("用量未按要求标注");
+  }
+  // 在去掉用量标记前检查，避免前一步的盐量掩盖后一步漏标的盐
+  var missing = text.match(TUTORIAL_UNMEASURED);
+  if (missing) {
+    throw new Error(missing[1] + "缺少本次用量，请重新生成");
+  }
+  var seconds = tutorialTimer(raw.timerSeconds, text);
+  var step = { title: title, heat: heat, addGrams: {}, timerSeconds: seconds };
 
   /* 替换标记时同步更新食材清单，展示和人数换算使用同一份数字 */
   function addFood(match, name, number, unit) {
@@ -134,6 +132,9 @@ function readCreationStep(raw, dish, selected) {
     var existing = findRecipeInList(dish.ingredients, food.id);
     if (existing) {
       if (main) {
+        if (existing.grams !== grams) {
+          throw new Error(food.name + "重复出现且克数不一致");
+        }
         return existing.name;
       }
       food.name = existing.name;
@@ -145,9 +146,6 @@ function readCreationStep(raw, dish, selected) {
   }
 
   step.action = text.replace(CREATION_AMOUNT, addFood);
-  if (/[【】]/.test(step.action)) {
-    throw new Error("有用量无法换算，请重新生成");
-  }
   return step;
 }
 
@@ -216,18 +214,9 @@ function appendCookingCheck(dish) {
   throw new Error("没有找到明确的加热步骤，请重新生成");
 }
 
-/* 通过核对后才允许预览，用户确认保存时由私房菜编辑器分配新编号 */
+/* 先验证原始输出，再组装标准教程，模型不能指定已有菜谱编号 */
 function buildCreationDraft(raw, selection, avoid) {
-  if (raw && raw.error) {
-    throw new Error("这组食材暂时无法搭配，请调整要求");
-  }
-  if (!raw || !Array.isArray(raw.steps) || raw.steps.length < 3 || raw.steps.length > CREATION_RULES.maxSteps) {
-    throw new Error("没能形成完整做法，请调整食材或要求");
-  }
-  var minutes = Number(raw.minutes);
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > CREATION_RULES.maxMinutes) {
-    throw new Error("总时长不合适，请重新生成");
-  }
+  checkTutorialHeader(raw);
   var selected = [];
   for (var name of selection.ingredients) {
     selected.push(creationFood(name));
@@ -238,21 +227,13 @@ function buildCreationDraft(raw, selection, avoid) {
   }
   tags = tags.concat(selection.flavors);
   var dish = {
-    id: "", name: creationText(raw.name, CREATION_DISH_LIMIT), baseServings: 2,
-    cookMinutes: minutes, difficulty: 2, difficultyLabel: "适中", flavorTags: tags,
+    id: "", name: creationText(raw.name, CREATION_DISH_LIMIT), baseServings: raw.servings,
+    cookMinutes: raw.minutes, difficulty: 2, difficultyLabel: "适中", flavorTags: tags,
     ingredients: [], steps: [], tasteVector: inferTasteVectorFromTags(tags)
   };
-  var seconds = 0;
-  for (var source of raw.steps) {
-    var step = readCreationStep(source, dish, selected);
-    seconds = seconds + step.timerSeconds;
-    dish.steps.push(step);
-  }
+  buildTutorialSteps(raw, dish, selected);
   checkCreationFoods(dish, selected, avoid);
-  if (seconds > CREATION_RULES.maxMinutes * 60) {
-    throw new Error("步骤总时间过长，请调整要求");
-  }
-  dish.cookMinutes = Math.max(minutes, Math.ceil(seconds / 60));
+  verifyTutorialTotals(dish);
   appendCookingCheck(dish);
   dish.ingredients.sort(mainFoodFirst);
   return dish;
