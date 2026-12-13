@@ -14,7 +14,7 @@ function createProfileView() {
       savingProfile: false,
       authTabMode: "login",
       authForm: {
-        phone: "",
+        username: "",
         nickname: "",
         password: ""
       }
@@ -225,7 +225,7 @@ function createProfileView() {
   }
 
   /*
-   * 重置个人设置字段为默认值（保留账号手机号和登录态）
+   * 恢复默认设置，同时保留账号用户名和登录态
    */
   function methodResetProfileSettings() {
     var page = this;
@@ -233,10 +233,10 @@ function createProfileView() {
     /* 恢复偏好时保留当前登录信息 */
     function confirmResetProfile() {
       var keepLogin = page.accountState.isLoggedIn;
-      var keepPhone = page.accountState.phone;
+      var keepUsername = page.accountState.username;
       var fresh = clonePlainData(DEFAULT_ACCOUNT_STATE);
       fresh.isLoggedIn = keepLogin;
-      fresh.phone = keepPhone;
+      fresh.username = keepUsername;
       page.accountState = fresh;
       page.currentServings = fresh.defaultServings;
       page.selectedRegionProvinceName = fresh.regionProvince;
@@ -255,6 +255,14 @@ function createProfileView() {
     saveUserAccountState(this.accountState);
   }
 
+  /* 让系统密码管理器区分注册时的新密码和登录时的已有密码 */
+  function passwordAutocomplete() {
+    if (this.authTabMode === "register") {
+      return "new-password";
+    }
+    return "current-password";
+  }
+
   return {
     data: createProfileState,
     watch: {
@@ -266,6 +274,7 @@ function createProfileView() {
       accountAvatarStyle: computeAccountAvatarStyle,
       profileStatsSummaryTags: computeProfileStatsSummaryTags,
       customRecipeCount: computeCustomRecipeCount,
+      passwordAutocomplete: passwordAutocomplete,
       authSubmitButtonText: computeAuthSubmitButtonText
     },
     methods: {

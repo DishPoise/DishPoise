@@ -12,6 +12,7 @@ import tempfile
 SERVER_HOST = "127.0.0.1"
 SERVER_PORT = int(os.environ.get("DISHPOISE_PORT", "18080"))
 SERVER_QUEUE_SIZE = 64
+ENABLE_LEGACY_MYSQL = os.environ.get("DISHPOISE_LEGACY_MYSQL") == "1"
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
 
@@ -73,6 +74,9 @@ class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def serve_account(self):
         """按需加载账号服务，离线预览仍可使用本地菜谱"""
+        if not ENABLE_LEGACY_MYSQL:
+            self.send_json(404, {"error": "当前版本请使用云端账号"})
+            return
         try:
             from backend import accounts
         except ImportError:

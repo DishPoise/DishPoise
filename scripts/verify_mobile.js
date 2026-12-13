@@ -1,6 +1,7 @@
 /* 用本机浏览器在隔离环境中检查移动端交互和离线中文识别 */
 const playwright = require("playwright-core");
 const checkUpdatePage = require("./verify_updates");
+const checkCloud = require("./verify_cloud");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const folder = path.resolve(__dirname, "../frontend");
@@ -508,6 +509,8 @@ async function verifyMobile() {
     }
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);
+    await checkCloud(page);
+    await page.waitForFunction(loaded);
     await checkProfileSettings(page);
     await checkTasteControls(page);
     await checkSeasoningPlan(page);

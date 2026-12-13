@@ -191,8 +191,19 @@
   margin-bottom: 18px;
 }
 
+.account-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .login-fields {
   margin: 10px 0 12px;
+}
+
+.account-card .signup-note {
+  margin-bottom: 12px;
 }
 
 .login-actions {

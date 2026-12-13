@@ -1,91 +1,75 @@
 /* 服务端确认身份后才更新账号状态，访客始终可以使用本机菜谱 */
 function createAccountView() {
-  var prefix = "/api/v1/account/";
-  var headers = { "Content-Type": "application/json", "X-DishPoise": "app" };
+  var cloud = null;
+  var reconnect = false;
 
-  /* Android 使用部署的 HTTPS 后端，网页预览使用同源服务 */
-  function accountConfigured() {
-    var bridge = getAndroidBridge();
-    if (bridge) {
-      return API_CONFIG.androidBaseUrl.startsWith("https://") && bridge.isPluginAvailable("CapacitorHttp");
-    }
-    return window.location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(window.location.hostname);
-  }
-
-  /* 只有支持账号接口的环境才显示登录表单 */
+  /* 云端认证暂时不可用时，其余页面仍可使用 */
   function createAccountState() {
-    return { accountConfigured: accountConfigured(), authBusy: false, authMessage: "" };
+    return {
+      accountConfigured: false,
+      authBusy: false,
+      authMessage: "",
+      checkingConnection: false,
+      connectionMessage: ""
+    };
   }
 
-  /* 交给浏览器或原生网络组件携带会话 Cookie */
-  async function sendAccountRequest(action, data) {
-    var bridge = getAndroidBridge();
-    var path = prefix + action;
-    if (bridge) {
-      var base = API_CONFIG.androidBaseUrl.replace(/\/$/, "");
-      return bridge.Plugins.CapacitorHttp.request({
-        url: base + path,
-        method: "POST",
-        headers: headers,
-        data: data,
-        connectTimeout: API_CONFIG.timeoutMs,
-        readTimeout: API_CONFIG.timeoutMs,
-        responseType: "json"
-      });
+  /* 在当前网络测试登录服务，不触发注册或登录 */
+  async function checkConnection() {
+    if (this.checkingConnection) {
+      return;
     }
-    var controller = new AbortController();
-    /* 超时后允许用户重试 */
-    function stopWaiting() {
-      controller.abort();
-    }
-    var timeout = window.setTimeout(stopWaiting, API_CONFIG.timeoutMs);
-    try {
-      var response = await fetch(path, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: headers,
-        signal: controller.signal,
-        body: JSON.stringify(data)
-      });
-      var result = await response.json();
-      return { status: response.status, data: result };
-    } finally {
-      window.clearTimeout(timeout);
-    }
+    this.checkingConnection = true;
+    this.connectionMessage = "正在连接登录服务";
+    this.connectionMessage = await checkAccountConnection();
+    this.checkingConnection = false;
   }
 
-  /* 统一处理网络中断及后端返回的表单提示 */
-  async function accountRequest(action, data) {
-    var response;
-    try {
-      response = await sendAccountRequest(action, data);
-    } catch (error) {
-      throw new Error("账号服务连接失败，请稍后再试");
-    }
-    if (response.status !== 200 || !response.data) {
-      var message = "账号服务暂不可用";
-      if (response.data && response.data.error) {
-        message = response.data.error;
-      }
-      var failure = new Error(message);
-      failure.status = response.status;
-      throw failure;
-    }
-    return response.data;
+  /* 从个人名片直达登录表单 */
+  function openAccountSettings() {
+    this.handleOpenProfileSettings();
+    this.$nextTick(this.scrollToAccount);
   }
 
-  /* 手机号仅显示服务端返回的掩码，密码在提交后清空 */
+  /* 等设置页显示后再滚动到账号区域 */
+  function scrollToAccount() {
+    this.$refs.accountSection.scrollIntoView({ block: "start" });
+  }
+
+  /* 只有云端确认身份后才显示登录标记 */
   function useAccount(info) {
-    if (!info.phone || !info.nickname) {
-      throw new Error("账号资料不完整，请重新登录");
-    }
     this.accountState.nickname = info.nickname;
-    this.accountState.phone = info.phone;
-    this.accountState.bio = info.bio || "";
+    this.accountState.username = info.username;
+    this.accountState.bio = info.bio;
     this.accountState.isLoggedIn = true;
-    this.authForm.phone = "";
+    this.authForm.username = "";
     this.authForm.nickname = "";
     this.authMessage = "";
+    reconnect = false;
+  }
+
+  /* SDK 随应用一起加载，失败时保留访客功能 */
+  function mountAccount() {
+    try {
+      cloud = createCloudAccount();
+      this.accountConfigured = true;
+      window.addEventListener("online", this.reconnectAccount);
+      this.restoreAccount();
+    } catch (error) {
+      this.authMessage = "账号组件未能启动，请重新打开应用";
+    }
+  }
+
+  /* 仅在上一次会话核对因网络中断而失败时恢复 */
+  function reconnectAccount() {
+    if (reconnect && !this.authBusy && !this.accountState.isLoggedIn) {
+      this.restoreAccount();
+    }
+  }
+
+  /* 卸载页面时停止监听网络变化 */
+  function unmountAccount() {
+    window.removeEventListener("online", this.reconnectAccount);
   }
 
   /* 刷新应用时向数据库确认这次登录是否仍有效 */
@@ -95,12 +79,13 @@ function createAccountView() {
     }
     this.authBusy = true;
     try {
-      var info = await accountRequest("session", {});
-      this.useAccount(info);
-    } catch (error) {
-      if (error.status !== 401) {
-        this.authMessage = error.message;
+      var info = await cloud.restore();
+      if (info) {
+        this.useAccount(info);
       }
+    } catch (error) {
+      reconnect = error.status !== 401;
+      this.authMessage = error.message || "暂时无法恢复登录";
     } finally {
       this.authBusy = false;
     }
@@ -111,31 +96,49 @@ function createAccountView() {
     if (!this.accountConfigured || this.authBusy || this.savingProfile) {
       return;
     }
-    var phone = this.authForm.phone.trim();
+    var username = normalizeUsername(this.authForm.username);
     var password = this.authForm.password;
     var name = this.authForm.nickname.trim();
-    if (!/^1[3-9][0-9]{9}$/.test(phone)) {
-      this.authMessage = "请输入 11 位手机号";
+    if (!CLOUD_ACCOUNT.usernamePattern.test(username)) {
+      this.authMessage = "用户名用 3 至 15 个汉字、英文字母、数字或下划线";
       return;
     }
-    var tooShort = password.length < PROFILE_LIMITS.minPasswordLength;
-    if (tooShort || password.length > PROFILE_LIMITS.maxPasswordLength) {
-      this.authMessage = "密码长度需为 " + PROFILE_LIMITS.minPasswordLength + " 至 " + PROFILE_LIMITS.maxPasswordLength + " 位";
+    var size = new TextEncoder().encode(password).length;
+    if (password.length < PROFILE_LIMITS.minPasswordLength || !password.trim()) {
+      this.authMessage = "密码至少需要 " + PROFILE_LIMITS.minPasswordLength + " 位字符";
+      return;
+    }
+    if (size > CLOUD_ACCOUNT.maxPasswordBytes) {
+      this.authMessage = "密码过长，请缩短到 " + CLOUD_ACCOUNT.maxPasswordBytes + " 字节以内";
       return;
     }
     if (this.authTabMode === "register" && !name) {
       this.authMessage = "请填写厨房昵称";
       return;
     }
+    if (navigator.onLine === false) {
+      this.authMessage = "当前离线，联网后即可登录";
+      return;
+    }
     this.authBusy = true;
     this.authMessage = "";
+    var registered = false;
     try {
-      var body = { phone: phone, password: password, nickname: name };
-      var info = await accountRequest(this.authTabMode, body);
+      var body = { username: username, password: password, nickname: name };
+      if (this.authTabMode === "register") {
+        await registerUsername(body);
+        registered = true;
+      }
+      var info = await cloud.login(body);
       this.useAccount(info);
+      this.handleCloseProfileSettings();
       vant.showToast("欢迎，" + info.nickname);
     } catch (error) {
-      this.authMessage = error.message;
+      this.authMessage = error.message || "暂时连不上账号服务，请稍后重试";
+      if (registered) {
+        this.authTabMode = "login";
+        this.authMessage = "注册成功，请输入密码登录";
+      }
     } finally {
       this.authForm.password = "";
       this.authBusy = false;
@@ -146,11 +149,11 @@ function createAccountView() {
   async function saveOnlineProfile() {
     var details = { nickname: this.accountState.nickname, bio: this.accountState.bio };
     try {
-      await accountRequest("profile", details);
+      await cloud.save(details);
     } catch (error) {
       if (error.status === 401) {
         this.accountState.isLoggedIn = false;
-        this.accountState.phone = "";
+        this.accountState.username = "";
         this.authMessage = "登录已过期，请重新登录";
       }
       throw error;
@@ -164,7 +167,7 @@ function createAccountView() {
     }
     this.authBusy = true;
     try {
-      await accountRequest("logout", {});
+      await cloud.logout();
       this.accountState = loadUserAccountState();
       this.currentServings = this.accountState.defaultServings;
       this.authTabMode = "login";
@@ -184,10 +187,16 @@ function createAccountView() {
 
   return {
     data: createAccountState,
-    mounted: restoreAccount,
+    mounted: mountAccount,
+    beforeUnmount: unmountAccount,
     watch: { profileSubPage: clearPassword, authTabMode: clearPassword },
     methods: {
+      checkConnection: checkConnection,
       useAccount: useAccount,
+      restoreAccount: restoreAccount,
+      reconnectAccount: reconnectAccount,
+      openAccountSettings: openAccountSettings,
+      scrollToAccount: scrollToAccount,
       saveOnlineProfile: saveOnlineProfile,
       handleSubmitAuthForm: submitAuthForm,
       handleLogoutAccount: logoutAccount

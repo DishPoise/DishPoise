@@ -617,20 +617,29 @@ function runAllVerifications() {
   var reloadedRecipes = ctx.loadUserRecipesList();
   assertTrue(reloadedRecipes.length === 5 && reloadedRecipes[0].id === "custom_demo_1", "新增菜谱持久化失败");
 
+  var username = ctx.normalizeUsername("  烧饭ＡＢＣ  ");
+  assertTrue(username === "烧饭abc", "全角和大写字母使用同一个账号");
+  var identity = ctx.accountId(username);
+  var profileInfo = ctx.publicAccount({ email: identity, user_metadata: { nickname: "小葱" } });
+  assertTrue(profileInfo.username === username && profileInfo.nickname === "小葱", "用户名和昵称可以不同");
+  var expired = ctx.accountError({ code: "session_not_found" });
+  assertTrue(expired.status === 401, "已失效的会话需要重新登录");
+
   var account = ctx.loadUserAccountState();
   account.isLoggedIn = true;
   account.nickname = "小灶掌勺";
   account.phone = "13900001111";
+  account.username = "test_user";
   account.defaultServings = 4;
   ctx.saveUserAccountState(account);
   var reloadedAccount = ctx.loadUserAccountState();
   assertTrue(reloadedAccount.defaultServings === 4, "厨房人数应保留在设备上");
   var local = ctx.readStoredJson(ctx.STORAGE_KEYS.account);
-  assertTrue(!("phone" in local) && !("isLoggedIn" in local), "本机偏好不能持久化登录凭证");
+  assertTrue(!("phone" in local) && !("username" in local) && !("isLoggedIn" in local), "本机偏好不能持久化登录凭证");
   assertTrue(local.nickname !== account.nickname && !reloadedAccount.isLoggedIn, "登录身份由服务器确认");
   ctx.writeStoredJson(ctx.STORAGE_KEYS.account, account);
   var migrated = ctx.loadUserAccountState();
-  assertTrue(!migrated.isLoggedIn && !migrated.phone, "旧版登录标记不能恢复为有效会话");
+  assertTrue(!migrated.isLoggedIn && !migrated.username && !migrated.phone, "旧版登录标记不能恢复为有效会话");
   assertTrue(migrated.defaultServings === 4, "清除旧身份时应保留厨房偏好");
   assertTrue(migrated.nickname === account.nickname, "旧版昵称保留为访客资料");
 

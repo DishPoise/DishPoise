@@ -1,6 +1,6 @@
 {
   "name": "zaowei-recipe",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "scripts": {
     "dev": "python scripts/dev_server.py",
@@ -21,11 +21,13 @@
     "render:motions": "node scripts/animation/render.js"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "8.0.1",
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "8.6.3",
     "@capacitor/haptics": "8.0.2",
     "@capacitor/local-notifications": "^8.3.1",
+    "@supabase/supabase-js": "2.120.0",
     "@tesseract.js-data/chi_sim": "^1.0.0",
     "tesseract.js": "^6.0.1"
   },

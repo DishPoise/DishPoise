@@ -103,7 +103,7 @@ function upgradeOriginalDishes(recipes) {
 var PROFILE_LIMITS = {
   nickname: 12,
   biography: 30,
-  maxPhoneLength: 11,
+  maxUsernameLength: 15,
   minPasswordLength: 12,
   maxPasswordLength: 128,
   minServings: 1,
@@ -169,7 +169,7 @@ var PROFILE_DIETARY_GOAL_OPTIONS = [
 var DEFAULT_ACCOUNT_STATE = {
   isLoggedIn: false,
   nickname: "厨房体验官",
-  phone: "",
+  username: "",
   avatarColor: "terracotta",
   bio: "",
   regionProvince: "北京市",
@@ -432,7 +432,7 @@ function loadUserAccountState() {
  */
 function saveUserAccountState(account) {
   var preferences = normalizeUserAccountState(account);
-  delete preferences.phone;
+  delete preferences.username;
   delete preferences.isLoggedIn;
   if (account.isLoggedIn) {
     var guest = readStoredJson(STORAGE_KEYS.account);

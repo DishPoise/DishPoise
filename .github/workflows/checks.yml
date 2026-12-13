@@ -1,6 +1,7 @@
 name: 项目检查
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -28,3 +29,8 @@ jobs:
 
       - name: 验证推荐、烹饪和离线资源
         run: node scripts/verify_logic.js
+
+      # 仅手动检查公网入口，日常离线验证不依赖云端服务
+      - name: 验证公网登录服务与注册入口
+        if: github.event_name == 'workflow_dispatch'
+        run: node scripts/verify_account_network.js
