@@ -4,6 +4,7 @@ var fs = require("fs");
 var path = require("path");
 var vm = require("vm");
 var verifyMotion = require("./verify_motion");
+var verifyStudio = require("./verify_studio");
 var verifyKitchenDelta = require("./verify_kitchen_delta");
 
 var FRONTEND_DIR = path.join(path.dirname(__dirname), "frontend");
@@ -364,9 +365,10 @@ function verifyStepPortions(context) {
       }
     }
     for (var item of dish.ingredients) {
-      if (!item.isMain) {
-        assertTrue(totals[item.id] === item.grams * 2, dish.name + "分次用量不符 " + item.name);
-      }
+      assertTrue(totals[item.id] === item.grams * 2, dish.name + "分次用量不符 " + item.name);
+    }
+    for (var servings of [1, 2, 4, 12]) {
+      verifyGuideAmounts(context, cooking.computed, dish, servings);
     }
   }
 
@@ -408,7 +410,7 @@ function verifyBeginnerGuides(context) {
       verifyGuideAmounts(context, cooking, dish, servings);
     }
   }
-  assertTrue(count === 90, "请逐一检查原来精选的 90 道导入菜");
+  assertTrue(count === 120, "请逐一检查 120 道两人份家用菜谱");
   console.log("家用版菜谱", count, "核对步骤", steps);
 }
 
@@ -462,6 +464,7 @@ function isScallionNoodles(entry) {
 function runAllVerifications() {
   var ctx = createFrontendSandbox();
   verifyKitchenDelta(ctx);
+  verifyStudio(ctx, verifyGuideAmounts);
   verifyHomeView(ctx);
   verifyMarketView(ctx);
   verifyShopping(ctx);

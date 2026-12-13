@@ -3,6 +3,7 @@ const playwright = require("playwright-core");
 const checkUpdatePage = require("./verify_updates");
 const checkCloud = require("./verify_cloud");
 const verifyPermissions = require("./verify_permissions");
+const verifyStudioMobile = require("./verify_studio_mobile");
 const verifyKitchenSync = require("./verify_kitchen_sync");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -535,6 +536,7 @@ async function verifyMobile() {
     await page.reload();
     await page.waitForFunction(loaded);
     await verifyKitchenSync(page);
+    await verifyStudioMobile(browser, serveLocal, loaded);
     assert.deepEqual(errors, []);
     console.log("MOBILE_TESTS_PASSED");
   } finally {

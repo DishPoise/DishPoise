@@ -241,7 +241,7 @@ function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedI
     if (sourceType && recipe.sourceType !== sourceType) {
       continue;
     }
-    if (category && category !== "全部" && recipe.category !== category) {
+    if (category && category !== "全部" && recipe.category !== category && recipeCuisine(recipe) !== category) {
       continue;
     }
 

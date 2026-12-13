@@ -29,6 +29,9 @@ function createHomeView() {
     "汤羹",
     "主食",
     "甜点",
+    "早餐",
+    "饮品",
+    "酱料",
     "视频教程"
   ];
 
@@ -48,6 +51,15 @@ function createHomeView() {
   function createHomeState() {
     return {
       featuredIndex: 0,
+      pickOpen: false,
+      pickedFoods: [],
+      pickedCuisine: "",
+      pickedSauce: false,
+      pendingFoods: [],
+      pendingCuisine: "",
+      pendingSauce: false,
+      pickFoodOptions: PICK_FOODS,
+      pickCuisineOptions: RECIPE_CUISINES,
       aiPick: "",
       aiMessage: "",
       aiWaiting: false,
@@ -107,7 +119,8 @@ function createHomeView() {
   }
 
   /* 同名菜在精选中只保留最高分的做法，全部菜谱仍可查看不同版本 */
-  function searchModern(page, query) {
+  function searchModern(page, query, draft) {
+    var filters = draft || { foods: page.pickedFoods, cuisine: page.pickedCuisine, sauce: page.pickedSauce };
     var category = "全部";
     if (page.homeLibraryMode === "all_modern") {
       category = page.homeRecipeCategory;
@@ -127,6 +140,9 @@ function createHomeView() {
       var entry = entries[index];
       var recipe = entry.recipe;
       if (choosing && !personal && !canRecommendRecipe(recipe)) {
+        continue;
+      }
+      if (!matchesRecipePicks(recipe, filters.foods, filters.cuisine, filters.sauce)) {
         continue;
       }
       if (page.fridgeOnly && entry.stockMatch.found === 0) {
@@ -157,7 +173,7 @@ function createHomeView() {
       return;
     }
     var entries = this.homeSearchCandidates;
-    if (!entries.length && !this.mealRequest.summary) {
+    if (!entries.length && !this.mealRequest.summary && !this.pickSummary) {
       entries = this.rankedEntries;
     }
     var ready = [];
@@ -200,7 +216,7 @@ function createHomeView() {
   /* 首屏优先从靠前的推荐里找到有实拍图、时间和食材估价的一道菜 */
   function featuredChoices() {
     var entries = this.filteredHomeEntries;
-    if (this.homeSearchQuery || this.fridgeOnly || this.homeQuickFilter !== "all") {
+    if (this.homeSearchQuery || this.pickSummary || this.fridgeOnly || this.homeQuickFilter !== "all") {
       return entries;
     }
     var selected = [];
@@ -366,7 +382,7 @@ function createHomeView() {
    * 返回布尔值
    */
   function computeIsEmptyBecauseOfAvoid() {
-    if (this.homeSearchQuery.trim()) {
+    if (this.pickSummary || this.homeSearchQuery.trim()) {
       return false;
     }
     return (
@@ -381,6 +397,9 @@ function createHomeView() {
    * 返回空状态描述文字
    */
   function computeHomeEmptyDescription() {
+    if (this.pickSummary && this.homeLibraryMode !== "archive") {
+      return "没有同时满足这些条件的菜，换个菜系或少选一种食材试试";
+    }
     if (this.homeSearchQuery.trim()) {
       if (this.homeLibraryMode === "recommended" && this.homeQuickFilter === "all") {
         return "精选里没找到，试试「全部菜谱」里的其他做法和视频";
@@ -476,6 +495,85 @@ function createHomeView() {
     return "";
   }
 
+  /* 打开时复制已有条件，关闭或按安卓返回键都不改变原列表 */
+  function openPicks() {
+    this.requestAll();
+    this.pendingFoods = this.pickedFoods.slice();
+    this.pendingCuisine = this.pickedCuisine;
+    this.pendingSauce = this.pickedSauce;
+    this.pickOpen = true;
+  }
+
+  /* 食材取交集，重复点选即可撤销 */
+  function toggleFood(name) {
+    var position = this.pendingFoods.indexOf(name);
+    if (position < 0) {
+      this.pendingFoods.push(name);
+    } else {
+      this.pendingFoods.splice(position, 1);
+    }
+  }
+
+  /* 菜系可以不选，再点一次回到不限 */
+  function pickCuisine(name) {
+    if (this.pendingCuisine === name) {
+      this.pendingCuisine = "";
+    } else {
+      this.pendingCuisine = name;
+    }
+  }
+
+  /* 重置面板内的条件，不动搜索词与忌口 */
+  function clearPendingPicks() {
+    this.pendingFoods = [];
+    this.pendingCuisine = "";
+    this.pendingSauce = false;
+  }
+
+  /* 点完成后让卡片和列表使用同一份条件 */
+  function applyPicks() {
+    this.pickedFoods = this.pendingFoods.slice();
+    this.pickedCuisine = this.pendingCuisine;
+    this.pickedSauce = this.pendingSauce;
+    this.pickOpen = false;
+  }
+
+  /* 已应用的条件显示在搜索框下方，用户可一键清除 */
+  function clearPicks() {
+    this.pickedFoods = [];
+    this.pickedCuisine = "";
+    this.pickedSauce = false;
+  }
+
+  /* 选中调汁条件时在图标里显示对勾 */
+  function sauceCheckIcon() {
+    if (this.pendingSauce) {
+      return "checked";
+    }
+    return "circle";
+  }
+
+  /* 条件摘要也用于重置分页 */
+  function pickSummary() {
+    var labels = this.pickedFoods.slice();
+    if (this.pickedCuisine) {
+      labels.push(this.pickedCuisine);
+    }
+    if (this.pickedSauce) {
+      labels.push("有调汁配方");
+    }
+    return labels.join(" · ");
+  }
+
+  /* 使用当前列表的其他条件预览可选数量，正则仍由原有后台线程校验 */
+  function pickCount() {
+    if (!this.pickOpen || this.homeRegexSearch) {
+      return null;
+    }
+    var filters = { foods: this.pendingFoods, cuisine: this.pendingCuisine, sauce: this.pendingSauce };
+    return searchModern(this, this.homeSearchQuery, filters).length;
+  }
+
   /* 点选海量菜谱分类胶囊 */
   function methodSelectHomeCategory(categoryName) {
     this.homeRecipeCategory = categoryName;
@@ -551,6 +649,7 @@ function createHomeView() {
    * 重置首页所有搜索和筛选条件
    */
   function methodResetHomeFilters() {
+    this.clearPicks();
     this.fridgeOnly = false;
     this.homeRecipeCategory = "全部";
     this.homeSearchQuery = "";
@@ -658,6 +757,7 @@ function createHomeView() {
     beforeUnmount: stopHomeRegexSearch,
     watch: {
       homeRegexSearch: updateHomeRegexSearch,
+      pickSummary: resetHomeRecipeLimit,
       userTasteProfile: resetHomeRecipeLimit,
       fridgeOnly: resetHomeRecipeLimit,
       homeLibraryMode: handleHomeLibraryModeChange,
@@ -668,6 +768,9 @@ function createHomeView() {
     },
     computed: {
       rankedEntries: computeRankedEntries,
+      pickSummary: pickSummary,
+      pickCount: pickCount,
+      sauceCheckIcon: sauceCheckIcon,
       marketEntries: marketEntries,
       mealRequest: computeRequest,
       homeSearchCandidates: computeHomeSearchCandidates,
@@ -686,6 +789,14 @@ function createHomeView() {
     methods: {
       nextFeature: nextFeature,
       askForMeal: askForMeal,
+      openPicks: openPicks,
+      toggleFood: toggleFood,
+      pickCuisine: pickCuisine,
+      clearPendingPicks: clearPendingPicks,
+      applyPicks: applyPicks,
+      clearPicks: clearPicks,
+      recipeCuisine: recipeCuisine,
+      recipeSauce: recipeSauce,
       getRecipeSourceBadge: methodGetRecipeSourceBadge,
       handleSelectHomeCategory: methodSelectHomeCategory,
       handleLoadMoreHomeRecipes: methodLoadMoreHomeRecipes,

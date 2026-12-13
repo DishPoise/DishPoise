@@ -158,7 +158,7 @@ function chooseDinner(entries, names, mainFoods, budget) {
     if (entry.hasPriceEstimate && entry.estimatedYuan > budget) {
       continue;
     }
-    if (/甜点|饮品|调味|早餐/.test(recipe.category) || /辅食|宝宝|婴儿/.test(recipe.name)) {
+    if (/甜点|饮品|调味|酱料|早餐/.test(recipe.category) || /辅食|宝宝|婴儿/.test(recipe.name)) {
       continue;
     }
     var key = mainFoodKey(recipe);

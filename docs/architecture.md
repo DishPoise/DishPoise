@@ -41,11 +41,13 @@ taste_preferences.js 只比较用户限定且菜谱有数值的维度。例如�
 
 ## 分步用量和菜谱筛查
 
-90 道导入精选的家用版保存在 `scripts/data/beginner_guides.json`，主键沿用来源编号。`scripts/beginner_guides.py` 读取正文里的【食材名 克数 克】标记，按出现顺序生成本步用量，合计得到整份备料。每步指定 clips 中的演示动作。修改后要同步更新两层菜谱数据和[家用版做法手册](beginner_recipes.md)。
+120 道导入精选分为原有的 90 道 `scripts/data/beginner_guides.json` 和 30 道 `scripts/data/regional_guides.json`，主键沿用来源编号。`scripts/beginner_guides.py` 读取正文里的【食材名 克数 克】标记，按出现顺序生成本步用量，合计得到整份备料。每步指定 clips 中的演示动作。修改后运行 `python -B scripts/refresh_guides.py` 可离线重建两层菜谱数据和[家用版做法手册](beginner_recipes.md)。
 
-`python -B scripts/verify_recipe_review.py` 检查导入数据与家用版是否一致。`npm test` 核对 1、2、3、4、12 人份的正文和分次投放总量。`npm run test:mobile` 检查调味行跳转和列对齐。
+`python -B scripts/verify_recipe_review.py` 检查导入数据与家用版是否一致。`npm test` 核对 1、2、3、4、12 人份的正文和分次投放总量。例行检查还会遍历 540 种自创组合。运行 `npm run test:mobile` 检查调味行跳转、列对齐、食材筛选、试配与保存后的重新载入。
 
-内置菜谱的 steps 中用 addGrams 记录每一步实际加入的两人份克数。普通做法和专注模式共用 stepAdditions，先按人数换算，再显示量具。修改用料或步骤正文后沿用用户填写的做法，避免套用旧版分配。升级时只替换内容校验值与上一版原始样例一致的本机记录。
+`recipe_picks.js` 负责食材和菜系筛选。`recipe_studio.js` 从家用做法里提取六种碗汁，配合主料和配菜的独立处理步骤，生成标准草稿。口味和库存筛选在 `views/studio.js` 完成。修改和保存复用私房菜编辑器。
+
+内置菜谱的 steps 中用 addGrams 记录每一步实际加入的两人份克数。普通做法和专注模式共用 stepAdditions，先按人数换算，再显示量具。只改克重时按原来的分次比例重新分配，改换原料或重写步骤后沿用用户填写的做法。升级时只替换内容校验值与上一版原始样例一致的本机记录。
 
 导入器依次调用 recipe_quality.py 和 recipe_review.py。按名称补回原方的文字用量，区间和毫升保留单位。reviewReason 记录首个待补项目，包含调味步骤、反向缺料、用量和操作完整性等检查。文字筛查会漏掉含糊表述，也可能把别名或省略写法列为待补。动态菜单和推荐只选通过筛查的做法，全部菜谱保留原始编号和来源。
 

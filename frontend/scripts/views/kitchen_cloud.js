@@ -76,6 +76,10 @@ function createKitchenSyncView() {
       if (!validKitchen(cache.local) || !validKitchen(cache.base) || !Array.isArray(cache.builtins)) {
         throw new Error("format");
       }
+      // 只更新本机缓存里内容仍与旧版相同的招牌菜，保留用户改动
+      if (upgradeOriginalDishes(cache.builtins)) {
+        storeKitchen(session, cache);
+      }
       session.cache = cache;
       this.openSyncedKitchen();
     } catch (error) {

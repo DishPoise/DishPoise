@@ -24,7 +24,7 @@ function getRecipeSearchText(recipe) {
   if (recipeTextCache.has(recipe)) {
     return recipeTextCache.get(recipe);
   }
-  var words = [recipe.name, recipe.category, recipe.sourceName];
+  var words = [recipe.name, recipe.category, recipe.sourceName, recipeCuisine(recipe), recipeSauce(recipe)];
   words = words.concat(recipe.flavorTags || [], recipe.aliases || []);
   for (var index = 0; index < recipe.ingredients.length; index = index + 1) {
     var food = recipe.ingredients[index];
@@ -73,7 +73,7 @@ function parseMealRequest(query) {
   var request = {
     minutes: 0, budget: 0, mild: /不吃辣|不要辣|不辣|不想吃辣|免辣/.test(text),
     noOven: /没有烤箱|不用烤箱|无烤箱/.test(text),
-    quick: /快手|赶时间/.test(text), foods: [], excluded: [], keyword: "", summary: ""
+    quick: /快手|赶时间/.test(text), cuisine: "", foods: [], excluded: [], keyword: "", summary: ""
   };
   if (time) {
     request.minutes = Number(time[1]);
@@ -87,6 +87,13 @@ function parseMealRequest(query) {
   }
   var foods = extractFoods(text);
   var labels = [];
+  for (var cuisine of RECIPE_CUISINES) {
+    if (cuisine !== "家常" && text.includes(cuisine) && (foods.length || time || cost || text === cuisine)) {
+      request.cuisine = cuisine;
+      labels.push(cuisine);
+      break;
+    }
+  }
   if (request.minutes) {
     labels.push(request.minutes + " 分钟内");
   }
@@ -125,6 +132,9 @@ function parseMealRequest(query) {
 /* 硬条件先在本机验证，缺失耗时或估价的数据不算符合上限 */
 function matchesMealRequest(entry, request) {
   var recipe = entry.recipe;
+  if (request.cuisine && recipeCuisine(recipe) !== request.cuisine) {
+    return false;
+  }
   if (request.minutes && (!recipe.cookMinutes || recipe.cookMinutes > request.minutes)) {
     return false;
   }
@@ -135,7 +145,7 @@ function matchesMealRequest(entry, request) {
     return false;
   }
   var text = getRecipeSearchText(recipe);
-  if (request.mild && (recipe.tasteVector.spicy > 30 || /辣椒|香辣|麻辣|小米辣/.test(text))) {
+  if (request.mild && (recipe.tasteVector.spicy > 30 || /辣椒|香辣|麻辣|小米辣|剁椒|泡红椒|小米椒/.test(text))) {
     return false;
   }
   for (var index = 0; index < request.foods.length; index = index + 1) {

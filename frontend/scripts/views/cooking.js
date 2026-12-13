@@ -2,7 +2,7 @@
 function createCookingView() {
   var noteKey = "recipe_personal_notes_v1";
   var noteLimit = 100;
-  var seasoningNames = /盐|油|生抽|老抽|糖|醋|胡椒|花椒|酱|辣椒|料酒|黄酒|香叶|八角|桂皮|五香粉|鸡精|鸡粉|味精|葱|姜|蒜|香菜|淀粉|豉油|鱼露|剁椒|蜂蜜|桂花/;
+  var seasoningNames = /盐|油|生抽|老抽|糖|醋|胡椒|花椒|酱|辣椒|料酒|黄酒|香叶|八角|桂皮|五香粉|鸡精|鸡粉|味精|葱|姜|蒜|香菜|淀粉|豉油|鱼露|剁椒|泡红椒|泡野山椒|小米椒|芝麻|豆豉|鲍鱼汁|香草精|肉桂粉|蜂蜜|桂花/;
   // 番茄下锅和出汁在同一步，用锅中状态分开提示
   var tomatoCues = {
     "打蛋时先放盐": { salt: "打蛋时" },
@@ -242,10 +242,10 @@ function createCookingView() {
       var group = null;
       var cues = tomatoCues[step.title];
       for (var food of portions) {
-        if (!seasoningNames.test(food.name) || food.name === "牛油果肉") {
+        if (!step.sauce && (!seasoningNames.test(food.name) || food.name === "牛油果肉")) {
           continue;
         }
-        var title = step.title;
+        var title = step.sauce || step.title;
         if (cues && cues[food.id]) {
           title = cues[food.id];
         }

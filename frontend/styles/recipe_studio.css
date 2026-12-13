@@ -1,0 +1,174 @@
+/* 首页沿用纸色底和原有字形，只给创作入口加橙色 */
+.recipe-shortcuts {
+  margin: -5px var(--gutter) 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--zw-border);
+  display: flex;
+  gap: 18px;
+}
+
+.recipe-shortcuts button,
+.recipe-workbench button:not(.van-popup__close-icon) {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--leaf);
+  padding: 0;
+  cursor: pointer;
+  min-height: 42px;
+}
+
+.recipe-shortcuts .van-icon,
+.sauce-choice .van-icon {
+  margin-right: 4px;
+  vertical-align: -2px;
+  font-size: 17px;
+}
+
+.recipe-shortcuts button:last-child {
+  color: var(--action-orange);
+  margin-left: auto;
+  font-weight: 650;
+}
+
+.pick-summary {
+  margin: 0 var(--gutter) 8px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--leaf);
+}
+
+.pick-summary button {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.recipe-workbench.van-popup {
+  display: flex;
+  flex-direction: column;
+  max-height: 89vh;
+  max-height: 89dvh;
+  background: var(--zw-paper);
+  color: var(--zw-ink);
+}
+
+.recipe-workbench header,
+.workbench-body,
+.recipe-workbench footer {
+  padding: 0 var(--gutter);
+}
+
+.recipe-workbench header {
+  padding-top: 20px;
+  padding-right: 48px;
+}
+
+.recipe-workbench h2,
+.recipe-workbench h3 {
+  margin: 0;
+  font: 700 22px/1.35 var(--book);
+}
+
+.recipe-workbench h3 {
+  margin: 16px 0 7px;
+  font-size: 16px;
+}
+
+.recipe-workbench p {
+  margin: 5px 0;
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.workbench-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 14px;
+}
+
+.workbench-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 4px;
+}
+
+.studio-options .workbench-options {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.studio-options .workbench-options:first-of-type {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.recipe-workbench .workbench-options button {
+  border-radius: 6px;
+  background: var(--zw-warm-tint);
+  color: var(--zw-ink);
+}
+
+.recipe-workbench .workbench-options button[aria-pressed="true"] {
+  background: var(--leaf);
+  color: white;
+  font-weight: 650;
+}
+
+.recipe-workbench .sauce-choice {
+  margin-top: 10px;
+}
+
+.recipe-workbench footer {
+  display: flex;
+  gap: 20px;
+  padding-top: 12px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--zw-border);
+}
+
+.recipe-workbench footer .workbench-submit {
+  flex: 1;
+  background: var(--action-orange);
+  border-radius: 8px;
+  color: white;
+  font-weight: 650;
+  min-height: 46px;
+}
+
+.recipe-workbench button:disabled {
+  opacity: 0.5;
+}
+
+.studio-preview {
+  margin-top: 18px;
+  border-top: 1px solid var(--zw-border);
+}
+
+.studio-preview h3 {
+  font-size: 20px;
+}
+
+.studio-preview small {
+  font: 400 13px/1.6 sans-serif;
+  color: var(--zw-ink-sub);
+  margin-left: 12px;
+  white-space: nowrap;
+}
+
+.studio-preview ol {
+  margin: 12px 0;
+  padding-left: 22px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.studio-preview li {
+  margin: 12px 0;
+}
+
+.studio-preview strong,
+.studio-preview li::marker {
+  color: var(--leaf);
+}

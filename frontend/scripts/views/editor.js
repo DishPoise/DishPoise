@@ -5,6 +5,12 @@ function createEditorView() {
   var editLabels = { title: "编辑菜谱", action: "编辑", detail: "编辑菜谱" };
   var adaptLabels = { title: "改编为私房菜", action: "改编", detail: "改编私房菜" };
 
+  /* 自创菜已有完整步骤，编辑时直接显示配方 */
+  function editingStudioDraft() {
+    var dish = this.editorForm.originalDish;
+    return Boolean(dish && dish.flavorTags && dish.flavorTags.includes("自创"));
+  }
+
   /* 初次打开时创建菜谱编辑和参考做法的页面状态 */
   function createEditorState() {
     return {
@@ -437,6 +443,7 @@ function createEditorView() {
     data: createEditorState,
     computed: {
       editorRecipeGuide: computeEditorRecipeGuide,
+      editingStudioDraft: editingStudioDraft,
       editorPopupTitle: computeEditorPopupTitle
     },
     methods: {

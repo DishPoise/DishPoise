@@ -5,15 +5,20 @@ import json
 import re
 from pathlib import Path
 
+from recipe_flavor import create_taste_vector
+
 
 FOLDER = Path(__file__).resolve().parent
 GUIDE_FILE = FOLDER / "data" / "beginner_guides.json"
 CATALOG_FILE = FOLDER.parent / "frontend" / "data" / "ingredient_aliases.js"
 AMOUNT_MARKER = re.compile(r"【([^【】\d]+) (\d+(?:\.\d+)?) 克】")
 BASE_SERVINGS = 2
+REGIONAL_FILE = FOLDER / "data" / "regional_guides.json"
+DIFFICULTY_NAMES = {1: "新手", 2: "适中", 3: "进阶"}
 
 # 烹调中的切法、部位和制品名称，沿用菜价和忌口使用的编号
 ALIASES = {
+    "猪小排": "猪肋排", "牛肉末": "牛肉", "熟豌豆": "豌豆",
     "去骨鸡腿肉": "鸡腿肉", "猪肉末": "肉末", "熟腊肠": "腊肠", "熟火腿": "火腿",
     "熟火腿肠": "火腿肠", "净鲍鱼肉": "鲍鱼", "蛋液": "鸡蛋", "全蛋液": "鸡蛋",
     "全脂牛奶": "牛奶", "芝士片": "芝士", "熟无糖豆浆": "豆浆",
@@ -30,7 +35,9 @@ AVOID_OVERRIDES = {
     "松花蛋": "egg", "蛋黄酱": "egg", "猪骨": "pork_loin", "猪皮": "pork_loin",
     "熟猪血": "pork_loin", "肉松": "pork_loin", "熟猪油": "pork_loin",
     "泡野山椒": "green_pepper", "红椒": "green_pepper", "剁椒": "green_pepper",
-    "熟辣椒面": "green_pepper"
+    "熟辣椒面": "green_pepper", "红辣椒": "green_pepper", "泡红椒": "green_pepper",
+    "韩式辣酱": "green_pepper", "甜辣酱": "green_pepper", "辣椒油": "green_pepper",
+    "猪小排": "pork_loin", "豆瓣酱": "green_pepper"
 }
 
 
@@ -45,6 +52,10 @@ def read_catalog():
 
 
 GUIDES = json.loads(GUIDE_FILE.read_text(encoding="utf-8"))
+REGIONAL = json.loads(REGIONAL_FILE.read_text(encoding="utf-8"))
+if set(GUIDES).intersection(REGIONAL):
+    raise ValueError("同一编号不能对应两份家用做法")
+GUIDES.update(REGIONAL)
 
 
 
@@ -101,14 +112,15 @@ def build_step(source, foods, main, catalog):
         "timerSeconds": source["timerSeconds"],
         "addGrams": amounts,
         "clips": source["clips"],
-        "images": []
+        "images": [],
+        "sauce": source.get("sauce", "")
     }
 
 
 def apply_guide(recipe, catalog):
     """用家用版替换跟做步骤，保留来源、原始编号和原方链接"""
     guide = GUIDES[recipe["id"]]
-    if guide["name"] != recipe["name"]:
+    if recipe["name"] not in (guide["name"], guide.get("displayName")):
         raise ValueError("编号对应的菜名已改变：" + recipe["name"])
     foods = {}
     steps = []
@@ -122,7 +134,32 @@ def apply_guide(recipe, catalog):
     for food in foods.values():
         if not food["isMain"]:
             ingredients.append(food)
+    # 旧标题作为搜索别名保留，收藏、历史和来源都沿用原编号
+    if "displayName" in guide and guide["name"] not in recipe["aliases"]:
+        recipe["aliases"].append(guide["name"])
+    for alias in guide.get("aliases", []):
+        if alias not in recipe["aliases"]:
+            recipe["aliases"].append(alias)
+    recipe["name"] = guide.get("displayName", guide["name"])
     recipe["ingredients"] = ingredients
+    recipe["category"] = guide.get("category", recipe["category"])
+    recipe["difficulty"] = guide.get("difficulty", recipe["difficulty"])
+    recipe["difficultyLabel"] = DIFFICULTY_NAMES[recipe["difficulty"]]
+    recipe["cuisine"] = guide.get("cuisine", "家常")
+    if "tags" in guide:
+        recipe["flavorTags"] = guide["tags"]
+    if recipe["category"] == "甜点":
+        recipe["flavorTags"] = ["甜点", "甜香"]
+    if recipe["category"] == "饮品" and "素菜" in recipe["flavorTags"]:
+        recipe["flavorTags"] = ["饮品"]
+    if recipe["id"] in REGIONAL or recipe["category"] in ("甜点", "饮品"):
+        recipe["tasteVector"] = create_taste_vector(recipe["flavorTags"], recipe["name"], ingredients)
+        if recipe["category"] == "甜点":
+            recipe["tasteVector"]["sweetSour"] = 80
+            recipe["tasteVector"]["savory"] = 15
+        if "香辣" in recipe["flavorTags"] or "麻辣" in recipe["flavorTags"]:
+            recipe["tasteVector"]["spicy"] = 82
+            recipe["tasteVector"]["light"] = 36
     recipe["steps"] = steps
     recipe["baseServings"] = BASE_SERVINGS
     recipe["cookMinutes"] = guide["cookMinutes"]

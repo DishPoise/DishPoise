@@ -227,6 +227,9 @@ function getIngredientAvoidGroup(item) {
   if (!item) {
     return "";
   }
+  if (/^(泡红椒|红辣椒|小米椒|韩式辣酱|辣椒油|甜辣酱|剁椒|豆瓣酱)$/.test(item.name)) {
+    return "green_pepper";
+  }
   if (item.avoidGroup) {
     return item.avoidGroup;
   }

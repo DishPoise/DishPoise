@@ -12,10 +12,10 @@ var OLD_TOMATO_FOODS = [
 
 // 旧版四道原始菜谱的校验值，用户改过任一字段就保留本机版本
 var PREVIOUS_DISH_CHECKSUMS = {
-  steamed_bass: [2696109691],
-  tomato_egg: [671400442, 2949288124],
-  garlic_broccoli: [858724189],
-  spicy_pork: [1455361962]
+  steamed_bass: [2696109691, 809436392],
+  tomato_egg: [671400442, 2949288124, 3534892535],
+  garlic_broccoli: [858724189, 1555698254],
+  spicy_pork: [1455361962, 3061027081]
 };
 
 /* 按旧版菜谱保存时的字段顺序计算校验值 */

@@ -46,6 +46,7 @@ function copyEditorIngredients(recipe) {
       id: ingredient.id,
       name: displayName,
       originalName: displayName,
+      avoidGroup: ingredient.avoidGroup || "",
       grams: ingredient.grams,
       isMain: Boolean(ingredient.isMain)
     });
@@ -164,6 +165,9 @@ function normalizeEditorIngredients(rows) {
     if (typeof INGREDIENT_AVOID_GROUPS === "object" && INGREDIENT_AVOID_GROUPS[resolvedId]) {
       avoidGroup = INGREDIENT_AVOID_GROUPS[resolvedId];
     }
+    if (row.avoidGroup && row.originalName === ingredientName) {
+      avoidGroup = row.avoidGroup;
+    }
     builtIngredients.push({
       id: resolvedId,
       avoidGroup: avoidGroup,
@@ -177,7 +181,35 @@ function normalizeEditorIngredients(rows) {
   return builtIngredients;
 }
 
-/* 改名、换图或改计时时保留分次用量，改动食材或做法后改用新配方 */
+/* 食材总量改动后按原配方分摊，最后一次加入的量用差值消除舍入误差 */
+function redistributeIngredient(source, original, item, steps) {
+  if (!item.grams || !original.grams) {
+    return false;
+  }
+  var previous = 0;
+  var assigned = 0;
+  for (var index = 0; index < source.steps.length; index = index + 1) {
+    var part = source.steps[index].addGrams;
+    if (!part || !part[item.id]) {
+      continue;
+    }
+    previous = Math.round((previous + part[item.id]) * 100) / 100;
+    var subtotal = scaleIngredientGrams(previous, original.grams, item.grams);
+    var amount = Math.round((subtotal - assigned) * 100) / 100;
+    if (amount <= 0) {
+      return false;
+    }
+    var before = item.name + " " + part[item.id] + " 克";
+    var after = item.name + " " + amount + " 克";
+    var step = steps[index];
+    step.action = step.action.replace(before, after);
+    step.addGrams[item.id] = amount;
+    assigned = subtotal;
+  }
+  return previous === original.grams;
+}
+
+/* 只有食材与原操作仍能对应时才复用分次用量，文字和数据一起更新 */
 function restoreStepPortions(source, ingredients, steps) {
   if (!source || ingredients.length !== source.ingredients.length || steps.length !== source.steps.length) {
     return;
@@ -185,23 +217,35 @@ function restoreStepPortions(source, ingredients, steps) {
   for (var index = 0; index < ingredients.length; index = index + 1) {
     var original = source.ingredients[index];
     var item = ingredients[index];
-    if (item.id !== original.id || item.name !== original.name || item.grams !== original.grams) {
+    if (item.id !== original.id || item.name !== original.name) {
       return;
     }
   }
-  for (var position = 0; position < steps.length; position = position + 1) {
-    if (steps[position].action !== source.steps[position].action) {
+  var next = clonePlainData(steps);
+  for (var row = 0; row < next.length; row = row + 1) {
+    var previous = source.steps[row];
+    if (next[row].action !== previous.action) {
+      return;
+    }
+    if (previous.sauce) {
+      next[row].sauce = previous.sauce;
+    }
+    if (previous.addGrams) {
+      next[row].addGrams = clonePlainData(previous.addGrams);
+    }
+    if (previous.clips && previous.heat === next[row].heat) {
+      next[row].clips = previous.clips.slice();
+    }
+  }
+  for (var position = 0; position < ingredients.length; position = position + 1) {
+    var oldItem = source.ingredients[position];
+    var newItem = ingredients[position];
+    if (oldItem.grams !== newItem.grams && !redistributeIngredient(source, oldItem, newItem, next)) {
       return;
     }
   }
-  for (var row = 0; row < steps.length; row = row + 1) {
-    var amounts = source.steps[row].addGrams;
-    if (amounts) {
-      steps[row].addGrams = clonePlainData(amounts);
-    }
-    if (source.steps[row].clips && source.steps[row].heat === steps[row].heat) {
-      steps[row].clips = source.steps[row].clips.slice();
-    }
+  for (var stepIndex = 0; stepIndex < steps.length; stepIndex = stepIndex + 1) {
+    steps[stepIndex] = next[stepIndex];
   }
 }
 

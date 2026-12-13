@@ -52,6 +52,7 @@ var zaoweiAppConfig = {
     createKitchenBackupView(),
     createAccountView(),
     createRegionView(),
+    createStudioView(),
     createEditorView()
   ],
   mounted: startPressFeedback,
