@@ -11,6 +11,7 @@ function createProfileView() {
       profileHouseholdOptions: PROFILE_HOUSEHOLD_OPTIONS,
       profileSkillOptions: PROFILE_SKILL_OPTIONS,
       profileDietaryGoalOptions: PROFILE_DIETARY_GOAL_OPTIONS,
+      savingProfile: false,
       authTabMode: "login",
       authForm: {
         phone: "",
@@ -122,6 +123,9 @@ function createProfileView() {
     if (container) {
       container.scrollTop = 0;
     }
+    if (document.scrollingElement) {
+      document.scrollingElement.scrollTop = 0;
+    }
   }
 
   /* 离开个人页后，下次进入时回到主页 */
@@ -178,7 +182,11 @@ function createProfileView() {
   /*
    * 校验并显式保存个人基础信息与默认厨房设置
    */
-  function methodSaveProfileSettings() {
+  async function methodSaveProfileSettings() {
+    if (this.savingProfile || this.authBusy) {
+      return;
+    }
+    this.savingProfile = true;
     var cleanNick = String(this.accountState.nickname || "").trim();
     if (cleanNick.length === 0) {
       cleanNick = "厨房体验官";
@@ -197,9 +205,23 @@ function createProfileView() {
     if (minsText.length < 2) {
       minsText = "0" + minsText;
     }
-    this.accountState.updatedAtText = hoursText + ":" + minsText + " 已保存";
-    saveUserAccountState(this.accountState);
-    vant.showToast("个人设置已保存");
+    var previousTime = this.accountState.updatedAtText;
+    try {
+      if (this.accountState.isLoggedIn) {
+        await this.saveOnlineProfile();
+      }
+      this.accountState.updatedAtText = hoursText + ":" + minsText + " 已保存";
+      if (!saveUserAccountState(this.accountState)) {
+        throw new Error("本机设置保存失败，请检查可用空间");
+      }
+      this.handleCloseProfileSettings();
+      vant.showToast("个人设置已保存");
+    } catch (error) {
+      this.accountState.updatedAtText = previousTime;
+      vant.showToast(error.message || "保存失败，请重试");
+    } finally {
+      this.savingProfile = false;
+    }
   }
 
   /*
@@ -226,63 +248,11 @@ function createProfileView() {
   }
 
   /*
-   * 提交登录或注册表单并本地持久化
-   */
-  function methodSubmitAuthForm() {
-    var cleanPhone = String(this.authForm.phone || "").trim();
-    var cleanPass = String(this.authForm.password || "").trim();
-    if (cleanPhone.length < PROFILE_LIMITS.minPhoneLength) {
-      vant.showToast("请输入有效的手机号");
-      return;
-    }
-    if (cleanPass.length < PROFILE_LIMITS.minPasswordLength) {
-      vant.showToast("密码至少需要 " + PROFILE_LIMITS.minPasswordLength + " 位");
-      return;
-    }
-
-    var finalNickname = String(this.authForm.nickname || "").trim();
-    if (this.authTabMode === "register" && finalNickname.length === 0) {
-      vant.showToast("请填写一个厨房昵称");
-      return;
-    }
-    if (finalNickname.length === 0) {
-      finalNickname = "饭友" + cleanPhone.slice(-4);
-    }
-
-    this.accountState.isLoggedIn = true;
-    this.accountState.phone = cleanPhone;
-    this.accountState.nickname = finalNickname;
-    saveUserAccountState(this.accountState);
-    this.authForm.password = "";
-    vant.showToast("欢迎回来，" + finalNickname);
-  }
-
-  /*
-   * 一键登录演示账号
-   */
-  function methodQuickDemoLogin() {
-    this.accountState.isLoggedIn = true;
-    this.accountState.phone = "138****2026";
-    this.accountState.nickname = "小灶掌勺";
-    saveUserAccountState(this.accountState);
-    vant.showToast("已登录演示账号「小灶掌勺」");
-  }
-
-  /*
    * 修改默认人数或每日预算时立即同步并保存
    */
   function methodUpdateAccountSettings() {
     this.currentServings = this.accountState.defaultServings;
     saveUserAccountState(this.accountState);
-  }
-
-  /*
-   * 退出当前账号登录状态
-   */
-  function methodLogoutAccount() {
-    this.accountState.isLoggedIn = false;
-    saveUserAccountState(this.accountState);
-    vant.showToast("已退出登录");
   }
 
   return {
@@ -306,10 +276,7 @@ function createProfileView() {
       handleSelectProfileOption: methodSelectProfileOption,
       handleSaveProfileSettings: methodSaveProfileSettings,
       handleResetProfileSettings: methodResetProfileSettings,
-      handleSubmitAuthForm: methodSubmitAuthForm,
-      handleQuickDemoLogin: methodQuickDemoLogin,
-      handleUpdateAccountSettings: methodUpdateAccountSettings,
-      handleLogoutAccount: methodLogoutAccount
+      handleUpdateAccountSettings: methodUpdateAccountSettings
     }
   };
 }

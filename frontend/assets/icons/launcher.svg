@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 一双筷子斜搭在碗沿，顶端收在圆形桌面图标的可见范围内 -->
+  <path d="M197 174L251 55 M217 176L292 83" stroke="#233d32" stroke-width="16"/>
+  <path d="M246 65L250 56 M284 92L291 83" stroke="#f8ce72" stroke-width="6"/>
+  <!-- 两缕弯曲的热气 -->
+  <path d="M113 105C96 88 122 80 114 66 M157 91C136 72 169 62 158 43" stroke="#fff6d8" stroke-width="13"/>
+  <!-- 米饭的轮廓和溏心蛋 -->
+  <path d="M59 199Q46 169 77 156Q77 129 111 129Q124 100 156 112Q180 91 206 112Q239 105 248 137Q279 136 282 162Q306 168 296 198Z" fill="#fffae7" stroke="#233d32" stroke-width="10"/>
+  <path d="M71 179Q91 180 104 172Q131 190 152 176Q176 198 220 181Q248 168 278 172L286 203H63Z" fill="#f3e7bd"/>
+  <circle cx="179" cy="168" r="37" fill="#f9aa26"/>
+  <path d="M156 159Q160 148 171 146" stroke="#fff1a4" stroke-width="8"/>
+  <path d="M108 153L119 161 M237 165L245 154" stroke="#438554" stroke-width="10"/>
+  <!-- 圆润的青瓷碗和一笔手绘弧线 -->
+  <path d="M139 276L138 303Q180 312 222 303L220 276Z" fill="#ffefd0" stroke="#233d32" stroke-width="10"/>
+  <path d="M45 183Q169 209 315 182C303 247 249 292 182 291C113 292 59 248 45 183Z" fill="#234738" stroke="#203c30" stroke-width="10"/>
+  <path d="M65 203C87 264 155 284 211 277C139 280 101 242 98 210Z" fill="#387158"/>
+  <path d="M66 207Q176 230 291 205" stroke="#fff5d9" stroke-width="8"/>
+  <path d="M131 242Q174 267 227 241" stroke="#ffdf91" stroke-width="10"/>
+</svg>

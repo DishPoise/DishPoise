@@ -48,6 +48,7 @@ var zaoweiAppConfig = {
     createStepMarqueeView(),
     createTasteView(),
     createProfileView(),
+    createAccountView(),
     createRegionView(),
     createEditorView()
   ],

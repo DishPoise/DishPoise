@@ -266,6 +266,7 @@
           v-else-if="activeTab === 'profile' && profileSubPage === 'settings'"
           type="button"
           class="nav-save-pill"
+          :disabled="savingProfile || authBusy"
           @click="handleSaveProfileSettings"
         >
           保存
@@ -1238,12 +1239,14 @@
           <van-cell-group inset class="settings-group">
             <van-field
               v-model="accountState.nickname"
+              :disabled="authBusy || savingProfile"
               label="厨房昵称"
               :maxlength="profileLimits.nickname"
               placeholder="给自己起个好听的昵称"
             ></van-field>
             <van-field
               v-model="accountState.bio"
+              :disabled="authBusy || savingProfile"
               label="个人签名"
               :maxlength="profileLimits.biography"
               placeholder="如：爱吃清蒸鱼，下班 20 分钟搞定晚餐"
@@ -1528,7 +1531,7 @@
             </van-cell>
           </van-cell-group>
 
-          <van-button type="primary" block round size="small" @click="handleSaveProfileSettings">
+          <van-button type="primary" block round size="small" :loading="savingProfile" :disabled="authBusy" @click="handleSaveProfileSettings">
             保存个人设置
           </van-button>
           <p v-if="accountState.updatedAtText" class="profile-saved-hint">
@@ -1541,11 +1544,12 @@
           <div class="profile-section-header">
             <div>
               <div class="profile-section-title">账号与本机数据</div>
-              <div class="profile-section-sub">所有配置均保存在本地，可随时登录或恢复初始菜谱</div>
+              <div v-if="accountConfigured" class="profile-section-sub">登录后同步昵称和签名，菜谱与厨房偏好保存在本机</div>
+              <div v-else class="profile-section-sub">手机账号服务尚未上线，可以继续使用访客模式</div>
             </div>
           </div>
 
-          <div v-if="!accountState.isLoggedIn">
+          <div v-if="accountConfigured && !accountState.isLoggedIn">
             <van-tabs v-model:active="authTabMode" line-width="24">
               <van-tab name="login" title="账号登录"></van-tab>
               <van-tab name="register" title="新用户注册"></van-tab>
@@ -1554,6 +1558,7 @@
             <van-cell-group inset class="login-fields">
               <van-field
                 v-model="authForm.phone"
+                autocomplete="username"
                 label="手机号"
                 type="tel"
                 :maxlength="profileLimits.maxPhoneLength"
@@ -1570,25 +1575,24 @@
                 v-model="authForm.password"
                 label="密码"
                 type="password"
-                placeholder="至少 4 位字符"
+                :maxlength="profileLimits.maxPasswordLength"
+                :placeholder="'至少 ' + profileLimits.minPasswordLength + ' 位字符'"
               ></van-field>
             </van-cell-group>
 
             <div class="login-actions">
-              <van-button type="primary" block round size="small" @click="handleSubmitAuthForm">
+              <p v-if="authMessage" class="profile-inline-note" role="status">{{ authMessage }}</p>
+              <van-button type="primary" block round size="small" :loading="authBusy" :disabled="savingProfile" @click="handleSubmitAuthForm">
                 {{ authSubmitButtonText }}
-              </van-button>
-              <van-button plain block round size="small" @click="handleQuickDemoLogin">
-                演示账号一键体验登录
               </van-button>
             </div>
           </div>
 
-          <div v-else class="profile-logged-row">
+          <div v-else-if="accountState.isLoggedIn" class="profile-logged-row">
             <div class="secondary-text">
-              当前账号：{{ accountState.phone || "本地体验账号" }}
+              当前账号 {{ accountState.phone }}
             </div>
-            <van-button type="danger" plain round size="mini" @click="handleLogoutAccount">
+            <van-button type="danger" plain round size="mini" :loading="authBusy" :disabled="savingProfile" @click="handleLogoutAccount">
               退出登录
             </van-button>
           </div>
@@ -2196,7 +2200,7 @@
   <script src="scripts/services/api_client.js?v=20261212m"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.3.1"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.2.1"></script>
+  <script src="scripts/services/storage_service.js?v=1.4.0"></script>
 
   <!-- 定制厨具与开屏矢量插画 -->
   <script src="scripts/views/icons.js?v=20261212m"></script>
@@ -2216,9 +2220,10 @@
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/taste.js?v=20261213a"></script>
-  <script src="scripts/views/profile.js?v=20261212m"></script>
-  <script src="scripts/views/region.js?v=1.3.1"></script>
+  <script src="scripts/views/account.js?v=1.4.0"></script>
+  <script src="scripts/views/profile.js?v=1.4.0"></script>
+  <script src="scripts/views/region.js?v=1.4.0"></script>
   <script src="scripts/views/editor.js?v=1.2.0"></script>
-  <script src="scripts/app.js?v=1.3.0"></script>
+  <script src="scripts/app.js?v=1.4.0"></script>
 </body>
 </html>

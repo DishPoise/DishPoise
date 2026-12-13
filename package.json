@@ -1,9 +1,10 @@
 {
   "name": "zaowei-recipe",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
   "scripts": {
     "dev": "python scripts/dev_server.py",
+    "db:start": "python -B scripts/start_account_db.py",
     "autostart:install": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 install",
     "autostart:uninstall": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 uninstall",
     "autostart:start": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 start",
@@ -16,6 +17,7 @@
     "android:publish": "python -B scripts/publish_android.py",
     "prices": "python -B scripts/sync_prices.py",
     "android:debug": "scripts\\build_android.bat",
+    "render:icon": "node scripts/render_launcher.js",
     "render:motions": "node scripts/animation/render.js"
   },
   "dependencies": {

@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 SERVER_HOST = "127.0.0.1"
-SERVER_PORT = 18080
+SERVER_PORT = int(os.environ.get("DISHPOISE_PORT", "18080"))
 SERVER_QUEUE_SIZE = 64
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
@@ -47,12 +47,14 @@ class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Expires", "0")
         http.server.SimpleHTTPRequestHandler.end_headers(self)
 
-    def send_json(self, status, data):
+    def send_json(self, status, data, cookie=None):
         """用状态码与 UTF-8 JSON 返回搜谱结果"""
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        if cookie is not None:
+            self.send_header("Set-Cookie", cookie)
         self.end_headers()
         self.wfile.write(body)
 
@@ -69,8 +71,21 @@ class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
             return
         self.send_json(result[0], result[1])
 
+    def serve_account(self):
+        """按需加载账号服务，离线预览仍可使用本地菜谱"""
+        try:
+            from backend import accounts
+        except ImportError:
+            self.send_json(503, {"error": "账号服务未安装，请先安装后端依赖"})
+            return
+        response = accounts.handle_account(self)
+        self.send_json(response[0], response[1], response[2])
+
     def do_POST(self):
-        """处理搜谱请求，模型不可用时让前端继续在本地匹配"""
+        """分发账号和搜谱请求"""
+        if self.path.startswith("/api/v1/account/"):
+            self.serve_account()
+            return
         if self.path != recipe_search.AI_SEARCH_PATH:
             self.send_error(404)
             return

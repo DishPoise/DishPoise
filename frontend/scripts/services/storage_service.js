@@ -103,9 +103,9 @@ function upgradeOriginalDishes(recipes) {
 var PROFILE_LIMITS = {
   nickname: 12,
   biography: 30,
-  minPhoneLength: 5,
   maxPhoneLength: 11,
-  minPasswordLength: 4,
+  minPasswordLength: 12,
+  maxPasswordLength: 128,
   minServings: 1,
   maxServings: 12,
   minBudget: 10,
@@ -300,15 +300,9 @@ function normalizeUserAccountState(rawAccount) {
   if (!rawAccount || typeof rawAccount !== "object") {
     return result;
   }
-  if (typeof rawAccount.isLoggedIn === "boolean") {
-    result.isLoggedIn = rawAccount.isLoggedIn;
-  }
   if (rawAccount.nickname && String(rawAccount.nickname).trim().length > 0) {
     var nickname = String(rawAccount.nickname).trim();
     result.nickname = nickname.slice(0, PROFILE_LIMITS.nickname);
-  }
-  if (rawAccount.phone) {
-    result.phone = String(rawAccount.phone).trim();
   }
   if (rawAccount.avatarColor) {
     result.avatarColor = String(rawAccount.avatarColor);
@@ -421,18 +415,35 @@ function buildUserStatsProfilePayload(account, tasteProfile, summaryCounts) {
  */
 function loadUserAccountState() {
   var stored = readStoredJson(STORAGE_KEYS.account);
-  if (stored && typeof stored.defaultServings === "number") {
-    return normalizeUserAccountState(stored);
+  if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+    var preferences = normalizeUserAccountState(stored);
+    // 旧版的昵称和签名保留为访客设置，手机号和模拟登录状态从缓存移除
+    if ("phone" in stored || "isLoggedIn" in stored) {
+      saveUserAccountState(preferences);
+    }
+    return preferences;
   }
   return clonePlainData(DEFAULT_ACCOUNT_STATE);
 }
 
 /*
- * 保存用户账号与个人配置信息
+ * 保存设备偏好，已登录账号的昵称与签名由服务端管理
  * 参数 account 为账号对象
  */
 function saveUserAccountState(account) {
-  writeStoredJson(STORAGE_KEYS.account, account);
+  var preferences = normalizeUserAccountState(account);
+  delete preferences.phone;
+  delete preferences.isLoggedIn;
+  if (account.isLoggedIn) {
+    var guest = readStoredJson(STORAGE_KEYS.account);
+    preferences.nickname = DEFAULT_ACCOUNT_STATE.nickname;
+    preferences.bio = "";
+    if (guest && !guest.isLoggedIn && !guest.phone) {
+      preferences.nickname = guest.nickname || DEFAULT_ACCOUNT_STATE.nickname;
+      preferences.bio = guest.bio || "";
+    }
+  }
+  return writeStoredJson(STORAGE_KEYS.account, preferences);
 }
 
 /*

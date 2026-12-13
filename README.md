@@ -132,6 +132,14 @@ Recipe/
 
 例如，保存菜谱时，`views/editor.js` 处理点击和页面跳转，`services/editor_service.js` 校验表单并更新菜谱字段，`services/storage_service.js` 把结果保存到浏览器。新增模块时，在 `index.html` 中先加载依赖，再加载模块，最后加载 `app.js`。
 
+## 账号与定位
+
+[新版桌面图标](docs/screenshots/launcher.png)使用[手绘矢量稿](frontend/assets/icons/launcher.svg)。运行 `npm run render:icon` 可生成各密度的桌面资源，Android 13 及以上另有单色图层。
+
+「一键定位当前地区」在 Android 上按需请求前台大致位置，在本机匹配省市。用户可拒绝并手选。定位总开关关闭或权限需要手动授权时，按页面提示进入系统设置。个人资料保存成功后自动返回「我的」。
+
+注册、登录和退出由 [MySQL 账号服务](docs/accounts.md) 处理。公网账号服务接入前，手机使用访客模式。旧版模拟登录的手机号和登录标记会清除，原有昵称、签名和厨房偏好会保留。
+
 ## 快速预览
 
 首次获取项目时请使用支持 SHA-256 仓库的 Git。仓库已包含网页运行所需的库、菜谱和离线资源。

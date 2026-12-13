@@ -18,6 +18,10 @@ $LogFilePath = Join-Path $env:TEMP "zaowei_dev_server.log"
 
 # 查找当前系统的 pythonw.exe，用于无控制台黑框常驻后台
 function Get-PythonwPath {
+    $projectPython = Join-Path $ProjectDir ".venv\Scripts\pythonw.exe"
+    if (Test-Path -LiteralPath $projectPython) {
+        return $projectPython
+    }
     $cmd = Get-Command pythonw.exe -ErrorAction SilentlyContinue
     if ($null -eq $cmd) {
         throw "未找到 pythonw.exe，请先安装 Python 3 并加入系统 PATH"

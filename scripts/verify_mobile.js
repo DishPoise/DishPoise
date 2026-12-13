@@ -72,6 +72,71 @@ async function checkHeaderNavigation(page, width) {
   await tabs.first().click();
 }
 
+/* 依次模拟定位总开关、拒绝授权和正常获取大致位置 */
+function setLocationScenario(scenario) {
+  /* 表示设备运行 Android 版本 */
+  function platform() {
+    return "android";
+  }
+
+  /* 本场景只接入城市定位插件 */
+  function available(name) {
+    return name === "CityLocation";
+  }
+
+  /* 使用内置城市中心坐标检查匹配结果 */
+  function cityPosition() {
+    return { coords: { latitude: 36.6512, longitude: 117.1201 } };
+  }
+
+  /* 按选定的场景返回坐标或定位错误 */
+  async function locate() {
+    if (scenario === "OK") {
+      return cityPosition();
+    }
+    const error = new Error("请开启定位");
+    error.code = scenario;
+    throw error;
+  }
+
+  window.Capacitor = {
+    getPlatform: platform,
+    isPluginAvailable: available,
+    Plugins: { CityLocation: { locate: locate, openSettings: cityPosition } }
+  };
+}
+
+/* 检查系统设置返回、手动选择和两个保存入口 */
+async function checkProfileSettings(page) {
+  await page.locator(".van-tabbar-item").nth(3).click();
+  const settings = page.getByLabel("个人信息设置", { exact: true });
+  const locate = page.getByText("一键定位当前地区", { exact: true });
+  const main = page.locator(".profile-main-view");
+  await settings.click();
+  await page.evaluate(setLocationScenario, "DENIED");
+  await locate.click();
+  await page.locator(".profile-region-picker-box").waitFor();
+  await page.evaluate(setLocationScenario, "APP_SETTINGS");
+  await locate.click();
+  await page.locator(".van-dialog").getByText("手动选择").click();
+  await page.locator(".profile-region-picker-box").waitFor();
+  await page.evaluate(setLocationScenario, "LOCATION_SETTINGS");
+  await locate.click();
+  await page.locator(".van-dialog").getByText("去设置").click();
+  await page.locator(".profile-region-main").filter({ hasText: "济南市" }).waitFor();
+  await page.getByPlaceholder("给自己起个好听的昵称").fill("联调厨房");
+  await page.locator(".nav-save-pill").click();
+  await main.waitFor();
+  assert.equal(await page.locator(".profile-hero-name").innerText(), "联调厨房");
+  await settings.click();
+  await page.evaluate(setLocationScenario, "OK");
+  await locate.click();
+  await page.getByText("保存个人设置", { exact: true }).click();
+  await main.waitFor();
+  await page.reload();
+  await page.waitForFunction(loaded);
+}
+
 /* 确认滑条文字也能表达完整的选区，读屏时可以逐项确认 */
 async function checkSpiceLabels(row, expected) {
   const selected = row.locator('.range-labels button[aria-pressed="true"]');
@@ -443,6 +508,7 @@ async function verifyMobile() {
     }
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);
+    await checkProfileSettings(page);
     await checkTasteControls(page);
     await checkSeasoningPlan(page);
     await checkKitchen(page);
