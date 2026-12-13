@@ -14,6 +14,14 @@ function createAccountView() {
     };
   }
 
+  /* 只有已登录的厨房账号才能使用云端创作 */
+  async function useCloudCreation(body, controller) {
+    if (!cloud || !this.accountState.isLoggedIn) {
+      throw new Error("登录后即可创作，也可以使用离线试配");
+    }
+    return cloud.createDish(this.accountState.username, body, controller);
+  }
+
   /* 在当前网络测试登录服务，不触发注册或登录 */
   async function checkConnection() {
     if (this.checkingConnection) {
@@ -195,6 +203,7 @@ function createAccountView() {
     beforeUnmount: unmountAccount,
     watch: { profileSubPage: clearPassword, authTabMode: clearPassword },
     methods: {
+      useCloudCreation: useCloudCreation,
       checkConnection: checkConnection,
       useAccount: useAccount,
       restoreAccount: restoreAccount,

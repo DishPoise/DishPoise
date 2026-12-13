@@ -42,14 +42,17 @@ DishPoise/
 │   └── local_model.py                按需启动本机 Qwen
 ├── supabase/
 │   ├── functions/register-username/   用户名注册服务
-│   └── migrations/                   厨房同步表、访问规则和增量同步函数
+│   ├── functions/create-recipe/       手机端云创作
+│   └── migrations/                   厨房同步、访问规则和创作额度
 ├── scripts/
+│   ├── build_cloud_tutorial.py        打包云端教程检查模块
 │   ├── dev_server.py                 启动本地网页和接口服务
 │   ├── setup_local_ai.py             下载并校验本机模型和推理程序
 │   ├── data/                         两人份家用菜谱的原始配方
 │   ├── refresh_guides.py             从配方生成应用数据和菜谱手册
 │   ├── animation/                    烹饪短片的绘制和渲染脚本
 │   ├── verify_logic.js               核心功能测试入口
+│   ├── verify_cloud_creation.mjs      云创作接口离线测试
 │   ├── verify_mobile.js              手机尺寸下的页面交互测试入口
 │   └── build_android.bat             在 Windows 上构建 APK
 ├── docs/                             使用说明、开发文档和界面截图

@@ -10,7 +10,9 @@ flowchart TD
     UI --> Studio[自创一道]
     Studio --> Offline[离线试配]
     Studio --> Local[电脑本机 Qwen]
-    Studio --> Personal[手机直连 DeepSeek]
+    Studio --> CloudRecipe[手机登录后调用云函数]
+    CloudRecipe --> Quota[核对每日额度]
+    Quota --> RecipeModel[DeepSeek 生成教程]
     Search --> Library[分批载入的本地菜谱]
     Search --> Stock[冰箱库存]
     UI --> Week[七天菜单]
@@ -60,7 +62,26 @@ taste_preferences.js 只比较用户限定且菜谱有数值的维度。例如�
 「AI 创作」每次最多选 10 种原料、3 个菜系和 3 种口味。只写要求也可以指定风味。多菜系按顺序生成，前一份草稿可先查看。停止等待会取消后续请求并忽略迟到的结果，已经提交的请求仍可能执行或计费。
 
 - 网页将做菜要求传给同源的 `/api/v1/ai/create-recipe`。本地预览服务按需启动只监听回环地址的 llama.cpp，使用 Qwen3 1.7B Q8 模型，空闲三分钟后休眠。模型输出格式不合格时，网页可以再请求一次
-- Android 通过 CapacitorHttp 直连 DeepSeek，发送所选原料、菜系、口味、忌口和备注。个人密钥只用于本次运行的授权头，退出账号或关闭应用进程后清除。手机不自动重试付费请求
+- Android 登录后向 Supabase 发送所选食材、菜系、口味、忌口和备注。手机不自动重试付费请求
+
+### 手机端云创作
+
+[云函数](../supabase/functions/create-recipe/index.ts)通过 Supabase Auth 核实身份。它只将做菜要求和教程格式交给 DeepSeek。登录凭据和用户编号不会发给模型。手机在当前登录期间复用 5 分钟内条件相同的结果，切换账号后清空。
+
+[配额函数](../supabase/migrations/20261213122413_ai_recipe_quota.sql)按北京时间零点重置。每人每天最多生成 5 道，最多请求模型 10 次，全平台每天最多请求模型 100 次。同一账号一次只能生成一道，异常中断时预留名额在两分钟后释放。模型失败或教程检查未通过时只计尝试次数。云端生成成功后，即使手机断网或停止等待也会计入成功次数。
+
+用量表只存请求编号、账号编号、时间和成功标记，只有服务端可以读写。生成时清理昨天之前的记录。这些记录与厨房同步额度分开计算。
+
+部署到新项目时，先执行配额脚本，再在 [Edge Function Secrets](https://supabase.com/docs/guides/functions/secrets) 设置 `DEEPSEEK_API_KEY`。密钥留空时停止生成。模型调用按项目方的 DeepSeek 账户计费。修改教程规则后，在仓库根目录重新构建并部署云函数。
+
+```powershell
+python -B scripts/build_cloud_tutorial.py
+supabase functions deploy create-recipe --project-ref "你的项目编号"
+```
+
+在本机运行 `deno run --allow-env scripts/verify_cloud_creation.mjs` 可用模拟登录、配额和模型响应测试云函数，不消耗生成次数。
+
+登录用户发送 `{"operation":"quota"}` 可以查询剩余次数，不调用模型。生成时请求体沿用电脑端的食材和口味字段，返回 `recipe` 和 `remaining`。
 
 ### 从模型输出到分步教程
 

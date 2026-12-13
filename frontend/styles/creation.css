@@ -218,6 +218,14 @@
   padding: 5px 0 18px;
 }
 
+.creation-note p {
+  margin: 4px 0;
+}
+
+.creation-note p:first-child {
+  color: var(--leaf);
+}
+
 .creation-result summary {
   cursor: pointer;
   color: var(--leaf);

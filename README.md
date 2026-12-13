@@ -26,7 +26,7 @@
 
 想比较几种做法，可以同时选两三个菜系，等菜谱出来再挑一道跟做。想先看看再决定要不要保存，关掉「生成后自动加入教程」就行。
 
-电脑预览用本机模型生成，手机端可以填写自己的 DeepSeek 密钥。切到「离线试配」也能用现成的调汁比例配菜，比如[糖醋洋葱煎豆腐盖饭](docs/screenshots/studio_steps.png)。
+手机上登录饭事有谱就能创作，内测期间每个账号每天最多生成 5 道。切到「离线试配」也能用现成的调汁比例配菜，比如[糖醋洋葱煎豆腐盖饭](docs/screenshots/studio_steps.png)。
 
 「全部菜谱」里有 2,846 条记录，同一道菜的不同做法可以对照着看。这里也保留了视频和步骤待补的版本。「古籍档案」另收录了 4,923 条原文。
 
@@ -66,7 +66,7 @@ python scripts/dev_server.py
 
 在 Windows x64 上，运行一次 `python -B scripts/setup_local_ai.py` 安装[千问 Qwen3 1.7B](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF) 和 [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)，下载约 1.87 GB。首次点生成时加载模型，之后可断网使用。模型放在 `.local/ai/`，不打进 APK。
 
-Android 端在「自创 → AI 创作」输入自己的 DeepSeek API 密钥。每道菜单独请求，服务商按用量计费。密钥只在本次运行中使用，可随时清除。没有密钥也能使用离线试配。
+Android 端由[云函数](docs/architecture.md#手机端云创作)调用 DeepSeek。电脑关机后手机也能用。
 
 ## 开发与测试
 
@@ -96,7 +96,7 @@ $env:DEEPSEEK_API_KEY = Read-Host '请输入 DeepSeek API Key' -MaskInput
 python -B scripts/dev_server.py
 ```
 
-Android 的在线搜谱还需在 [api_client.js](frontend/scripts/services/api_client.js) 的 `androidBaseUrl` 填写手机能访问的 HTTPS 服务地址。该服务的密钥由服务端保管，与「自创」使用的个人密钥相互独立。
+Android 的在线搜谱还需在 [api_client.js](frontend/scripts/services/api_client.js) 的 `androidBaseUrl` 填写手机能访问的 HTTPS 服务地址。在线搜谱与「自创」的云函数分开配置。
 
 </details>
 

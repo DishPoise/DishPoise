@@ -16,53 +16,30 @@ function eggRecipe(style) {
   };
 }
 
-/* 标记手机请求，断言只连接官方接口，不记录用户的请求头内容 */
+/* 模拟手机平台，不加载原生存储或定位插件 */
 function simulatePhone() {
-  window.creationTest = { calls: 0 };
-
-  /* 模拟安卓环境 */
+  /* 返回当前模拟平台 */
   function platform() {
     return "android";
   }
 
-  /* 本测试只注册联网插件 */
-  function available(name) {
-    return name === "CapacitorHttp";
+  /* 本场景只用网页接口 */
+  function available() {
+    return false;
   }
 
-  /* 密钥仅允许进入向 DeepSeek 发送的授权头 */
-  async function request(options) {
-    var state = window.creationTest;
-    state.calls = state.calls + 1;
-    state.endpoint = options.url;
-    state.authorized = options.headers.Authorization === "Bearer temporary-example";
-    state.redirectsDisabled = options.disableRedirects;
-    state.cleanBody = !JSON.stringify(options.data).includes("temporary-example");
-    if (state.calls === 1) {
-      return { status: 401 };
-    }
-    var message = { content: JSON.stringify(window.testDish) };
-    return { status: 200, data: { choices: [{ message: message }] } };
-  }
+  window.Capacitor = { getPlatform: platform, isPluginAvailable: available };
+}
 
-  window.Capacitor = {
-    getPlatform: platform,
-    isPluginAvailable: available,
-    Plugins: { CapacitorHttp: { request: request } }
+/* 登录凭据只发给隔离浏览器里的模拟账号服务 */
+async function mockLogin(route) {
+  var body = route.request().postDataJSON();
+  var user = { id: "local-test", email: body.email, user_metadata: { nickname: "小葱" } };
+  var session = {
+    access_token: "sample-login", refresh_token: "sample-refresh",
+    token_type: "bearer", expires_in: 3600, user: user
   };
-}
-
-/* 读取模拟请求状态和本次会话的存储检查结果 */
-function phoneResult() {
-  var state = window.creationTest;
-  var saved = JSON.stringify(localStorage) + JSON.stringify(sessionStorage);
-  state.cleanStorage = !saved.includes("temporary-example");
-  return state;
-}
-
-/* 提供模拟服务的返回内容 */
-function assignDish(dish) {
-  window.testDish = dish;
+  await route.fulfill({ json: session });
 }
 
 /* 每次使用独立页面，检查底栏位置和手动添加的自由食材 */
@@ -190,34 +167,73 @@ async function checkPartialImport(browser, serveLocal, loaded) {
   await page.close();
 }
 
-/* 手机只选口味也能请求，缺密钥和错误密钥均不能显示虚构结果 */
+/* 手机用户登录后直接生成，网络异常或次数用完时不会自动重试 */
 async function checkPhone(browser, serveLocal, loaded) {
   var page = await openCreation(browser, serveLocal, loaded, true);
-  await page.evaluate(assignDish, eggRecipe("家常"));
   var target = page.locator(".creation-form");
   var generate = target.locator(".creation-bar .creation-submit");
+  var calls = 0;
+  var checks = 0;
+
+  /* 只有生成请求使用调用次数，登录和余量查询不计入 */
+  async function cloudResponse(route) {
+    var request = route.request();
+    assert.equal(request.headers().authorization, "Bearer sample-login");
+    var body = request.postDataJSON();
+    if (body.operation === "quota") {
+      checks = checks + 1;
+      await route.fulfill({ json: { remaining: 5 } });
+      return;
+    }
+    assert.deepEqual(body.ingredients, ["香菇", "鸡蛋"]);
+    assert.deepEqual(body.flavors, ["清淡"]);
+    assert.equal(body.messages, undefined);
+    assert.equal(body.key, undefined);
+    calls = calls + 1;
+    if (calls === 1) {
+      await route.fulfill({ status: 429, json: { error: "project_limit", remaining: 0 } });
+      return;
+    }
+    if (calls === 2) {
+      await route.fulfill({ status: 502, json: { error: "invalid" } });
+      return;
+    }
+    await route.fulfill({ json: { recipe: eggRecipe("家常"), remaining: 4 } });
+  }
+
+  await page.route("**/auth/v1/token**", mockLogin);
+  await page.route("**/functions/v1/create-recipe", cloudResponse);
+  assert.equal(await target.locator("input[type=password]").count(), 0);
   await target.getByText("清淡", { exact: true }).click();
+  await target.getByText("登录后创作").click();
+  assert.equal(calls, 0);
+  assert.equal(checks, 0);
+  await page.locator(".login-fields input").first().fill("chive");
+  await page.locator(".login-fields input[type=password]").fill("sample-password");
+  await page.locator(".login-actions button").click();
+  await target.getByText(/今天还可创作 5 道/).waitFor();
+  assert.equal(checks, 1);
+  assert.equal(calls, 0);
   await generate.click();
-  assert.equal((await page.evaluate(phoneResult)).calls, 0);
-  var key = page.getByLabel("DeepSeek API 密钥");
-  await key.fill("temporary-example");
+  await target.getByText(/内测名额已用完/).waitFor();
+  assert.equal(calls, 1);
   await generate.click();
-  await target.getByText(/无法验证/).waitFor();
-  assert.equal(await target.locator(".creation-result").count(), 0);
+  await target.getByText(/未扣成功次数/).waitFor();
+  assert.equal(calls, 2);
+  assert.equal((await page.evaluate(tutorialIds)).length, 0);
   await generate.click();
-  await page.locator(".recipe-book").waitFor();
   await page.locator(".dish-headline h1").filter({ hasText: "家常香菇炒蛋" }).waitFor();
   var ids = await page.evaluate(tutorialIds);
   assert.equal(ids.length, 1);
+  await page.getByLabel("返回上一页").click();
+  await generate.click();
+  await page.locator(".recipe-book").waitFor();
+  assert.equal(calls, 3);
+  assert.deepEqual(await page.evaluate(tutorialIds), ids);
   await page.getByText("专注跟做", { exact: true }).click();
   await page.locator(".focus-screen .focus-copy").waitFor();
-  var state = await page.evaluate(phoneResult);
-  assert.equal(state.calls, 2);
-  assert.equal(state.endpoint, "https://api.deepseek.com/chat/completions");
-  assert.ok(state.authorized && state.redirectsDisabled && state.cleanStorage && state.cleanBody);
   await page.reload();
-  await page.locator(".van-tabbar-item").nth(1).click();
-  assert.equal(await key.inputValue(), "");
+  await page.waitForFunction(loaded);
   assert.deepEqual(await page.evaluate(tutorialIds), ids);
   await page.close();
 }

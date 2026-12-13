@@ -2,6 +2,7 @@
 node_modules/
 /.local/
 /supabase/.temp/
+/supabase/functions/create-recipe/tutorial.js
 __pycache__/
 *.pyc
 *.log

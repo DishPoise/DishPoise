@@ -1,6 +1,9 @@
 /* 自创页独立管理原料、偏好和临时草稿，不把生成请求写入厨房数据 */
 function createCreationView() {
   var running = null;
+  var quotaRequest = null;
+  var pendingLogin = null;
+  var recentDishes = new Map();
   var splitFoods = /[、，,\s；;]+/;
 
   /* 每次打开应用从空表单开始，切换底部栏目仍可回来继续 */
@@ -8,7 +11,8 @@ function createCreationView() {
     return {
       creationRules: CREATION_RULES,
       creationPhone: Boolean(getAndroidBridge()),
-      creationKey: "",
+      creationRemaining: null,
+      quotaMessage: "",
       creationInput: "",
       creationFoods: [],
       creationStyles: [],
@@ -152,21 +156,73 @@ function createCreationView() {
     };
   }
 
+  /* 只在登录用户打开创作页时查询次数，不触发模型调用 */
+  async function refreshCreationQuota() {
+    if (!this.creationPhone || this.activeTab !== "studio" || !this.accountState.isLoggedIn) {
+      return;
+    }
+    if (this.creationBusy || this.studioMode !== "ai" || quotaRequest) {
+      return;
+    }
+    var request = new AbortController();
+    quotaRequest = request;
+    try {
+      var result = await this.useCloudCreation({ operation: "quota" }, request);
+      if (!request.signal.aborted) {
+        this.creationRemaining = result.remaining;
+        this.quotaMessage = "";
+      }
+    } catch (error) {
+      if (!request.signal.aborted) {
+        this.creationRemaining = null;
+        this.quotaMessage = error.message;
+      }
+    } finally {
+      if (quotaRequest === request) {
+        quotaRequest = null;
+      }
+    }
+  }
+
+  /* 不让稍早的额度查询覆盖刚生成后的剩余次数 */
+  function cancelQuotaQuery() {
+    if (quotaRequest) {
+      quotaRequest.abort();
+      quotaRequest = null;
+    }
+  }
+
+  /* 重复点击时复用本次登录期间最近的合格结果 */
+  async function makeCloudDish(selection, request) {
+    var key = JSON.stringify(selection);
+    var cached = recentDishes.get(key);
+    if (cached && Date.now() - cached.created < CREATION_CACHE_MS) {
+      return cached.recipe;
+    }
+    var result = await this.useCloudCreation(selection, request);
+    if (request.signal.aborted) {
+      return null;
+    }
+    this.creationRemaining = result.remaining;
+    this.quotaMessage = "";
+    var recipe = buildCreationDraft(result.recipe, selection, this.userTasteProfile.avoidIngredientIds);
+    recentDishes.set(key, { recipe: recipe, created: Date.now() });
+    return recipe;
+  }
+
   /* 本机模型偶尔漏标克数，允许本机重做一次，手机不会自动追加付费请求 */
   async function createOne(selection, request) {
-    var raw;
     if (this.creationPhone) {
-      raw = await generateOnPhone(selection, this.creationKey);
-    } else {
-      raw = await generateOnComputer(selection, request);
+      return makeCloudDish.call(this, selection, request);
     }
+    var raw = await generateOnComputer(selection, request);
     if (request.signal.aborted) {
       return null;
     }
     try {
       return buildCreationDraft(raw, selection, this.userTasteProfile.avoidIngredientIds);
     } catch (error) {
-      if (this.creationPhone || !raw || raw.error) {
+      if (!raw || raw.error) {
         throw error;
       }
       this.creationMessage = "正在重新核对用量和做法";
@@ -192,19 +248,26 @@ function createCreationView() {
       this.creationMessage = "选个菜系、口味，或写下你的想法";
       return false;
     }
-    if (this.creationPhone && !this.creationKey.trim()) {
-      this.creationMessage = "请填写自己的 DeepSeek API 密钥，也可以用离线试配";
-      this.$refs.providerKey.focus();
-      return false;
-    }
     return true;
   }
 
   /* 一次只请求一道，多道中已有成功结果时继续保留 */
   async function generateCreation() {
+    if (this.creationPhone && !this.accountState.isLoggedIn) {
+      pendingLogin = {
+        input: this.creationInput,
+        ingredients: this.creationFoods.slice(),
+        styles: this.creationStyles.slice(),
+        flavors: this.creationFlavors.slice(),
+        idea: this.creationIdea
+      };
+      this.openAccountSettings();
+      return;
+    }
     if (!this.readyForCreation()) {
       return;
     }
+    cancelQuotaQuery();
     var kitchen = activeKitchen;
     var styles = this.creationStyles.slice();
     if (!styles.length) {
@@ -234,6 +297,10 @@ function createCreationView() {
         } catch (error) {
           if (running !== request) {
             return;
+          }
+          if (this.creationPhone) {
+            this.creationRemaining = null;
+            this.quotaMessage = "";
           }
           failures.push(label + " · " + (error.message || "未能完成生成"));
           if (this.creationPhone || error.serviceUnavailable || request.signal.aborted) {
@@ -267,10 +334,14 @@ function createCreationView() {
       running = null;
       this.creationBusy = false;
       this.creationMessage = "已停止等待";
+      if (this.creationPhone) {
+        this.creationRemaining = null;
+        this.creationMessage = "已停止等待，已提交的菜谱仍可能占用次数";
+      }
     }
   }
 
-  /* 清空试配材料和口味，密钥由单独的清除按钮处理 */
+  /* 清空试配材料和口味 */
   function resetCreation() {
     this.clearCreationResult();
     this.creationInput = "";
@@ -280,10 +351,50 @@ function createCreationView() {
     this.creationIdea = "";
   }
 
-  /* 退出账号或卸载页面时释放临时密钥和本次创作 */
+  /* 账号变化时清空上一个人的结果和剩余次数 */
   function releaseCreation() {
+    cancelQuotaQuery();
+    recentDishes.clear();
     this.resetCreation();
-    this.creationKey = "";
+    this.creationRemaining = null;
+    this.quotaMessage = "";
+  }
+
+  /* 从创作页登录成功后恢复选项，仍由本人点击生成 */
+  function resumeCreation(draft) {
+    if (!draft || !this.accountState.isLoggedIn) {
+      return;
+    }
+    this.activeTab = "studio";
+    this.creationInput = draft.input;
+    this.creationStyles = draft.styles;
+    this.creationFlavors = draft.flavors;
+    this.creationIdea = draft.idea;
+    for (var food of draft.ingredients) {
+      if (!creationAvoided(food, this.userTasteProfile.avoidIngredientIds)) {
+        this.creationFoods.push(food);
+      } else {
+        this.creationMessage = "已去掉和当前账号忌口冲突的食材";
+      }
+    }
+  }
+
+  /* 离开登录页面后不再为其他登录请求保留食材 */
+  function closeLogin(page) {
+    if (page !== "settings" && !this.accountState.isLoggedIn) {
+      pendingLogin = null;
+    }
+  }
+
+  /* 登录恢复可能晚于页面打开，等账号准备好再查额度 */
+  function accountChanged() {
+    releaseCreation.call(this);
+    if (pendingLogin && this.accountState.isLoggedIn) {
+      var draft = pendingLogin;
+      pendingLogin = null;
+      this.$nextTick(resumeCreation.bind(this, draft));
+    }
+    this.refreshCreationQuota();
   }
 
   return {
@@ -295,11 +406,15 @@ function createCreationView() {
     },
     beforeUnmount: releaseCreation,
     watch: {
-      "accountState.username": releaseCreation,
+      "accountState.username": accountChanged,
+      profileSubPage: closeLogin,
+      activeTab: refreshCreationQuota,
+      studioMode: refreshCreationQuota,
       kitchenEnabled: resetCreation,
       avoidedSummaryText: resetCreation
     },
     methods: {
+      refreshCreationQuota: refreshCreationQuota,
       selectedCreationName: selectedCreationName,
       addCreationFoods: addCreationFoods,
       toggleCreationOption: toggleCreationOption,

@@ -183,6 +183,11 @@ function createCloudAccount() {
   var settings = { auth: authSettings, global: { fetch: accountFetch } };
   var client = window.supabase.createClient(CLOUD_ACCOUNT.url, CLOUD_ACCOUNT.publishableKey, settings);
 
+  /* 向创作服务传递当前账号，模型密钥留在云端 */
+  async function createDish(username, body, controller) {
+    return requestCloudRecipe(client.auth, username, body, controller);
+  }
+
   /* 登录和注册完成后直接读取当前账号资料 */
   async function login(body) {
     var credentials = { email: accountId(body.username), password: body.password };
@@ -230,6 +235,7 @@ function createCloudAccount() {
     restore: restore,
     save: save,
     logout: logout,
+    createDish: createDish,
     kitchen: createKitchenApi(client)
   };
 }
