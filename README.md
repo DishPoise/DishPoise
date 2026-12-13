@@ -60,7 +60,7 @@ python scripts/dev_server.py
 
 ## 开发与测试
 
-读前端代码时，可以从 [index.html](frontend/index.html) 里的按钮找到 [views](frontend/scripts/views) 中对应的点击事件，再到 [services](frontend/scripts/services) 看用量怎么算、菜谱怎么保存。推荐算法和菜谱整理流程见[系统架构](docs/architecture.md)，后端请求格式见[接口契约](backend/api_contract.json)。
+想知道某个功能写在哪儿，可以先看[项目目录树](docs/project_structure.md)。推荐算法和菜谱整理流程见[系统架构](docs/architecture.md)，后端请求格式见[接口契约](backend/api_contract.json)。
 
 安装 Node.js 22 或更高版本后，在项目根目录运行以下命令。移动端交互测试默认使用本机 Edge。
 

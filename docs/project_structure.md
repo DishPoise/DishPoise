@@ -1,0 +1,78 @@
+# 饭事有谱 · 项目目录树
+
+[返回 README](../README.md#开发与测试) · [按功能找代码](#按功能找代码)
+
+仓库里有两个 `scripts/`。改应用里的交互和计算逻辑，找 `frontend/scripts/`。要整理菜谱、运行测试或打包，找根目录下的 `scripts/`。
+
+下面列出主要目录和入口文件。图片、字体、短片和第三方库只列到目录。
+
+```text
+DishPoise/
+├── frontend/                         网页和 Android 共用的应用界面
+│   ├── index.html                    页面布局、按钮和弹窗
+│   ├── scripts/
+│   │   ├── app.js                    初始化数据，组装各页面并启动 Vue
+│   │   ├── views/                    处理用户操作，更新页面内容
+│   │   └── services/                 搜索、推荐、用量换算和数据保存
+│   ├── styles/                       页面样式和动效
+│   ├── data/
+│   │   ├── recipes.js                内置招牌菜
+│   │   ├── recipe_curated_library.js 第一批加载的现代菜谱
+│   │   ├── recipe_search_pool.js     扩展菜谱和视频索引
+│   │   └── recipe_historical_archive.json  按需加载的古籍原文
+│   ├── assets/                       图片、图标、字体和烹饪短片
+│   └── libs/                         随应用打包的第三方库和文字识别模型
+├── android/
+│   ├── app/
+│   │   ├── build.gradle              应用版本和打包配置
+│   │   └── src/
+│   │       ├── main/
+│   │       │   ├── AndroidManifest.xml   应用入口和权限声明
+│   │       │   ├── java/com/zaowei/recipe/   原生插件和应用更新
+│   │       │   └── res/              桌面图标、启动画面和系统主题
+│   │       ├── preview/              测试版安装权限和后台更新服务声明
+│   │       ├── test/                 本机单元测试
+│   │       └── androidTest/          设备上的应用资源测试
+│   └── gradlew.bat                   Windows 下的 Gradle 入口
+├── backend/
+│   ├── api_contract.json             接口路径和请求、响应格式
+│   ├── catalog_api.py                查询菜谱和菜价
+│   └── recipe_search.py              调用 DeepSeek 挑选相似菜谱
+├── supabase/
+│   ├── functions/register-username/   用户名注册服务
+│   └── migrations/                   厨房同步表、访问规则和增量同步函数
+├── scripts/
+│   ├── dev_server.py                 启动本地网页和接口服务
+│   ├── data/                         两人份家用菜谱的原始配方
+│   ├── refresh_guides.py             从配方生成应用数据和菜谱手册
+│   ├── animation/                    烹饪短片的绘制和渲染脚本
+│   ├── verify_logic.js               核心功能测试入口
+│   ├── verify_mobile.js              手机尺寸下的页面交互测试入口
+│   └── build_android.bat             在 Windows 上构建 APK
+├── docs/                             使用说明、开发文档和界面截图
+├── ml_cluster/                       数据处理和模型训练计划
+├── .github/workflows/checks.yml       推送代码和提交合并请求时运行的检查
+├── capacitor.config.json             应用标识和前端资源目录
+├── package.json                      版本号、依赖和 npm 命令
+├── package-lock.json                 锁定 npm 依赖版本
+├── requirements.txt                  Python 依赖
+├── start_zaowei.bat                  Windows 本地预览快捷入口
+├── README.md                         项目介绍和快速预览
+└── LICENSE                           项目许可证
+```
+
+## 按功能找代码
+
+比如，想知道把番茄炒蛋从两人份改成四人份时，盐的克数为什么也跟着变，可以从 [页面模板](../frontend/index.html) 搜索「用餐人数」，再看 [cooking.js](../frontend/scripts/views/cooking.js) 如何读取每一步的用量。实际的换算公式在 [measure_service.js](../frontend/scripts/services/measure_service.js) 的 `scaleIngredientGrams` 里。
+
+| 想改的功能 | 页面交互 | 计算逻辑或数据 |
+| --- | --- | --- |
+| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [食材与菜系筛选](../frontend/scripts/services/recipe_picks.js) · [推荐排序](../frontend/scripts/services/taste_engine.js) |
+| 自创一道 | [试配面板](../frontend/scripts/views/studio.js) | [组合食材和调味汁](../frontend/scripts/services/recipe_studio.js) |
+| 编辑私房菜 | [菜谱编辑器](../frontend/scripts/views/editor.js) | [校验配方和分配用量](../frontend/scripts/services/editor_service.js) · [本机存储](../frontend/scripts/services/storage_service.js) |
+| 冰箱、菜单和采购 | [厨房工具](../frontend/scripts/views/kitchen.js) | [库存抵扣和菜单安排](../frontend/scripts/services/kitchen_service.js) |
+| 拍价签 | [菜价页](../frontend/scripts/views/market.js) | [识别价签](../frontend/scripts/services/tag_reader.js) · [折算单价](../frontend/scripts/services/market_service.js) |
+| 动作示范与火候 | [短片播放器](../frontend/scripts/views/cooking_film.js) | [动作匹配](../frontend/scripts/services/cooking_motion.js) · [火力判断](../frontend/scripts/services/heat_guide.js) |
+| 厨房云同步 | [同步设置](../frontend/scripts/views/kitchen_cloud.js) | [增量读写](../frontend/scripts/services/kitchen_sync.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) |
+
+要修改家用菜谱的用量或步骤，先在[基础配方](../scripts/data/beginner_guides.json)或[地方风味配方](../scripts/data/regional_guides.json)里找到菜名。改好后，在项目根目录运行 `python -B scripts/refresh_guides.py`，应用里的菜谱和[家用菜谱手册](beginner_recipes.md)就会一起更新。
