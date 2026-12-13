@@ -1,11 +1,9 @@
 /* 手机只接收已发布的版本，前台提示和系统后台提醒分别控制 */
 function createUpdateView() {
-  var checkInterval = 15 * 60 * 1000;
   var reminderDelay = 24 * 60 * 60 * 1000;
   var laterKey = "dishpoise_update_later";
   var releasePage = "https://github.com/Windy-Field/DishPoise/releases/latest";
-  var lastCheck = 0;
-  var interval = null;
+  var startupPending = true;
   var progressListener = null;
   var plugin = null;
   var stopped = false;
@@ -20,6 +18,7 @@ function createUpdateView() {
       updatePhase: "idle",
       updateMessage: "",
       updateProgress: 0,
+      automaticUpdates: true,
       backgroundUpdates: false,
       changingUpdates: false,
       installPermissionNeeded: false,
@@ -37,35 +36,43 @@ function createUpdateView() {
     plugin = bridge.Plugins.DishUpdates;
     this.updatesEnabled = true;
     document.addEventListener("visibilitychange", this.resumeUpdates);
-    interval = window.setInterval(this.resumeUpdates, checkInterval);
+    this.resumeUpdates();
     progressListener = await plugin.addListener("progress", this.showDownloadProgress);
     if (stopped) {
       progressListener.remove();
-      return;
     }
-    this.resumeUpdates();
   }
 
-  /* 页面销毁时解除定时检查和进度监听 */
+  /* 页面销毁时解除前台状态和下载进度监听 */
   function unmountUpdates() {
     stopped = true;
     document.removeEventListener("visibilitychange", this.resumeUpdates);
-    window.clearInterval(interval);
     if (progressListener) {
       progressListener.remove();
     }
   }
 
-  /* 从安装授权页返回时保留已下载的包，点通知时直接查看更新 */
+  /* 启动时检查一次。普通切回前台只读取本机状态，点更新通知时才再次检查 */
   async function resumeUpdates() {
     if (document.hidden || stopped || !plugin) {
       return;
     }
     try {
       var info = await plugin.status();
+      if (stopped) {
+        return;
+      }
       this.installedVersion = info.version;
-      this.backgroundUpdates = info.background;
+      if (!this.changingUpdates) {
+        this.automaticUpdates = info.automatic !== false;
+        this.backgroundUpdates = this.automaticUpdates && info.background;
+      }
       this.installPermissionNeeded = info.needsPermission;
+      var shouldCheck = startupPending || info.fromNotification;
+      startupPending = false;
+      if (!this.automaticUpdates) {
+        return;
+      }
       if (info.fromNotification) {
         this.updateOpen = true;
         this.updateDeferred = false;
@@ -73,8 +80,8 @@ function createUpdateView() {
       if (this.updatePhase === "ready" || this.updateBusy) {
         return;
       }
-      if (info.fromNotification || Date.now() - lastCheck >= checkInterval) {
-        this.checkUpdates();
+      if (shouldCheck) {
+        await this.checkUpdates();
       }
     } catch (error) {
       this.updateMessage = "读取更新设置失败，稍后可手动重试";
@@ -92,7 +99,6 @@ function createUpdateView() {
     if (this.updateBusy || this.updatePhase === "ready") {
       return;
     }
-    lastCheck = Date.now();
     this.updatePhase = "checking";
     this.updateMessage = "";
     try {
@@ -111,13 +117,10 @@ function createUpdateView() {
     }
   }
 
-  /* 手动检查不受自动检查间隔限制 */
+  /* 打开面板复用本次启动的结果，关闭自动提示后由用户点击按钮手动检查 */
   function openUpdatePage() {
     this.updateOpen = true;
     this.updateDeferred = false;
-    if (!this.updateRelease) {
-      this.checkUpdates();
-    }
   }
 
   /* 暂缓提示后仍然能从「我的」进入 */
@@ -130,9 +133,30 @@ function createUpdateView() {
     this.updateOpen = false;
   }
 
+  /* 本机设置独立于登录账号，关闭后不再显示首页提示或安排后台检查 */
+  async function changeAutomatic(enabled) {
+    if (this.changingUpdates || this.automaticUpdates === enabled) {
+      return;
+    }
+    this.changingUpdates = true;
+    try {
+      await plugin.setAutomatic({ enabled: enabled });
+      this.automaticUpdates = enabled;
+      if (!enabled) {
+        this.backgroundUpdates = false;
+      } else if (!this.updateRelease) {
+        this.checkUpdates();
+      }
+    } catch (error) {
+      vant.showToast("未能保存自动更新提示设置，请重试");
+    } finally {
+      this.changingUpdates = false;
+    }
+  }
+
   /* 后台提醒由用户单独开启，关闭时同步撤销系统任务 */
   async function changeReminders(enabled) {
-    if (this.changingUpdates) {
+    if (this.changingUpdates || !this.automaticUpdates) {
       return;
     }
     this.changingUpdates = true;
@@ -239,6 +263,7 @@ function createUpdateView() {
       checkUpdates: checkUpdates,
       openUpdatePage: openUpdatePage,
       remindLater: remindLater,
+      changeAutomatic: changeAutomatic,
       changeReminders: changeReminders,
       resumeUpdates: resumeUpdates,
       downloadUpdate: downloadUpdate,

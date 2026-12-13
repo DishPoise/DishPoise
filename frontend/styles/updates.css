@@ -112,6 +112,10 @@
   height: 7px;
 }
 
+.update-sheet small + .reminder-row {
+  margin-top: 14px;
+}
+
 .reminder-row {
   border-top: 1px solid var(--zw-border);
   padding-top: 16px;

@@ -7,7 +7,13 @@ function mockAndroidUpdates() {
   var rejectDownload = null;
   var downloads = 0;
   var needsPermission = true;
-  window.updateTest = { installed: 0, reminder: false };
+  window.updateTest = {
+    installed: 0,
+    automatic: localStorage.getItem("mock_automatic") !== "off",
+    reminder: localStorage.getItem("mock_background") === "on",
+    checks: 0,
+    statusReads: 0
+  };
 
   /* Android 环境标识 */
   function platform() {
@@ -32,11 +38,19 @@ function mockAndroidUpdates() {
 
   /* 模拟手机当前版本和安装授权 */
   function status() {
-    return { version: "1.3.0", background: window.updateTest.reminder, needsPermission: needsPermission };
+    var state = window.updateTest;
+    state.statusReads = state.statusReads + 1;
+    return {
+      version: "1.3.0",
+      automatic: state.automatic,
+      background: state.reminder,
+      needsPermission: needsPermission
+    };
   }
 
   /* 只有发现新版时才提供下载信息 */
   function check() {
+    window.updateTest.checks = window.updateTest.checks + 1;
     if (localStorage.getItem("mock_latest")) {
       return {};
     }
@@ -77,6 +91,22 @@ function mockAndroidUpdates() {
   /* 保存后台通知的开关状态 */
   function reminders(options) {
     window.updateTest.reminder = options.enabled;
+    if (options.enabled) {
+      localStorage.setItem("mock_background", "on");
+    } else {
+      localStorage.setItem("mock_background", "off");
+    }
+  }
+
+  /* 模拟手机保存总开关，同时停止已开启的后台任务 */
+  function setAutomatic(options) {
+    window.updateTest.automatic = options.enabled;
+    if (options.enabled) {
+      localStorage.setItem("mock_automatic", "on");
+    } else {
+      localStorage.setItem("mock_automatic", "off");
+      reminders({ enabled: false });
+    }
   }
 
   /* 模拟通知权限已经授予 */
@@ -96,6 +126,7 @@ function mockAndroidUpdates() {
         cancel: cancel,
         permission: permission,
         install: install,
+        setAutomatic: setAutomatic,
         reminders: reminders
       },
       LocalNotifications: { checkPermissions: checkPermissions }
@@ -113,11 +144,61 @@ function useLatestVersion() {
   localStorage.setItem("mock_latest", "yes");
 }
 
+/* 触发两次返回前台，确保系统授权页和普通应用切换不会触发重复检查 */
+async function resumeTwice() {
+  var app = document.querySelector("#app")._vnode.component.proxy;
+  await app.resumeUpdates();
+  await app.resumeUpdates();
+  return window.updateTest;
+}
+
+/* 检查关闭后重启的状态、手动检查和恢复默认启动检查 */
+async function verifyStartupSwitch(page, sheet) {
+  var automatic = sheet.getByLabel("自动更新提示");
+  assert.equal(await automatic.getAttribute("aria-checked"), "true");
+  var before = await page.evaluate(resumeTwice);
+  assert.equal(before.checks, 1);
+  assert.equal(before.reminder, true);
+  await automatic.click();
+  await sheet.getByText(/已停止启动和后台检查/).waitFor();
+  var disabled = await page.evaluate(updateActions);
+  assert.equal(disabled.reminder, false);
+  assert.equal(disabled.automatic, false);
+
+  await page.reload();
+  await page.locator(".update-line").waitFor({ state: "attached" });
+  await page.locator(".van-tabbar-item").nth(3).click();
+  await page.locator(".update-line button").click();
+  assert.equal(await automatic.getAttribute("aria-checked"), "false");
+  var restarted = await page.evaluate(resumeTwice);
+  assert.ok(restarted.statusReads >= 3);
+  assert.equal(restarted.checks, 0);
+  assert.equal(await page.locator(".update-banner").count(), 0);
+  await sheet.getByText("立即检查", { exact: true }).click();
+  await sheet.getByText("已是最新版本").waitFor();
+  var manual = await page.evaluate(updateActions);
+  assert.equal(manual.checks, 1);
+  assert.equal(manual.automatic, false);
+
+  await automatic.click();
+  await sheet.getByLabel("后台更新提醒").waitFor();
+  await page.reload();
+  await page.locator(".update-line").waitFor({ state: "attached" });
+  var restored = await page.evaluate(resumeTwice);
+  assert.equal(restored.automatic, true);
+  assert.equal(restored.reminder, false);
+  assert.equal(restored.checks, 1);
+}
+
 /* 从首页提示进入更新页，验证稍后提醒、取消、授权和确认安装 */
 async function checkUpdatePage(page) {
   await page.addInitScript(mockAndroidUpdates);
   await page.reload();
   await page.locator(".update-banner").getByText("稍后").click();
+  var initial = await page.evaluate(resumeTwice);
+  assert.equal(initial.automatic, true);
+  assert.equal(initial.checks, 1);
+  assert.equal(initial.reminder, false);
   await page.reload();
   await page.waitForSelector(".update-line", { state: "attached" });
   assert.equal(await page.locator(".update-banner").count(), 0);
@@ -144,6 +225,7 @@ async function checkUpdatePage(page) {
   await page.locator(".van-tabbar-item").nth(3).click();
   await page.locator(".update-line button").click();
   await sheet.getByText("已是最新版本").waitFor();
+  await verifyStartupSwitch(page, sheet);
 }
 
 module.exports = checkUpdatePage;

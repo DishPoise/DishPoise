@@ -37,12 +37,29 @@ public class DishUpdatesPlugin extends Plugin implements UpdateTransfer.Progress
             PackageInfo current = installer.installed();
             JSObject result = new JSObject();
             result.put("version", current.versionName);
+            result.put("automatic", UpdateJob.automatic(getContext()));
             result.put("background", UpdateJob.enabled(getContext()));
             result.put("fromNotification", UpdateJob.consumeTap(getActivity().getIntent()));
             result.put("needsPermission", installer.needsPermission());
             call.resolve(result);
         } catch (Exception error) {
             call.reject("读取应用版本失败");
+        }
+    }
+
+    /** 启动检查只在应用内显示提示，不申请系统通知权限 */
+    @PluginMethod
+    public void setAutomatic(PluginCall call) {
+        Boolean enabled = call.getBoolean("enabled");
+        if (enabled == null) {
+            call.reject("请选择是否自动检查更新");
+            return;
+        }
+        try {
+            UpdateJob.setAutomatic(getContext(), enabled);
+            call.resolve();
+        } catch (RuntimeException error) {
+            call.reject("未能保存自动更新提示设置");
         }
     }
 

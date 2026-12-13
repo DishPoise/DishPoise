@@ -24,6 +24,7 @@ public class UpdateJob extends JobService {
     private static final int JOB_ID = 52061;
     private static final int NOTICE_ID = 52062;
     static final String CHANNEL = "dishpoise_updates";
+    private static final String AUTOMATIC = "automatic";
     private static final String ENABLED = "enabled";
     private static final String LAST_CODE = "notified";
     private static final long INTERVAL = TimeUnit.HOURS.toMillis(6);
@@ -34,13 +35,29 @@ public class UpdateJob extends JobService {
         return context.getSharedPreferences(CHANNEL, Context.MODE_PRIVATE);
     }
 
+    /** 首次安装和旧版升级默认检查更新，之后沿用用户在本机的选择 */
+    static boolean automatic(Context context) {
+        return settings(context).getBoolean(AUTOMATIC, true);
+    }
+
+    /** 关闭总开关时一并停止后台任务，重新打开时只恢复启动检查 */
+    static void setAutomatic(Context context, boolean enable) {
+        if (!enable) {
+            configure(context, false);
+        }
+        settings(context).edit().putBoolean(AUTOMATIC, enable).apply();
+    }
+
     /** 查询用户是否主动开启了后台更新通知 */
     static boolean enabled(Context context) {
-        return settings(context).getBoolean(ENABLED, false);
+        return automatic(context) && settings(context).getBoolean(ENABLED, false);
     }
 
     /** 系统选择联网且适合运行的时机，关闭后取消任务及已有通知 */
     static boolean configure(Context context, boolean enable) {
+        if (enable && !automatic(context)) {
+            return false;
+        }
         JobScheduler scheduler = context.getSystemService(JobScheduler.class);
         NotificationManager notices = context.getSystemService(NotificationManager.class);
         if (!enable) {
@@ -91,6 +108,9 @@ public class UpdateJob extends JobService {
         @Override
         public void run() {
             try {
+                if (running != job || !enabled(UpdateJob.this)) {
+                    return;
+                }
                 UpdateInstaller installer = new UpdateInstaller(UpdateJob.this);
                 PackageInfo current = installer.installed();
                 UpdateFeed next = UpdateFeed.latest(PackageInfoCompat.getLongVersionCode(current));
