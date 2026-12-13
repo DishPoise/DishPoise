@@ -12,10 +12,10 @@ function createHomeView() {
   var featureRange = 48;
   var recentCount = 5;
   var dishTips = {
-    tomato_egg: "番茄炒出汁再放鸡蛋，留点汤拌饭。",
-    steamed_bass: "水开了再上锅，葱丝留到最后放。",
-    garlic_broccoli: "西蓝花先焯一下，出锅还是翠绿的。",
-    spicy_pork: "青椒边上煸出一点虎皮，吃着更香。"
+    tomato_egg: "番茄炒出汁再放鸡蛋，留点汤拌饭",
+    steamed_bass: "水开了再上锅，葱丝留到最后放",
+    garlic_broccoli: "西蓝花先焯一下，出锅还是翠绿的",
+    spicy_pork: "青椒边上煸出一点虎皮，吃着更香"
   };
   var homeRegexWorker = null;
   var homeRegexTimerId = null;
@@ -383,7 +383,7 @@ function createHomeView() {
   function computeHomeEmptyDescription() {
     if (this.homeSearchQuery.trim()) {
       if (this.homeLibraryMode === "recommended" && this.homeQuickFilter === "all") {
-        return "精选里没找到，试试「全部菜谱」里的其他做法和视频。";
+        return "精选里没找到，试试「全部菜谱」里的其他做法和视频";
       }
       return "没有找到符合搜索条件的菜谱";
     }

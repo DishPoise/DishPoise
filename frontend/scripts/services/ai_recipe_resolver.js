@@ -457,7 +457,7 @@ function resolveRecipeWithAiPipeline(customName, customMaterialsText, existingRe
     matchSource: "ai_fallback_synthesis",
     sourceLabel: "做法草稿",
     recognizedName: fallbackDraft.name,
-    message: "已整理食材和步骤标题，填上具体做法和调味时机再保存。",
+    message: "已整理食材和步骤标题，填上具体做法和调味时机再保存",
     recipeDraft: fallbackDraft
   };
 }
@@ -490,9 +490,9 @@ function buildRecipeSearchResult(recipe, cleanName, materialsList, matchSource, 
       isMain: false
     });
   }
-  var message = recipe.reviewReason || "参考「" + recipe.name + "」的做法，保存前可调整食材和步骤。";
+  var message = recipe.reviewReason || "参考「" + recipe.name + "」的做法，保存前可调整食材和步骤";
   if (additions.length) {
-    message = message + " 请补上" + additions.join("、") + "的用量和加入步骤。";
+    message = message + "。请补上" + additions.join("、") + "的用量和加入步骤";
   }
   return {
     ok: true,

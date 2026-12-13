@@ -154,7 +154,7 @@ function createRegionView() {
   /* 优先使用手机定位插件，浏览器使用自带定位功能 */
   function methodLocateUserRegion() {
     this.locatingRegion = true;
-    this.regionLocateMessage = "正在请求位置权限并匹配最近城市...";
+    this.regionLocateMessage = "正在请求位置权限并匹配最近城市…";
     var page = this;
     var bridge = getAndroidBridge();
     var missingMessage = "浏览器未返回有效坐标，请手动选择所在省市";

@@ -69,7 +69,7 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
       unitName: "",
       countText: "",
       summaryText: fallbackText,
-      referenceNote: "用量沿用原菜谱的写法。",
+      referenceNote: "用量沿用原菜谱的写法",
       fillRatio: 0.45
     };
   }
@@ -83,7 +83,7 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
     return {
       id: ingredient.id, name: ingredient.name, isMain: Boolean(ingredient.isMain),
       hasExactGrams: true, grams: scaledGrams, unitCount: null, utensilType: "scale",
-      summaryText: "用厨房秤称量", referenceNote: "把容器放上厨房秤，归零后再放食材。", fillRatio: 0
+      summaryText: "用厨房秤称量", referenceNote: "把容器放上厨房秤，归零后再放食材", fillRatio: 0
     };
   }
   var rawUnitCount = scaledGrams / rule.gramsPerUnit;

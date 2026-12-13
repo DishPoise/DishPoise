@@ -19,14 +19,14 @@ var HEAT_REFERENCES = {
 
 /* 根据公开资料整理辨别火力的口诀和出处 */
 var HEAT_RHYMES = {
-  reduce: { text: "汤汁渐少勤翻动，薄薄挂勺留点汁。", source: "reduce" },
-  general: { text: "快炒勤翻动，慢炖看汤面。", source: "stove" },
-  boil: { text: "小泡慢冒是微沸，大泡连翻才滚开。", source: "boil" },
-  simmer: { text: "汤面轻轻动，小泡慢慢冒。", source: "boil" },
-  steam: { text: "蒸鱼等水开，上汽再上盘。", source: "steam" },
-  oil: { text: "炒菜热油，不等冒烟。", source: "oil" },
-  stir: { text: "旺火快炒，铲子勤跑。", source: "stove" },
-  slow: { text: "炖焖火要缓，留住锅中汤。", source: "stove" }
+  reduce: { text: "汤汁渐少勤翻动，薄薄挂勺留点汁", source: "reduce" },
+  general: { text: "快炒勤翻动，慢炖看汤面", source: "stove" },
+  boil: { text: "小泡慢冒是微沸，大泡连翻才滚开", source: "boil" },
+  simmer: { text: "汤面轻轻动，小泡慢慢冒", source: "boil" },
+  steam: { text: "蒸鱼等水开，上汽再上盘", source: "steam" },
+  oil: { text: "炒菜热油，不等冒烟", source: "oil" },
+  stir: { text: "旺火快炒，铲子勤跑", source: "stove" },
+  slow: { text: "炖焖火要缓，留住锅中汤", source: "stove" }
 };
 
 /* 先识别关火和复合档位，避免把中小火读成小火 */
