@@ -148,7 +148,7 @@ function verifyHomeView(context) {
   page.loadedLibraries = 1;
   var library = context.createLibraryView();
   page.modernRecipes = library.computed.modernRecipes.call(page);
-  page.rankedEntries = home.computed.rankedEntries.call(page);
+  page.rankedEntries = home.computed.baseRanking.call(page).entries;
   page.mealRequest = context.parseMealRequest("");
   var candidates = home.computed.homeSearchCandidates;
   var list = candidates.call(page);
@@ -169,7 +169,7 @@ function verifyHomeView(context) {
   assertTrue(page.homeRecipeLimit === limit, "切换分类应重置分页");
   page.loadedLibraries = 2;
   page.modernRecipes = library.computed.modernRecipes.call(page);
-  page.rankedEntries = home.computed.rankedEntries.call(page);
+  page.rankedEntries = home.computed.baseRanking.call(page).entries;
   var firstId = page.rankedEntries[0].recipe.id;
   var modern = candidates.call(page);
   var expectedCount = context.RECIPE_CURATED_LIBRARY.length + context.RECIPE_SEARCH_POOL.length;
@@ -257,6 +257,47 @@ function verifyKitchenFlowLogic(context) {
   var serial = context.buildParallelSchedule([second, extra], "18:30", true);
   assertTrue(serial[0].label === "17:55" && serial[1].label === "18:20", "一口锅应逐道倒推");
   assertTrue(context.kitchenClockLabel(-1500) === "提前 2 天 23:00", "长时间备料要显示正确的天数");
+}
+
+/* 只改变这顿饭的时间和采购意向，检查口味关闭后不会继续调整顺序 */
+function verifyDinnerRanking(app) {
+  var day = "2026-12-14";
+  var tomato = app.findRecipeInList(app.RECIPES_DATA, "tomato_egg");
+  var fish = app.findRecipeInList(app.RECIPES_DATA, "steamed_bass");
+  var meal = { recipe: tomato, recipeId: tomato.id, name: tomato.name, date: day, servings: 2 };
+  var preferences = { budget: 35, recent: [], servings: 2, skill: "beginner" };
+  var taste = app.clonePlainData(app.DEFAULT_USER_TASTE_PROFILE);
+  var entries = app.rankRecipesForUser([fish, tomato], taste, [], "", preferences);
+  var page = {
+    baseRanking: { entries: entries, preferences: preferences },
+    currentMinute: new Date(2026, 11, 14, 18, 15).getTime() / app.MINUTE_MS,
+    currentServings: 2, stockIndex: {}, marketPrices: [], handwritten: [],
+    timedMeals: [], dinnerSettings: {}, userTasteProfile: taste,
+    accountState: { dailyBudgetYuan: 35 }
+  };
+  var initial = app.dinnerContext(page, day);
+  assertTrue(initial.minutes === null, "没有设置开饭时间时不要擅自限时");
+  page.dinnerSettings[day] = { time: "18:30", singlePot: false };
+  var limited = app.rankForDinner(page, day);
+  assertTrue(limited[0].recipe.id === tomato.id && limited[1].tooLate, "只剩 15 分钟应优先短时菜");
+  assertTrue(!limited[1].recommended, "时间不足的菜仍可搜到但不应标为推荐");
+  page.handwritten = [{ id: "tomato", name: "番茄", grams: 300 }];
+  var wanted = app.rankForDinner(page, day);
+  assertTrue(wanted[0].totalScore > limited[0].totalScore, "手写主料应影响选菜");
+  assertTrue(wanted[0].stockMatch.found === 0, "打算买不代表冰箱里已经有");
+  page.stockIndex.tomato = 350;
+  page.timedMeals = [meal];
+  page.dinnerSettings[day].singlePot = true;
+  var scheduled = app.dinnerContext(page, day);
+  assertTrue(scheduled.minutes === 5 && scheduled.stock.tomato === 50, "一口锅要预留烹饪时间和食材");
+  assertTrue(page.stockIndex.tomato === 350, "排菜不能提前扣库存");
+  assertTrue(app.dinnerContext(page, "2026-12-15").minutes === null, "今天限时不影响明天");
+  taste.personalized = false;
+  assertTrue(app.rankForDinner(page, day) === entries, "推荐关闭后保留原始次序");
+  var shopping = app.buildShoppingList([meal], {});
+  var combined = app.includeHandwritten(shopping, [{ id: "tomato", name: "番茄", grams: 420 }]);
+  assertTrue(combined.length === shopping.length && combined[0].missing === 420, "同一种食材不重复买");
+  assertTrue(shopping[0].missing === 300, "手写清单不能修改原菜单");
 }
 
 /* 对比自然语言与普通菜名，防止不完整数据进入限时、限价结果 */
@@ -522,6 +563,7 @@ function runAllVerifications() {
   verifyMarketView(ctx);
   verifyShopping(ctx);
   verifyKitchenFlowLogic(ctx);
+  verifyDinnerRanking(ctx);
   verifySearchIntent(ctx);
   verifyIndependentTimers(ctx);
   verifyTagsAndImages(ctx);
@@ -901,10 +943,10 @@ function runAllVerifications() {
   assertTrue(indexHtml.indexOf("activeTab === 'profile'") >= 0, "index.html 应包含「我的」主页面");
   assertTrue(indexHtml.indexOf('name="profile"') >= 0, "底部导航栏应保留「我的」入口");
   assertTrue(indexHtml.indexOf('name="taste"') < 0, "口味设置应位于「我的」页");
-  assertTrue(indexHtml.indexOf("profileSubPage === 'main'") >= 0, "我的页面应包含主视图容器");
+  assertTrue(indexHtml.indexOf("profile-main-view") >= 0, "我的页面应包含主视图容器");
   assertTrue(indexHtml.indexOf("profileSubPage === 'settings'") >= 0, "我的页面应包含设置子页容器");
   assertTrue(indexHtml.indexOf("setting-o") >= 0, "应提供设置齿轮图标入口");
-  assertTrue(indexHtml.indexOf("showAccountPopup") < 0, "用户信息设置应使用独立页面");
+  assertTrue(indexHtml.includes("profile-sheet") && indexHtml.includes("settings-menu"), "齿轮应打开设置弹窗");
 
   var bjMatch = ctx.findNearestChinaRegion(39.90, 116.40);
   var gzMatch = ctx.findNearestChinaRegion(23.13, 113.26);

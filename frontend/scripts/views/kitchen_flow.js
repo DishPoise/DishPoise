@@ -31,10 +31,14 @@ function createKitchenFlowView() {
       return [];
     }
     var entries = filterHomeRecipeEntries(
-      this.rankedEntries, this.planSearch, "all", this.savedRecipeIds, "全部", this.planScope
+      rankForDinner(this, this.selectedDay), this.planSearch, "all", this.savedRecipeIds, "全部", this.planScope
     );
     var arranged = new Set();
-    for (var meal of this.dayMeals) {
+    var arrangedMeals = this.dayMeals;
+    if (this.kitchenTab === "schedule") {
+      arrangedMeals = this.timedDay;
+    }
+    for (var meal of arrangedMeals) {
       arranged.add(meal.recipeId);
     }
     var result = [];
@@ -47,7 +51,7 @@ function createKitchenFlowView() {
       if (this.planScope === "stock" && !match.found) {
         continue;
       }
-      result.push({ dish: dish, match: match, cost: formatRecipeCostLabel(entry) });
+      result.push({ dish: dish, match: match, cost: formatRecipeCostLabel(entry), reason: entry.kitchenReason });
       if (result.length === suggestionCount) {
         break;
       }
@@ -90,7 +94,7 @@ function createKitchenFlowView() {
   /* 日历直接显示各天还有多少道菜没做 */
   function plannedCounts() {
     var counts = {};
-    for (var meal of this.weekMeals) {
+    for (var meal of this.timedMeals) {
       if (meal.recipe && !meal.done) {
         counts[meal.date] = (counts[meal.date] || 0) + 1;
       }
@@ -139,6 +143,7 @@ function createKitchenFlowView() {
     var page = this;
     var selection = this.shoppingSummary;
     var owner = activeKitchen;
+    var localKey = this.toolsKey;
     var scope = this.shoppingKey;
     var items = selection.purchases;
     if (!items.length) {
@@ -152,7 +157,7 @@ function createKitchenFlowView() {
 
     /* 另一台设备可能刚刚改过菜单，也可能在确认期间切换了账号 */
     function receive() {
-      if (activeKitchen !== owner || page.shoppingSummary !== selection || page.shoppingKey !== scope) {
+      if (activeKitchen !== owner || page.toolsKey !== localKey || page.shoppingSummary !== selection || page.shoppingKey !== scope) {
         vant.showToast("清单有变化，请重新确认");
         return;
       }
@@ -162,11 +167,26 @@ function createKitchenFlowView() {
         return;
       }
       var checks = Object.assign({}, page.checks);
+      var received = new Set();
       for (var row of items) {
         delete checks[scope + row.checkKey];
+        received.add(row.id);
+      }
+      var previous = page.handwritten;
+      var rest = [];
+      for (var food of previous) {
+        if (!received.has(food.id)) {
+          rest.push(food);
+        }
+      }
+      var changed = rest.length !== previous.length;
+      if (changed && !page.saveTools(rest, page.quickMeals)) {
+        return;
       }
       if (page.commitKitchenPair("stock", stock, checks)) {
         vant.showToast("已放入冰箱，清单已更新");
+      } else if (changed) {
+        page.saveTools(previous, page.quickMeals);
       }
     }
   }
@@ -177,6 +197,7 @@ function createKitchenFlowView() {
     var date = this.cookingDate || today;
     var dish = this.activeRecipe;
     this.cookingDate = "";
+    this.removeQuickTask(date, dish.id);
     if (this.weekDates.includes(date)) {
       this.selectedDay = date;
     }

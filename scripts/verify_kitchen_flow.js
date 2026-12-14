@@ -112,6 +112,7 @@ async function checkPlannedCooking(page, panel) {
   const state = await page.evaluate(savedKitchenState);
   assert.equal(state.stock.length, 0);
   assert.equal(state.history.length, 1);
+  await page.getByLabel("关闭个人弹窗").click();
   await page.locator(".van-tabbar-item").first().click();
   await page.locator(".kitchen-tools").getByText("七天菜单").click();
   await panel.getByText(/已出锅/).waitFor();

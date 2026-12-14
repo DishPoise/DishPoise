@@ -15,7 +15,7 @@ function checkStandardOrder(app) {
   page.cookHistory = [{ recipeId: "steamed_bass" }];
   page.accountState = { dailyBudgetYuan: 1 };
 
-  const entries = view.computed.rankedEntries.call(page);
+  const entries = view.computed.baseRanking.call(page).entries;
   assert.equal(entries.length, page.modernRecipes.length);
   for (let index = 0; index < entries.length; index = index + 1) {
     const entry = entries[index];
@@ -26,7 +26,7 @@ function checkStandardOrder(app) {
   }
   page.userTasteProfile.avoidIngredientIds = ["tomato"];
   page.fridgeOnly = true;
-  const filtered = view.computed.rankedEntries.call(page);
+  const filtered = view.computed.baseRanking.call(page).entries;
   assert.ok(filtered.length < entries.length);
   for (const entry of filtered) {
     assert.ok(entry.stockMatch);

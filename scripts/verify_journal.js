@@ -71,6 +71,10 @@ async function verifyJournal(browser, serveLocal, loaded) {
   await rows.first().getByLabel("编辑下厨心得").waitFor();
   const box = await rows.first().boundingBox();
   assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height, "完成做菜后应看到记录入口");
+  const gear = page.getByLabel("个人信息设置", { exact: true });
+  const close = page.getByLabel("关闭个人弹窗");
+  await close.click();
+  await gear.click();
   assert.equal(await toggle.getAttribute("aria-checked"), "true");
   await toggle.click();
   await page.locator(".taste-panel").waitFor({ state: "hidden" });
@@ -78,6 +82,7 @@ async function verifyJournal(browser, serveLocal, loaded) {
   assert.equal(before.taste.personalized, false);
   assert.equal(before.records.length, 1);
   assert.equal(before.records[0].stars, null);
+  await close.click();
   await page.getByLabel("查看下厨记录").click();
   assert.equal(await rows.first().locator(".rating-clear").getAttribute("aria-pressed"), "true");
   await rows.first().getByLabel("编辑下厨心得").fill("第一次，葱最后放");
@@ -123,7 +128,10 @@ async function verifyJournal(browser, serveLocal, loaded) {
   assert.equal(await page.locator(".pick-ribbon").count(), 0);
   assert.equal(await page.locator(".daily-dish .pencil-score").count(), 0);
   await profile.click();
+  await gear.click();
   assert.equal(await toggle.getAttribute("aria-checked"), "false");
+  await close.click();
+  await page.getByLabel("查看下厨记录").click();
   await editing.locator(".md-copy strong").getByText("少放").waitFor();
   await editing.getByText(/4 星.*有点咸/).waitFor();
   await editing.getByText("编辑评价与心得").click();
@@ -153,6 +161,8 @@ async function verifyJournal(browser, serveLocal, loaded) {
   await clear.click();
   await answerHistoryDialog(page, "清空下厨记录？", "确认清空");
   assert.equal(await rows.count(), 0);
+  await close.click();
+  await gear.click();
   await toggle.click();
   await page.reload();
   await page.waitForFunction(loaded);

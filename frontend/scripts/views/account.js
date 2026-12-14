@@ -19,15 +19,9 @@ function createAccountView() {
     return cloud.createDish(this.accountState.username, body, controller);
   }
 
-  /* 从个人名片直达登录表单 */
+  /* 齿轮和自创页共用账号弹窗，登录后仍可继续原先的选料 */
   function openAccountSettings() {
-    this.handleOpenProfileSettings();
-    this.$nextTick(this.scrollToAccount);
-  }
-
-  /* 等设置页显示后再滚动到账号区域 */
-  function scrollToAccount() {
-    this.$refs.accountSection.scrollIntoView({ block: "start" });
+    this.openProfilePanel("account");
   }
 
   /* 只有云端确认身份后才显示登录标记 */
@@ -193,7 +187,6 @@ function createAccountView() {
       restoreAccount: restoreAccount,
       reconnectAccount: reconnectAccount,
       openAccountSettings: openAccountSettings,
-      scrollToAccount: scrollToAccount,
       saveOnlineProfile: saveOnlineProfile,
       handleSubmitAuthForm: submitAuthForm,
       handleLogoutAccount: logoutAccount

@@ -17,12 +17,9 @@ function createHistoryView() {
     };
   }
 
-  /* 做完菜或点个人名片上的记录数时直达记录区 */
+  /* 出锅后和点击统计数字时都打开相同的下厨记录 */
   function showMealJournal() {
-    var journal = this.$refs.mealJournal;
-    if (journal) {
-      journal.scrollIntoView({ block: "start" });
-    }
+    this.openProfilePanel("journal");
   }
 
   /* 按菜谱编号计数，同名菜的做法不同，做过的次数也要分开 */
@@ -46,8 +43,7 @@ function createHistoryView() {
       position = position + 1;
     }
     this.historyLimit = Math.max(this.historyLimit, position + 1);
-    this.activeTab = "profile";
-    this.profileSubPage = "main";
+    this.showMealJournal();
     window.requestAnimationFrame(scrollToRecord);
 
     /* 等个人页面恢复滚动位置，再定位到所选菜谱 */

@@ -371,7 +371,7 @@ function createCreationView() {
 
   /* 离开登录页面后不再为其他登录请求保留食材 */
   function closeLogin(page) {
-    if (page !== "settings" && !this.accountState.isLoggedIn) {
+    if (page !== "account" && !this.accountState.isLoggedIn) {
       pendingLogin = null;
     }
   }

@@ -323,12 +323,9 @@ function createTimerView() {
     }
     this.focusCooking = false;
     if (this.activeTab === "cook") {
+      this.showMealJournal();
       this.finishMeal();
     }
-    this.activeTab = "profile";
-    this.profileSubPage = "main";
-    // 等导航栏恢复上一页滚动位置后，再定位到刚做完的这顿饭
-    window.requestAnimationFrame(this.showMealJournal);
   }
 
   /* 回到对应菜谱和步骤，已删除的菜谱只允许清理任务 */

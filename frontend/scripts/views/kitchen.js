@@ -147,6 +147,7 @@ function createKitchenView() {
       this.selectedDay = this.days[0].key;
     }
     this.planSearch = "";
+    this.choosingDuration = false;
     this.planScope = "all";
     this.choosingMeal = false;
     this.pendingDish = recipe || null;
@@ -217,7 +218,7 @@ function createKitchenView() {
   }
 
   /* 不覆盖已有安排，同一天的同一道菜只加一次 */
-  function addMeal(candidate) {
+  function addMeal(candidate, servings) {
     var dish = candidate || this.pendingDish;
     if (!dish) {
       return;
@@ -233,11 +234,12 @@ function createKitchenView() {
       return;
     }
     this.plan.push({
-      date: this.selectedDay, recipeId: dish.id, name: dish.name, servings: this.currentServings
+      date: this.selectedDay, recipeId: dish.id, name: dish.name, servings: servings || this.currentServings
     });
     if (!this.saveKitchenList("plan")) {
       return;
     }
+    this.removeQuickTask(this.selectedDay, dish.id);
     this.pendingDish = null;
     this.planSearch = "";
     this.choosingMeal = false;
@@ -266,7 +268,7 @@ function createKitchenView() {
   /* 使用全库推荐，只给没有安排的日期补一道菜 */
   function fillWeek() {
     var additions = suggestWeek(
-      this.rankedEntries, this.days, this.weekMeals,
+      this.baseRanking.entries, this.days, this.timedMeals,
       this.currentServings, this.accountState.dailyBudgetYuan, this.stockIndex
     );
     if (!additions.length) {
@@ -282,11 +284,12 @@ function createKitchenView() {
 
   /* 查找下一次采购需要的食材 */
   function shoppingRows() {
+    var rows = this.dayShortages;
     if (this.weekShopping) {
-      var rows = buildShoppingList(this.weekMeals, this.stockIndex);
-      return priceShoppingRows(rows, this.marketPrices);
+      rows = buildShoppingList(this.weekMeals, this.stockIndex);
     }
-    return priceShoppingRows(this.dayShortages, this.marketPrices);
+    var combined = includeHandwritten(rows, this.handwritten);
+    return priceShoppingRows(combined, this.marketPrices);
   }
 
   /* 清单范围不同，勾选记录也分开保存 */
@@ -299,6 +302,17 @@ function createKitchenView() {
 
   /* 勾选已购买的食材，需求量变化后自动恢复待买状态 */
   function togglePurchase(row) {
+    if (row.handwritten) {
+      var shopping = clonePlainData(this.handwritten);
+      var item = findRecipeInList(shopping, row.id);
+      if (item.checkedGrams === row.missing) {
+        delete item.checkedGrams;
+      } else {
+        item.checkedGrams = row.missing;
+      }
+      this.saveTools(shopping, this.quickMeals);
+      return;
+    }
     var key = this.shoppingKey + row.checkKey;
     if (this.checks[key]) {
       delete this.checks[key];
@@ -310,7 +324,7 @@ function createKitchenView() {
 
   /* 可并行准备的菜按开始时间排序 */
   function schedule() {
-    return buildParallelSchedule(this.dayMeals, this.dinnerTime, this.singlePot);
+    return buildParallelSchedule(this.timedDay, this.dinnerTime, this.singlePot);
   }
 
   /* 从菜单开做时采用该菜保存的人数 */
@@ -356,6 +370,7 @@ function createKitchenView() {
       addMeal: addMeal,
       fillWeek: fillWeek,
       changeMeal: changeMeal,
+      purchaseChecked: purchaseChecked,
       togglePurchase: togglePurchase,
       cookMeal: cookMeal
     }

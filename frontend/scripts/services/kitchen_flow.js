@@ -65,8 +65,10 @@ function summarizeShopping(rows, checks, scope) {
   var purchases = [];
   var remaining = 0;
   for (var row of rows) {
-    if (checks[scope + row.checkKey] && row.missing > 0) {
-      purchases.push(row);
+    if (purchaseChecked(row, checks, scope)) {
+      if (row.missing > 0) {
+        purchases.push(row);
+      }
       continue;
     }
     remaining = remaining + 1;

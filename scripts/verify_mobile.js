@@ -9,6 +9,7 @@ const verifyJournal = require("./verify_journal");
 const verifyMarkdown = require("./verify_markdown");
 const verifyKitchenSync = require("./verify_kitchen_sync");
 const verifyKitchenFlow = require("./verify_kitchen_flow");
+const verifyIndependent = require("./verify_independent");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const folder = path.resolve(__dirname, "../frontend");
@@ -138,7 +139,9 @@ async function checkHeaderNavigation(page, width) {
   await checkPageHeading(page);
   await page.getByLabel("个人信息设置", { exact: true }).click();
   await checkPageHeading(page);
+  await page.locator(".settings-menu").getByText("个人资料与厨房").click();
   await page.locator(".nav-back-trigger").click();
+  await page.getByLabel("关闭个人弹窗").click();
   await page.locator(".profile-main-view").waitFor();
   await tabs.first().click();
 }
@@ -223,6 +226,7 @@ async function checkProfileSettings(page) {
   const locate = page.getByText("一键定位当前地区", { exact: true });
   const main = page.locator(".profile-main-view");
   await settings.click();
+  await page.locator(".settings-menu").getByText("个人资料与厨房").click();
   await page.evaluate(setLocationScenario, "DENIED");
   await locate.click();
   await page.locator(".van-dialog").getByText("重新申请").click();
@@ -238,12 +242,15 @@ async function checkProfileSettings(page) {
   await verifyCityWait(page, locate);
   await page.getByPlaceholder("给自己起个好听的昵称").fill("联调厨房");
   await page.locator(".nav-save-pill").click();
+  await page.locator(".profile-sheet").waitFor({ state: "hidden" });
   await main.waitFor();
   assert.equal(await page.locator(".profile-hero-name").innerText(), "联调厨房");
   await settings.click();
+  await page.locator(".settings-menu").getByText("个人资料与厨房").click();
   await page.evaluate(setLocationScenario, "OK");
   await locate.click();
   await page.getByText("保存个人设置", { exact: true }).click();
+  await page.locator(".profile-sheet").waitFor({ state: "hidden" });
   await main.waitFor();
   await page.reload();
   await page.waitForFunction(loaded);
@@ -439,14 +446,17 @@ async function checkDishPreferences(browser) {
   await cooked.click();
   await page.locator(".history-entry").filter({ hasText: "西芹炒虾仁" }).waitFor();
   assert.equal(await page.locator(".history-entry").count(), 1);
-  await page.locator(".van-tabbar-item").last().click();
+  await page.getByLabel("关闭个人弹窗").click();
+  await page.getByLabel("个人信息设置", { exact: true }).click();
   await page.getByRole("button", { name: "初始推荐" }).click();
   await page.reload();
   await page.waitForFunction(loaded);
   await page.locator(".van-tabbar-item").last().click();
+  await page.getByLabel("个人信息设置", { exact: true }).click();
   const mode = page.getByRole("button", { name: "初始推荐" });
   assert.equal(await mode.getAttribute("aria-pressed"), "true");
   await page.getByRole("button", { name: "跟随喜好" }).click();
+  await page.getByLabel("关闭个人弹窗").click();
   await page.locator(".van-tabbar-item").first().click();
   await page.locator(".quick-tabs").getByText("新菜").click();
   await page.locator(".personal-filters").getByText("做过").click();
@@ -688,6 +698,7 @@ async function verifyMobile() {
     }
     await checkHeaderClock(browser);
     await verifyKitchenFlow(browser, serveLocal, loaded);
+    await verifyIndependent(browser, serveLocal, loaded);
     await checkDishPreferences(browser);
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);

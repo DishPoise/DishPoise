@@ -114,8 +114,8 @@ function createNavigationView() {
         return;
       }
     }
-    if (this.profileSubPage === "settings") {
-      this.handleCloseProfileSettings();
+    if (this.profileSubPage !== "main") {
+      this.backProfilePanel();
       return;
     }
     if (this.activeTab === "cook") {

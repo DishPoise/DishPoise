@@ -1,5 +1,9 @@
 /* 组装个人资料和账号设置的 Vue 配置，供主页面组合使用 */
 function createProfileView() {
+  var headings = {
+    menu: "设置", settings: "个人资料与厨房", account: "账号与数据",
+    sync: "厨房云同步", journal: "下厨记录"
+  };
   /* 初次打开时创建个人资料和账号设置的页面状态 */
   function createProfileState() {
     return {
@@ -155,30 +159,60 @@ function createProfileView() {
     scrollProfileToTop();
   }
 
-  /*
-   * 在设置子页中再次点击底部「我的」标签时回到「我的」主页
-   */
-  function methodClickProfileTab() {
-    if (this.activeTab === "profile" && this.profileSubPage === "settings") {
+  /* 进入不同功能时从弹窗顶部显示，保留主页面的阅读位置 */
+  function openProfilePanel(name) {
+    this.activeTab = "profile";
+    this.profileSubPage = name;
+    this.$nextTick(this.scrollPanelTop);
+  }
+
+  /* 长表单和下厨记录共用一个可滚动区域 */
+  function scrollPanelTop() {
+    if (this.$refs.profilePanelBody) {
+      this.$refs.profilePanelBody.scrollTop = 0;
+    }
+  }
+
+  /* 标题跟随当前弹窗的内容 */
+  function panelHeading() {
+    return headings[this.profileSubPage] || "";
+  }
+
+  /* 记录和设置主页可以直接关闭，其他页面支持返回上一层 */
+  function showSettingsBack() {
+    return ["settings", "account", "sync"].includes(this.profileSubPage);
+  }
+
+  /* 手机返回键与弹窗返回键采用相同的层级 */
+  function backProfilePanel() {
+    if (this.showSettingsBack) {
+      this.openProfilePanel("menu");
+    } else {
       this.handleCloseProfileSettings();
     }
   }
 
-  /*
-   * 点击设置齿轮图标进入独立全屏「个人信息设置」子页
-   */
-  function methodOpenProfileSettings() {
-    this.activeTab = "profile";
-    this.profileSubPage = "settings";
-    scrollProfileToTop();
+  /* 从名片的数字直达相应的个人清单 */
+  function showPersonalRecipes(filter) {
+    this.handleResetHomeFilters();
+    this.homePersonalFilter = filter;
+    this.activeTab = "home";
   }
 
-  /*
-   * 从个人信息设置子页返回「我的」主页
-   */
+  /* 应用更新有自己的弹窗，打开前收起设置 */
+  function openUpdatesFromSettings() {
+    this.handleCloseProfileSettings();
+    this.openUpdatePage();
+  }
+
+  /* 从齿轮或地区入口打开资料表单 */
+  function methodOpenProfileSettings() {
+    this.openProfilePanel("settings");
+  }
+
+  /* 保存个人资料或登录成功时，直接回到个人名片 */
   function methodCloseProfileSettings() {
     this.profileSubPage = "main";
-    scrollProfileToTop();
   }
 
   /*
@@ -267,6 +301,8 @@ function createProfileView() {
       activeTab: resetProfilePage
     },
     computed: {
+      panelHeading: panelHeading,
+      showSettingsBack: showSettingsBack,
       accountTopLabel: computeAccountTopLabel,
       accountAvatarChar: computeAccountAvatarChar,
       accountAvatarStyle: computeAccountAvatarStyle,
@@ -278,7 +314,11 @@ function createProfileView() {
     },
     methods: {
       handleOpenProfilePage: methodOpenProfilePage,
-      handleClickProfileTab: methodClickProfileTab,
+      openProfilePanel: openProfilePanel,
+      scrollPanelTop: scrollPanelTop,
+      backProfilePanel: backProfilePanel,
+      showPersonalRecipes: showPersonalRecipes,
+      openUpdatesFromSettings: openUpdatesFromSettings,
       handleOpenProfileSettings: methodOpenProfileSettings,
       handleCloseProfileSettings: methodCloseProfileSettings,
       handleSelectProfileOption: methodSelectProfileOption,

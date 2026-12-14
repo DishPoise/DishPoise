@@ -228,7 +228,7 @@ function markRecommendations(ranked, preferences) {
     if (foods.size >= RANKING.badgeLimit || checked >= RANKING.badgeRange) {
       break;
     }
-    if (!canRecommendRecipe(dish) || preferences.recent.includes(dish.id)) {
+    if (entry.tooLate || !canRecommendRecipe(dish) || preferences.recent.includes(dish.id)) {
       continue;
     }
     checked = checked + 1;
@@ -246,7 +246,7 @@ function markRecommendations(ranked, preferences) {
     if (foods.has(food) || (technique && techniques.has(technique) && !entry.interestPoints)) {
       continue;
     }
-    if (!entry.interestPoints && !entry.goalReason && !entry.stockMatch.found && entry.tasteMatch === null) {
+    if (!entry.kitchenReason && !entry.interestPoints && !entry.goalReason && !entry.stockMatch.found && entry.tasteMatch === null) {
       continue;
     }
     foods.add(food);

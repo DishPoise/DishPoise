@@ -508,6 +508,35 @@
   font-size: 13px;
 }
 
+.tool-entry {
+  margin: 8px 0 12px;
+}
+
+.tool-entry .pill-primary {
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+.quick-duration {
+  margin-left: auto;
+}
+
+.temporary-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+
+.shopping-view .purchase .row-link {
+  min-height: 36px;
+  font-weight: 600;
+}
+
+.shopping-view .purchase > span {
+  min-width: 0;
+}
+
 /* 专注跟做在小屏上仍允许长步骤上下滚动 */
 .focus-screen {
   height: 100%;

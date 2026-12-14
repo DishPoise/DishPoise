@@ -1,3 +1,93 @@
+/* 设置和记录共用底部抽屉。只滚动内容，保存和关闭始终在手边 */
+.profile-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  max-height: 88dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--zw-paper);
+}
+
+.profile-sheet-nav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 4px 10px 4px var(--gutter);
+  border-bottom: 1px solid var(--zw-border);
+}
+
+.profile-sheet-nav h2 {
+  flex: 1;
+  font: 700 19px/1.4 var(--book);
+  margin: 0;
+}
+
+.profile-sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 14px;
+}
+
+.account-maintenance {
+  margin-top: 16px;
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+}
+
+.account-maintenance summary {
+  padding: 10px 0;
+}
+
+.account-maintenance .van-button {
+  margin: 8px 0;
+}
+
+.sheet-exit,
+.settings-item {
+  display: flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: var(--zw-ink);
+  font-size: 15px;
+}
+
+.sheet-exit {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.settings-item {
+  width: 100%;
+  gap: 12px;
+  min-height: 54px;
+  padding: 4px var(--gutter);
+  text-align: left;
+}
+
+.settings-item span {
+  flex: 1;
+}
+
+.settings-item .van-icon {
+  color: var(--leaf);
+  font-size: 19px;
+}
+
+.settings-item .van-icon-arrow {
+  color: var(--zw-ink-muted);
+  font-size: 15px;
+}
+
+.profile-sheet .recommendation-setting {
+  margin-top: 6px;
+}
+
 /* 首页卡片和菜价 */
 .field-title {
   font-size: 13px;

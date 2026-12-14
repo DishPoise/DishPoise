@@ -164,6 +164,8 @@ function showSyncEntry(loggedIn) {
 /* 测试使用临时浏览器的最后一页，避免影响其他交互测试 */
 async function verifyKitchenSync(page) {
   await page.evaluate(showSyncEntry, true);
+  await page.getByLabel("个人信息设置", { exact: true }).click();
+  await page.locator(".settings-menu").getByText("厨房云同步").click();
   var entry = page.locator(".kitchen-sync");
   await entry.getByRole("button", { name: "合并本机内容" }).waitFor();
   await entry.getByRole("button", { name: "只用云端内容" }).waitFor();

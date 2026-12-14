@@ -52,9 +52,14 @@ function createMealReminderView() {
 
   /* 人数调整后也从最新菜单取份量，避免按旧份量进入菜谱 */
   function startRemindedMeal(timer) {
-    for (var meal of this.weekMeals) {
+    for (var meal of this.timedMeals) {
       if (meal.date === timer.mealDate && meal.recipeId === timer.recipeId && !meal.done) {
         this.timerListOpen = false;
+        if (meal.minutes) {
+          this.openKitchen("schedule");
+          this.selectedDay = meal.date;
+          return;
+        }
         this.cookMeal(meal);
         return;
       }
@@ -71,7 +76,7 @@ function createMealReminderView() {
     var expected = new Map();
     for (var day of this.days) {
       var meals = [];
-      for (var meal of this.weekMeals) {
+      for (var meal of this.timedMeals) {
         if (meal.date === day.key) {
           meals.push(meal);
         }
@@ -113,7 +118,7 @@ function createMealReminderView() {
     watch: {
       currentMinute: refreshMealDates,
       loadedLibraries: reconcileMealReminders,
-      weekMeals: reconcileMealReminders,
+      timedMeals: reconcileMealReminders,
       dinnerSettings: reconcileMealReminders
     },
     methods: {

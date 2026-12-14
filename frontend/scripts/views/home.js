@@ -92,9 +92,9 @@ function createHomeView() {
   }
 
   /* 库存、人数或口味改变后才重新排序，输入关键词只过滤已有结果 */
-  function computeRankedEntries() {
+  function computeBaseRanking() {
     if (this.userTasteProfile.personalized === false) {
-      return standardEntries(this);
+      return { entries: standardEntries(this) };
     }
     var recent = [];
     if (followsInterests(this.userTasteProfile)) {
@@ -116,8 +116,31 @@ function createHomeView() {
       this.modernRecipes, this.userTasteProfile, this.marketPrices,
       this.selectedMarketIngredientId, preferences
     );
-    markRecommendations(ranked, preferences);
-    return ranked;
+    return { entries: ranked, preferences: preferences };
+  }
+
+  /* 今天的时间限制不应影响明天的推荐，周菜单也单独使用基础分 */
+  function computeRankedEntries() {
+    return rankForDinner(this, this.days[0].key);
+  }
+
+  /* 清单反查是用户主动选择的条件，关闭个性化时也能使用 */
+  function requestedFoods() {
+    var ids = new Set();
+    for (var item of this.handwritten) {
+      ids.add(item.id);
+    }
+    return ids;
+  }
+
+  /* 主料和配料都能匹配，按食材编号识别常用别名 */
+  function matchesRequestedFoods(recipe, ids) {
+    for (var food of recipe.ingredients) {
+      if (ids.has(pantryKey(food))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /* 只为可见卡片计算营养，避免输入一个字就重算整个库 */
@@ -128,6 +151,7 @@ function createHomeView() {
     var card = wrapLibraryRecipeEntry(entry.recipe, userTaste, marketPrices, servings);
     card.stockMatch = entry.stockMatch;
     card.goalReason = entry.goalReason;
+    card.kitchenReason = entry.kitchenReason;
     card.recommended = entry.recommended;
     card.labels = recipeLabels(entry.recipe);
     return card;
@@ -153,6 +177,9 @@ function createHomeView() {
     var references = [];
     for (var entry of entries) {
       var recipe = entry.recipe;
+      if (page.shoppingOnly && !matchesRequestedFoods(recipe, page.requestedFoods)) {
+        continue;
+      }
       if (page.fridgeOnly && entry.stockMatch.found === 0) {
         continue;
       }
@@ -262,10 +289,10 @@ function createHomeView() {
     if (!this.personalized || this.accountState.dietaryGoal !== "balanced") {
       return entries;
     }
-    if (entries.length && entries[0].interestPoints > 0) {
+    if (entries.length && (entries[0].interestPoints > 0 || entries[0].kitchenReason || entries[0].tooLate)) {
       return entries;
     }
-    if (this.homeSearchQuery || this.fridgeOnly || this.homeQuickFilter !== "all" || this.homePersonalFilter) {
+    if (this.homeSearchQuery || this.fridgeOnly || this.shoppingOnly || this.homeQuickFilter !== "all" || this.homePersonalFilter) {
       return entries;
     }
     var selected = [];
@@ -390,6 +417,9 @@ function createHomeView() {
     var dish = this.featuredEntry.recipe;
     if (this.personalized && this.dishNotes[dish.id]) {
       return this.dishNotes[dish.id];
+    }
+    if (this.featuredEntry.kitchenReason) {
+      return this.featuredEntry.kitchenReason;
     }
     var match = this.featuredEntry.stockMatch;
     if (match && match.found > 0) {
@@ -542,6 +572,7 @@ function createHomeView() {
   function methodResetHomeFilters() {
     this.categoryOpen = false;
     this.fridgeOnly = false;
+    this.shoppingOnly = false;
     this.homeRecipeCategory = "全部";
     this.homeSearchQuery = "";
     this.homeQuickFilter = "all";
@@ -654,6 +685,7 @@ function createHomeView() {
       personalized: resetHomeRecipeLimit,
       userTasteProfile: resetHomeRecipeLimit,
       fridgeOnly: resetHomeRecipeLimit,
+      shoppingOnly: resetHomeRecipeLimit,
       homePersonalFilter: resetHomeRecipeLimit,
       homeSearchQuery: resetHomeRecipeLimit,
       homeQuickFilter: resetHomeRecipeLimit,
@@ -661,7 +693,9 @@ function createHomeView() {
       selectedMarketIngredientId: resetHomeRecipeLimit
     },
     computed: {
+      baseRanking: computeBaseRanking,
       rankedEntries: computeRankedEntries,
+      requestedFoods: requestedFoods,
       marketEntries: marketEntries,
       mealRequest: computeRequest,
       homeSearchCandidates: computeHomeSearchCandidates,

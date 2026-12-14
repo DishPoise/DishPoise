@@ -207,13 +207,6 @@ body {
   z-index: -1;
 }
 
-/* 设置操作跟随个人资料，切换栏目时公共顶栏保持不变 */
-.profile-settings-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .nav-back-trigger {
   display: inline-flex;
   align-items: center;
@@ -716,6 +709,7 @@ body {
 }
 
 .profile-settings-link {
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

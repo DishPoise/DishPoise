@@ -249,7 +249,8 @@ function createTasteView() {
     var record = saveMeal.call(this, mealReview(), "");
     if (record) {
       this.finishedMealRecord = record.recordId;
-      this.completeKitchenMeal();
+      // 先打开记录，再把库存确认框放到最上层
+      this.$nextTick(this.completeKitchenMeal);
       this.editReflection({ key: record.recordId, record: record });
     }
   }
