@@ -216,12 +216,14 @@ function appendLibraryEntries(entries, recipes, avoidIds, ingredientId) {
   }
 }
 
-/*
- * 按搜索词、分类、来源层级和保存状态筛选菜谱条目
- * 参数 rankedEntries 为包装后的菜谱数组，searchQuery 为关键字，quickFilter 为快捷筛选，savedIds 为收藏数组，category 为类目，sourceType 为来源，catalog 为可烹饪标记
- * 返回符合条件的条目数组
- */
-function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedIds, category, sourceType, catalog) {
+/* 一次遍历同时应用搜索、菜品分类和两行筛选，选了爱吃或爱做时只查相应的编号 */
+function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedIds, category, personal, profile) {
+  var selected = null;
+  if (personal === "saved") {
+    selected = new Set(savedIds);
+  } else if (personal === "likedDishIds" || personal === "enjoyedCookingIds") {
+    selected = new Set(profile[personal] || []);
+  }
   var keyword = normalizeSearchWords(String(searchQuery || "").trim());
   var result = [];
   var index = 0;
@@ -229,10 +231,10 @@ function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedI
   for (index = 0; index < rankedEntries.length; index = index + 1) {
     var entry = rankedEntries[index];
     var recipe = entry.recipe;
-    if (catalog === "cookable" && !recipe.cookable) {
+    if (selected && !selected.has(recipe.id)) {
       continue;
     }
-    if (sourceType && recipe.sourceType !== sourceType) {
+    if (personal === "custom" && !recipe.isCustom) {
       continue;
     }
     if (category && category !== "全部" && recipe.category !== category && recipeCuisine(recipe) !== category) {
@@ -245,17 +247,11 @@ function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedI
     if (quickFilter === "beginner" && recipe.difficulty !== 1) {
       continue;
     }
-    if (quickFilter === "saved" && savedIds.indexOf(recipe.id) < 0) {
-      continue;
-    }
     if (quickFilter === "fast") {
       var minutes = recipe.cookMinutes;
       if (minutes === null || minutes === undefined || minutes <= 0 || minutes > FAST_RECIPE_MINUTES) {
         continue;
       }
-    }
-    if (quickFilter === "custom" && !recipe.isCustom) {
-      continue;
     }
 
     if (keyword && !getRecipeSearchText(recipe).includes(keyword)) {

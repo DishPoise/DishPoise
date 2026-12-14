@@ -167,6 +167,14 @@ function validKitchen(value) {
   if (!validKitchenIds(value.taste.avoidIngredientIds) || !validKitchenIds(value.taste.presetIds)) {
     return false;
   }
+  for (var field of ["likedDishIds", "enjoyedCookingIds"]) {
+    if (value.taste[field] !== undefined && !validKitchenIds(value.taste[field])) {
+      return false;
+    }
+  }
+  if (value.taste.learnFromMeals !== undefined && typeof value.taste.learnFromMeals !== "boolean") {
+    return false;
+  }
   var recipeIds = new Set();
   for (var recipe of value.recipes) {
     if (!validPrivateRecipe(recipe) || recipeIds.has(recipe.id)) {

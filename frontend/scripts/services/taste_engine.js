@@ -15,6 +15,9 @@ var TASTE_DIMENSIONS = [
 /* 分别保存自评的连续分数和手动选择的口味范围 */
 var DEFAULT_USER_TASTE_PROFILE = {
   personalized: true,
+  learnFromMeals: true,
+  likedDishIds: [],
+  enjoyedCookingIds: [],
   ranges: {},
   presetIds: [],
   hasFeedback: false,

@@ -38,6 +38,17 @@ function finishTestDish() {
   app.handlePrimaryStepAction();
 }
 
+/* 在隔离页面复制一份配方作为私房菜，避免改变安装时的招牌菜 */
+function openCustomMeal() {
+  const app = document.querySelector("#app")._vnode.component.proxy;
+  const custom = clonePlainData(app.recipes[0]);
+  custom.id = "custom_journal";
+  custom.name = "我的清蒸鱼";
+  custom.isCustom = true;
+  app.recipes = app.recipes.concat([custom]);
+  app.handleOpenRecipe(custom.id);
+}
+
 /* 关闭推荐后记录同一道菜两次，分别保存、修改、取消和删除 */
 async function verifyJournal(browser, serveLocal, loaded) {
   const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 360, height: 800 } });
@@ -100,7 +111,8 @@ async function verifyJournal(browser, serveLocal, loaded) {
   await rows.first().getByText("取消").click();
   await page.reload();
   await page.waitForFunction(loaded);
-  await page.getByText("家常精选", { exact: true }).waitFor();
+  await page.locator(".catalog-heading").waitFor();
+  assert.equal(await page.locator(".pick-ribbon").count(), 0);
   assert.equal(await page.locator(".daily-dish .pencil-score").count(), 0);
   await profile.click();
   assert.equal(await toggle.getAttribute("aria-checked"), "false");
@@ -136,8 +148,22 @@ async function verifyJournal(browser, serveLocal, loaded) {
   await toggle.click();
   await page.reload();
   await page.waitForFunction(loaded);
-  await page.getByText("为你挑的", { exact: true }).waitFor();
+  await page.locator(".pick-ribbon").first().waitFor();
   assert.equal((await page.evaluate(savedJournal)).records.length, 0);
+  await page.evaluate(openCustomMeal);
+  await page.getByText("专注跟做", { exact: true }).click();
+  await page.locator(".focus-body").waitFor();
+  await page.evaluate(finishTestDish);
+  await page.getByLabel("编辑下厨心得").waitFor();
+  const custom = await page.evaluate(savedJournal);
+  assert.equal(custom.records.length, 1);
+  assert.equal(custom.records[0].learnCustom, true);
+  assert.equal(custom.records[0].stars, null);
+  await page.getByLabel("编辑下厨心得").fill("蒸好再撒葱花");
+  await rows.first().getByText("保存修改").click();
+  const amended = await page.evaluate(savedJournal);
+  assert.equal(amended.records.length, 1);
+  assert.equal(amended.records[0].reflection, "蒸好再撒葱花");
   await page.close();
 }
 

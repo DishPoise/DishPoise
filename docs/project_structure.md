@@ -87,7 +87,7 @@ DishPoise/
 | 想改的功能 | 页面交互 | 计算逻辑或数据 |
 | --- | --- | --- |
 | 菜谱与配图 | [家用菜谱手册](beginner_recipes.md) | [新菜配方](../scripts/data/modern_guides.json) · [插画匹配](../frontend/scripts/services/cover_service.js) · [家用做法检查](../scripts/verify_recipe_review.py) |
-| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [搜索条件](../frontend/scripts/services/search_intent.js) · [推荐排序](../frontend/scripts/services/recipe_ranking.js) · [口味与估价](../frontend/scripts/services/taste_engine.js) |
+| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [搜索条件](../frontend/scripts/services/search_intent.js) · [推荐排序](../frontend/scripts/services/recipe_ranking.js) · [喜好学习](../frontend/scripts/services/recipe_interests.js) · [口味与估价](../frontend/scripts/services/taste_engine.js) |
 | 分类选食材 | [选料面板和搜索](../frontend/scripts/views/food_picker.js) | [食材分类和别名](../frontend/data/creation_foods.js) · [选料面板样式](../frontend/styles/food_picker.css) |
 | Markdown | [预览与阅读](../frontend/scripts/services/markdown.js) | [排版样式](../frontend/styles/markdown.css) |
 | 下厨记录和心得 | [记录与编辑](../frontend/scripts/views/history.js) · [评价控件](../frontend/scripts/views/meal_rating.js) | [自评和个性化开关](../frontend/scripts/views/taste.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) · [扩展同步](../frontend/scripts/views/kitchen_extras.js) · [字段校验](../frontend/scripts/services/kitchen_extra_schema.js) |

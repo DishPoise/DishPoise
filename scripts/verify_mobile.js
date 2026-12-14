@@ -393,8 +393,8 @@ async function checkSeasoningPlan(page) {
 
 /* 在隔离手机页面核对新菜入口、调料跳转和手动换份量 */
 async function checkModernRecipes(page) {
-  const tabs = page.locator(".home-library-tabs-wrap");
-  assert.equal(await tabs.getByRole("tab").count(), 2);
+  await page.locator(".catalog-filters").waitFor();
+  assert.equal(await page.locator(".home-library-tabs-wrap").count(), 0);
   assert.equal(await page.getByText("古籍档案").count(), 0);
   await page.locator(".quick-tabs").getByText("新菜", { exact: true }).click();
   await page.locator("#home-recipe-search").fill("西芹炒虾仁");
@@ -412,6 +412,47 @@ async function checkModernRecipes(page) {
   await page.locator(".focus-copy").filter({ hasText: "食盐 2 克" }).waitFor();
   await page.reload();
   await page.waitForFunction(loaded);
+}
+
+/* 从全库搜索到标记两种偏好，再检查重启和切换推荐方式后清单仍可使用 */
+async function checkDishPreferences(browser) {
+  const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 800 } });
+  page.setDefaultTimeout(10000);
+  await page.route("**/*", serveLocal);
+  await page.goto("http://localhost/index.html");
+  await page.waitForFunction(loaded);
+  const search = page.locator("#home-recipe-search");
+  await search.fill("回锅肉");
+  await page.locator(".recipe-row-title").getByText("回锅肉", { exact: true }).first().waitFor();
+  assert.equal(await page.locator(".pick-ribbon").count(), 0);
+  await search.fill("西芹炒虾仁");
+  await page.locator(".daily-content h2").filter({ hasText: "西芹炒虾仁" }).waitFor();
+  await page.locator(".start-dish").click();
+  for (const mark of ["爱吃", "爱做"]) {
+    const button = page.getByRole("button", { name: mark, exact: true });
+    await button.click();
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+  }
+  await page.locator(".van-tabbar-item").last().click();
+  await page.getByRole("button", { name: "初始推荐" }).click();
+  await page.reload();
+  await page.waitForFunction(loaded);
+  await page.locator(".van-tabbar-item").last().click();
+  const mode = page.getByRole("button", { name: "初始推荐" });
+  assert.equal(await mode.getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "跟随喜好" }).click();
+  await page.locator(".van-tabbar-item").first().click();
+  await page.locator(".quick-tabs").getByText("新菜").click();
+  for (const mark of ["爱吃", "爱做"]) {
+    await page.locator(".personal-filters").getByText(mark).click();
+    await page.locator(".recipe-row-title").getByText("西芹炒虾仁").waitFor();
+    assert.equal(await page.locator(".recipe-row-title").count(), 1);
+  }
+  await page.locator(".catalog-category").click();
+  await page.locator(".catalog-categories").getByText("饮品").click();
+  await page.getByText("清除筛选", { exact: true }).click();
+  await page.locator(".pick-ribbon").first().waitFor();
+  await page.close();
 }
 
 /* 模拟从冰箱反查到加入菜单，验证日常操作入口 */
@@ -641,6 +682,7 @@ async function verifyMobile() {
       await checkWidth(page, width);
     }
     await checkHeaderClock(browser);
+    await checkDishPreferences(browser);
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);
     await checkCloud(page);

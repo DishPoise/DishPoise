@@ -89,10 +89,13 @@ function mergeKitchenField(base, local, remote, decision) {
 function mergeKitchenTaste(base, local, remote, decision) {
   var taste = emptyKitchen().taste;
   for (var key of Object.keys(taste)) {
-    if (key === "personalized") {
+    if (key === "likedDishIds" || key === "enjoyedCookingIds") {
+      // 分别合并两种偏好，旧备份没有标记时按空列表处理
+      taste[key] = mergeKitchenIds(base[key] || [], local[key] || [], remote[key] || []);
+    } else if (key === "personalized" || key === "learnFromMeals") {
       // 早期备份中缺少开关时按默认开启处理
-      taste.personalized = mergeKitchenField(
-        base.personalized !== false, local.personalized !== false, remote.personalized !== false, decision
+      taste[key] = mergeKitchenField(
+        base[key] !== false, local[key] !== false, remote[key] !== false, decision
       );
     } else if (key !== "ranges" && key !== "avoidIngredientIds") {
       taste[key] = mergeKitchenField(base[key], local[key], remote[key], decision);

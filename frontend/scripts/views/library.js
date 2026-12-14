@@ -130,7 +130,8 @@ function createLibraryView() {
     watch: {
       homeSearchQuery: requestAll,
       homeQuickFilter: requestAll,
-      homeLibraryMode: requestAll,
+      homePersonalFilter: requestAll,
+      homeRecipeCategory: requestAll,
       kitchenOpen: requestAll,
       showEditorPopup: requestAll
     },

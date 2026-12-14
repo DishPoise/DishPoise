@@ -103,9 +103,103 @@ function verifyConflict(app, base) {
   assert.equal(chosen.notes.tomato_egg, "改用小锅");
 }
 
+/* 让两道菜只共享一种特征，分开检查爱吃、爱做和做完私房菜的影响 */
+function verifyInterests(app) {
+  var original = app.clonePlainData(app.RECIPES_DATA[0]);
+  original.id = "custom_test";
+  original.isCustom = true;
+  original.name = "清蒸番茄";
+  original.ingredients = [{ name: "番茄", id: "tomato", isMain: true, grams: 220 }];
+  var sameFood = app.clonePlainData(original);
+  sameFood.name = "炒番茄";
+  sameFood.id = "other_food";
+  var sameMethod = app.clonePlainData(original);
+  sameMethod.name = "清蒸鱼";
+  sameMethod.id = "other_method";
+  sameMethod.ingredients = [{ name: "鲈鱼", id: "sea_bass", isMain: true, grams: 220 }];
+  var dishes = [original, sameFood, sameMethod];
+  var taste = app.emptyKitchen().taste;
+  var profileView = app.createTasteView();
+  var page = { userTasteProfile: taste, markedDish: profileView.methods.markedDish };
+  var toggle = profileView.methods.toggleDishMark;
+  toggle.call(page, "likedDishIds", original.id);
+  var liked = app.collectInterests(page.userTasteProfile, dishes, []);
+  assert.ok(app.interestBonus(sameFood, liked) > 0);
+  assert.equal(app.interestBonus(sameMethod, liked), 0);
+  toggle.call(page, "enjoyedCookingIds", original.id);
+  var both = app.collectInterests(page.userTasteProfile, dishes, []);
+  assert.ok(app.interestBonus(sameMethod, both) > 0);
+  assert.ok(app.interestBonus(original, both) <= app.INTEREST_RULES.maxBonus);
+  toggle.call(page, "likedDishIds", original.id);
+  toggle.call(page, "enjoyedCookingIds", original.id);
+  assert.equal(app.collectInterests(page.userTasteProfile, dishes, []), null);
+
+  // 用实际的完菜入口保存一次未打星的私房菜，避免只验证手工构造的信号
+  page.cookHistory = [];
+  page.personalized = true;
+  page.activeRecipe = original;
+  page.draftReflection = "记住本次心得";
+  page.draftReview = app.mealReview();
+  app.vant = { showToast: ignoreToast };
+  app.window.crypto = require("node:crypto").webcrypto;
+  profileView.methods.handleSubmitCookingFeedback.call(page);
+  var history = page.cookHistory;
+  assert.equal(history[0].stars, null);
+  assert.ok(history[0].learnCustom);
+  var options = { history: history };
+  var ranked = app.rankRecipesForUser(dishes, page.userTasteProfile, [], "", options);
+  for (var entry of ranked) {
+    assert.ok(entry.interestPoints > 0);
+  }
+  var learned = app.collectInterests(page.userTasteProfile, dishes, history);
+  var repeated = app.collectInterests(page.userTasteProfile, dishes, history.concat(history));
+  assert.equal(app.interestBonus(sameFood, learned), app.interestBonus(sameFood, repeated));
+  history[0].stars = 2;
+  assert.equal(app.collectInterests(page.userTasteProfile, dishes, history), null);
+  history[0].stars = null;
+
+  toggle.call(page, "likedDishIds", original.id);
+  profileView.methods.changeLearning.call(page, false);
+  assert.equal(app.collectInterests(page.userTasteProfile, dishes, history), null);
+  assert.equal(app.loadUserTasteProfile().learnFromMeals, false);
+  assert.equal(history[0].reflection, "记住本次心得");
+  profileView.methods.handleSubmitCookingFeedback.call(page);
+  assert.equal(page.cookHistory[0].skipLearning, true);
+  profileView.methods.changeLearning.call(page, true);
+  assert.equal(page.userTasteProfile.likedDishIds[0], original.id);
+  page.userTasteProfile.personalized = false;
+  assert.equal(app.collectInterests(page.userTasteProfile, dishes, history), null);
+}
+
+/* 逻辑测试不显示浏览器提示 */
+function ignoreToast() {
+  return;
+}
+
+/* 两台手机各选一道菜，旧备份没有标记时也能合并 */
+function verifyInterestMerge(app) {
+  var base = app.emptyKitchen();
+  delete base.taste.likedDishIds;
+  delete base.taste.enjoyedCookingIds;
+  delete base.taste.learnFromMeals;
+  var local = app.clonePlainData(base);
+  var remote = app.clonePlainData(base);
+  local.taste.likedDishIds = ["tomato_egg"];
+  remote.taste.likedDishIds = ["steamed_bass"];
+  remote.taste.learnFromMeals = false;
+  var merged = app.mergeKitchen(base, local, remote, {});
+  assert.equal(merged.taste.likedDishIds.length, 2);
+  assert.equal(merged.taste.learnFromMeals, false);
+  assert.ok(app.validKitchen(merged));
+  merged.taste.likedDishIds = "tomato_egg";
+  assert.equal(app.validKitchen(merged), false);
+}
+
 /* 复用已加载的前端环境，避免重复解析整份菜谱 */
 function verifyPreferences(app) {
   verifyRanking(app);
+  verifyInterests(app);
+  verifyInterestMerge(app);
   var base = verifyExtension(app);
   verifyConflict(app, base);
 }

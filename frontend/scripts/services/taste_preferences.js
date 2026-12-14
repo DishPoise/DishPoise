@@ -34,6 +34,13 @@ function normalizeTasteChoices(profile) {
     }
   }
   profile.presetIds = ids;
+  profile.learnFromMeals = profile.learnFromMeals !== false;
+  if (!Array.isArray(profile.likedDishIds)) {
+    profile.likedDishIds = [];
+  }
+  if (!Array.isArray(profile.enjoyedCookingIds)) {
+    profile.enjoyedCookingIds = [];
+  }
   if (!Array.isArray(profile.avoidIngredientIds)) {
     profile.avoidIngredientIds = [];
   }
@@ -250,7 +257,7 @@ function buildTasteRules(profile) {
       lower: group.options[range[0]].value,
       upper: group.options[range[1]].value,
       learned: profile[group.dimKey],
-      useFeedback: profile.hasFeedback === true
+      useFeedback: followsInterests(profile) && profile.hasFeedback === true
     });
   }
   return rules;

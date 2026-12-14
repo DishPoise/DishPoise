@@ -133,7 +133,7 @@ function createFrontendSandbox() {
   return sandbox;
 }
 
-/* 用独立的页面状态验证两个菜谱栏目的筛选范围和分页，避免依赖浏览器 */
+/* 用独立的页面状态验证统一菜谱列表、跟做范围和分页，避免依赖浏览器 */
 function verifyHomeView(context) {
   var home = context.createHomeView();
   var page = home.data();
@@ -151,7 +151,10 @@ function verifyHomeView(context) {
   page.rankedEntries = home.computed.rankedEntries.call(page);
   page.mealRequest = context.parseMealRequest("");
   var candidates = home.computed.homeSearchCandidates;
-  var curated = candidates.call(page);
+  var list = candidates.call(page);
+  page.filteredHomeEntries = list;
+  var curated = home.computed.featuredChoices.call(page);
+  assertTrue(list.length === page.rankedEntries.length, "完整列表不应隐藏参考做法");
   var baseCount = context.AI_EXTENDED_RECIPE_KB.length;
   assertTrue(page.rankedEntries.length === context.RECIPE_CURATED_LIBRARY.length + baseCount, "精选范围有误");
   assertTrue(curated.length > 0, "精选应展示有文字步骤的菜谱");
@@ -162,9 +165,8 @@ function verifyHomeView(context) {
   home.methods.handleLoadMoreHomeRecipes.call(page);
   assertTrue(page.homeRecipeLimit === limit * 2, "加载更多应追加一页");
 
-  page.homeLibraryMode = "all_modern";
-  home.watch.homeLibraryMode.call(page, page.homeLibraryMode);
-  assertTrue(page.homeRecipeLimit === limit, "切换菜谱库应重置分页");
+  home.watch.homeRecipeCategory.call(page);
+  assertTrue(page.homeRecipeLimit === limit, "切换分类应重置分页");
   page.loadedLibraries = 2;
   page.modernRecipes = library.computed.modernRecipes.call(page);
   page.rankedEntries = home.computed.rankedEntries.call(page);
@@ -452,7 +454,7 @@ function verifyRecipeReview(context) {
   var blocked = [{ recipe: example, totalScore: 999 }];
   var choice = context.chooseDinner(blocked, new Set(), {}, 35);
   assertTrue(choice === null, "待补的高分菜也不能入选自动菜单");
-  var saved = context.filterHomeRecipeEntries(blocked, "", "saved", [example.id]);
+  var saved = context.filterHomeRecipeEntries(blocked, "", "all", [example.id], "全部", "saved");
   assertTrue(saved.length === 1, "此前收藏的待补菜谱仍可查看");
   var noodles = entries.find(isScallionNoodles);
   assertTrue(noodles.recipe.cookMinutes === 25, "葱油拌面的家用版总时长应包含熬葱油和煮面");

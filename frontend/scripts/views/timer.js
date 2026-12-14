@@ -321,6 +321,9 @@ function createTimerView() {
       return;
     }
     this.focusCooking = false;
+    if (this.activeRecipe.isCustom && this.activeTab === "cook") {
+      this.finishCustomMeal();
+    }
     this.activeTab = "profile";
     this.profileSubPage = "main";
     // 等导航栏恢复上一页滚动位置后，再定位到刚做完的这顿饭

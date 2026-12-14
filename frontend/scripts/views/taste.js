@@ -11,6 +11,7 @@ function createTasteView() {
     return {
       userTasteProfile: loadUserTasteProfile(),
       draftReflection: "",
+      finishedCustomRecord: "",
       draftReview: mealReview(),
       tasteDraft: null,
       tasteLevelGroups: TASTE_LEVEL_GROUPS,
@@ -61,11 +62,42 @@ function createTasteView() {
   function changePersonalization(enabled) {
     var profile = clonePlainData(this.userTasteProfile);
     profile.personalized = enabled;
+    saveRecommendation.call(this, profile);
+  }
+
+  /* 保存开关或喜好时只提交当前资料，保留尚未确认的口味草稿 */
+  function saveRecommendation(profile) {
     if (!saveUserTasteProfile(profile)) {
       vant.showToast("设置未保存，请检查本机空间");
       return;
     }
     this.userTasteProfile = profile;
+  }
+
+  /* 标记独立于收藏，可以同时爱吃、爱做，也能逐个取消 */
+  function markedDish(field, id) {
+    var ids = this.userTasteProfile[field];
+    return Array.isArray(ids) && ids.includes(id);
+  }
+
+  /* 保存成功后再刷新推荐，避免空间不足时按钮亮了却没记住 */
+  function toggleDishMark(field, id) {
+    var profile = clonePlainData(this.userTasteProfile);
+    var ids = profile[field] || [];
+    if (this.markedDish(field, id)) {
+      ids.splice(ids.indexOf(id), 1);
+    } else {
+      ids.push(id);
+    }
+    profile[field] = ids;
+    saveRecommendation.call(this, profile);
+  }
+
+  /* 切回初始推荐只停用学习，随时能切回，不需要改写历史 */
+  function changeLearning(enabled) {
+    var profile = clonePlainData(this.userTasteProfile);
+    profile.learnFromMeals = enabled;
+    saveRecommendation.call(this, profile);
   }
 
   /* 滑条只修改草稿，首页和菜价仍然使用已经保存的偏好 */
@@ -226,8 +258,32 @@ function createTasteView() {
 
   /* 换一道菜或保存后不沿用上一道菜的评价 */
   function resetFeedback() {
+    this.finishedCustomRecord = "";
     this.draftReview = mealReview();
     this.draftReflection = "";
+  }
+
+  /* 自创菜出锅时先记下完成，再打开同一条记录，补写评价不会新增一顿 */
+  function finishCustomMeal() {
+    var record = methodSubmitCookingFeedback.call(this);
+    if (!record) {
+      return;
+    }
+    this.finishedCustomRecord = record.recordId;
+    this.editReflection({ key: record.recordId, record: record });
+  }
+
+  /* 如果用户删了刚记的这顿饭，恢复手动记录入口 */
+  function customMealSaved() {
+    if (!this.finishedCustomRecord) {
+      return false;
+    }
+    for (var record of this.cookHistory) {
+      if (record.recordId === this.finishedCustomRecord) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /* 每次下厨单独保存心得，只有开启个性化时才从评价中学习 */
@@ -246,6 +302,12 @@ function createTasteView() {
       feedbackLabel: "",
       reflection: this.draftReflection.trim()
     };
+    // 保存成品才算一次下厨，生成草稿和打开教程都不参与学习
+    if (!followsInterests(this.userTasteProfile)) {
+      record.skipLearning = true;
+    } else if (this.activeRecipe.isCustom) {
+      record.learnCustom = true;
+    }
     var history = this.cookHistory.slice();
     history.unshift(record);
     if (!storeMealReview(this, history, record, this.draftReview, this.activeRecipe)) {
@@ -255,6 +317,7 @@ function createTasteView() {
     this.cookHistory = history;
     resetFeedback.call(this);
     vant.showToast("已保存下厨记录");
+    return record;
   }
 
   return {
@@ -266,6 +329,7 @@ function createTasteView() {
     },
     computed: {
       personalized: personalized,
+      customMealSaved: customMealSaved,
       avoidedIngredientLabels: computeAvoidedIngredientLabels,
       avoidedSummaryText: computeAvoidedSummaryText,
       shownTasteProfile: shownTasteProfile,
@@ -277,6 +341,10 @@ function createTasteView() {
     },
     methods: {
       changePersonalization: changePersonalization,
+      finishCustomMeal: finishCustomMeal,
+      markedDish: markedDish,
+      toggleDishMark: toggleDishMark,
+      changeLearning: changeLearning,
       prepareTasteDraft: prepareTasteDraft,
       setEveryTaste: setEveryTaste,
       changeTasteRange: changeTasteRange,

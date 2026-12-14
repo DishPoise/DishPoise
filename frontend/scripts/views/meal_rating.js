@@ -54,7 +54,7 @@ function storeMealReview(page, history, record, review, recipe) {
     return saveCookHistoryRecords(history);
   }
   writeMealReview(record, review);
-  if (!page.personalized) {
+  if (!page.personalized || !followsInterests(page.userTasteProfile) || record.skipLearning) {
     return saveCookHistoryRecords(history);
   }
   var previous = undoMealEffect(page.userTasteProfile, record.tasteEffect);

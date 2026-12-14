@@ -150,7 +150,6 @@ function createKitchenView() {
   /* 冰箱反查显示至少含一种已有食材的菜谱 */
   function searchStock() {
     this.handleResetHomeFilters();
-    this.homeLibraryMode = "recommended";
     this.activeTab = "home";
     this.fridgeOnly = true;
     this.kitchenOpen = false;

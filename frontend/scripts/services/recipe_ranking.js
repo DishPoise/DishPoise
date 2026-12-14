@@ -9,6 +9,10 @@ var RANKING = {
   discountWeight: 0.9,
 
   // 这些加减分直接作用于总分。库存只按能用上的主料比例加分
+  // 只从靠前的完整做法中标记，不给同一类菜反复贴上推荐
+  badgeLimit: 12,
+  badgeRange: 60,
+  minimumTaste: 78,
   stockBonus: 20,
   recentPenalty: 9,
   completeBonus: 10,
@@ -213,6 +217,44 @@ function recipeDetailScore(dish, cookable) {
   return score;
 }
 
+/* 只标记符合当前设置的菜，同一种做法和主料优先展示排名最高的一道 */
+function markRecommendations(ranked, preferences) {
+  var budget = validDailyBudget(preferences.budget);
+  var techniques = new Set();
+  var foods = new Set();
+  var checked = 0;
+  for (var entry of ranked) {
+    var dish = entry.recipe;
+    if (foods.size >= RANKING.badgeLimit || checked >= RANKING.badgeRange) {
+      break;
+    }
+    if (!canRecommendRecipe(dish) || preferences.recent.includes(dish.id)) {
+      continue;
+    }
+    checked = checked + 1;
+    if (entry.tasteMatch !== null && entry.tasteMatch < RANKING.minimumTaste) {
+      continue;
+    }
+    if (entry.hasPriceEstimate && entry.estimatedYuan > budget) {
+      continue;
+    }
+    if (preferences.skill === "beginner" && dish.difficulty === 3) {
+      continue;
+    }
+    var technique = mainTechnique(dish);
+    var food = mainFoodKey(dish);
+    if (foods.has(food) || (technique && techniques.has(technique) && !entry.interestPoints)) {
+      continue;
+    }
+    if (!entry.interestPoints && !entry.goalReason && !entry.stockMatch.found && entry.tasteMatch === null) {
+      continue;
+    }
+    foods.add(food);
+    techniques.add(technique);
+    entry.recommended = true;
+  }
+}
+
 /* 稳定排序让同分的菜保留原始次序 */
 function compareRankedRecipes(left, right) {
   return right.totalScore - left.totalScore;
@@ -231,6 +273,7 @@ function rankRecipesForUser(recipes, profile, prices, filter, preferences) {
   var recent = options.recent || [];
   var hasStock = Object.keys(stock).length > 0;
   var rules = buildTasteRules(profile);
+  var interests = collectInterests(profile, recipes, options.history || []);
   var evaluate = DIET_SCORES.balanced;
   if (Object.prototype.hasOwnProperty.call(DIET_SCORES, options.goal)) {
     evaluate = DIET_SCORES[options.goal];
@@ -250,7 +293,7 @@ function rankRecipesForUser(recipes, profile, prices, filter, preferences) {
       match = stockMatch(dish, stock);
       score = score + RANKING.stockBonus * rankFraction(match.found, match.total);
     }
-    if (recent.includes(dish.id)) {
+    if (followsInterests(profile) && recent.includes(dish.id)) {
       score = score - RANKING.recentPenalty;
     }
     if (cost.hasPriceEstimate && cost.estimatedYuan > budget) {
@@ -259,7 +302,10 @@ function rankRecipesForUser(recipes, profile, prices, filter, preferences) {
     var cookable = canRecommendRecipe(dish);
     score = score + recipeDetailScore(dish, cookable);
     // 待补做法还要供全库搜索使用，只有可以跟做的菜才按饮食目标加减分
+    var interestPoints = 0;
     if (cookable) {
+      interestPoints = interestBonus(dish, interests);
+      score = score + interestPoints;
       var goal = evaluate(dish, servings, cost, budget);
       if (goal) {
         score = score + goal.points;
@@ -268,6 +314,7 @@ function rankRecipesForUser(recipes, profile, prices, filter, preferences) {
     }
     result.push({
       recipe: dish, totalScore: Math.round(score), goalReason: reason, tasteMatch: taste,
+      interestPoints: interestPoints,
       estimatedYuan: cost.estimatedYuan, hasPriceEstimate: cost.hasPriceEstimate,
       averageDeltaPercent: cost.averageDeltaPercent, stockMatch: match
     });
