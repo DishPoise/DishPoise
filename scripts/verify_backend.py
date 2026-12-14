@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import dev_server
+import sync_prices
 from backend import catalog_api, recipe_creation, recipe_search
 from backend.public_data import API_CONTRACT, PAGE_RULES, REQUEST_RULES, SEARCH_RULES
 
@@ -69,7 +70,12 @@ def verify_catalog(root):
         assert result["items"][0]["name"] == "回锅肉【蒜苗版】"
     check_response(url + "/daily_missing", 404)
     check_response(url + "/missing_recipe", 404)
-    check_response(root + catalog_api.MARKET_PATH, 200)
+    prices = check_response(root + catalog_api.MARKET_PATH, 200)
+    assert prices["items"] == prices["reports"]["sjz"]["items"]
+    for report in prices["reports"].values():
+        assert report["unit"] == "CNY/500g"
+        assert report["url"].startswith("https://")
+        assert report["items"]
     last = check_response(url + "?page=" + str(catalog_api.MAX_PAGE), 200)
     assert last["items"] == []
     for query in ["page=0", "page=-1", "page_size=999999", "q=a&q=b", "page=1.5"]:
@@ -127,6 +133,21 @@ def verify_search(root):
     check_response(url, 400, query)
 
 
+def verify_price_units():
+    """用不同包装核对换算，并检查缺重包装和异常值不能写入价目表"""
+    assert sync_prices.price_per_jin("5.75", "元/400克") == 7.19
+    assert sync_prices.price_per_jin("9.50", "元/公斤") == 4.75
+    assert sync_prices.price_per_jin("2.66", "元/斤") == 2.66
+    assert "元/5升" not in sync_prices.WEIGHTS
+    assert "元/袋" not in sync_prices.WEIGHTS
+    for value in ["NaN", "Infinity", "0", "-1", "0.001"]:
+        try:
+            sync_prices.price_per_jin(value, "元/斤")
+        except ValueError:
+            continue
+        raise AssertionError("异常单价被接受：" + value)
+
+
 def verify_backend():
     """测试进程单独启动临时服务，结束后释放监听端口"""
     os.environ.pop("DEEPSEEK_API_KEY", None)
@@ -148,4 +169,5 @@ def verify_backend():
 
 if __name__ == "__main__":
     check_shared_settings()
+    verify_price_units()
     verify_backend()

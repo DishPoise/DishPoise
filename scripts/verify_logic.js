@@ -3,6 +3,7 @@
 var fs = require("fs");
 var path = require("path");
 var vm = require("vm");
+var verifyFoodData = require("./tests/logic/verify_food_data");
 var verifyCore = require("./tests/logic/verify_core");
 var verifyMotion = require("./tests/logic/verify_motion");
 var verifyStudio = require("./tests/logic/verify_studio");
@@ -196,7 +197,7 @@ function verifyMarketView(context) {
   assertTrue(item.changePercent === 100, "价格翻倍时涨幅应为百分之百");
   assertTrue(page.marketPrices[1].pricePerJin === secondPrice, "不应修改其他食材的价格");
   page.marketPricesEdited = true;
-  var snapshot = { items: context.MARKET_PRICES_LIST, date: context.MARKET_PRICES_DATE, unit: "CNY/500g" };
+  var snapshot = { reports: context.MARKET_REPORTS };
   market.methods.applyMarketSnapshot.call(page, snapshot);
   assertTrue(page.marketPrices[0].pricePerJin === nextPrice, "延迟返回的行情不应覆盖用户录入的价格");
 }
@@ -562,6 +563,7 @@ function runAllVerifications() {
   verifyJournalLogic(ctx);
   verifyMarkdownLogic(ctx);
   verifyMarketView(ctx);
+  verifyFoodData(ctx);
   verifyShopping(ctx);
   verifyKitchenFlowLogic(ctx);
   verifyDinnerRanking(ctx);

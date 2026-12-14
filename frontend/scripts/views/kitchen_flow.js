@@ -87,7 +87,7 @@ function createKitchenFlowView() {
       }
     }
     return {
-      pending: pending, priced: priced, amount: total.toFixed(1),
+      pending: pending, priced: priced, amount: total.toFixed(2),
       over: total > this.accountState.dailyBudgetYuan
     };
   }

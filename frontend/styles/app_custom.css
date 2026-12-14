@@ -373,6 +373,41 @@ body {
   min-height: 40px;
 }
 
+.price-sources {
+  margin: 0 var(--gutter) 12px;
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+}
+
+.price-sources a {
+  display: block;
+  padding-top: 10px;
+  color: var(--leaf);
+}
+
+.price-search {
+  display: block;
+  width: calc(100% - 2 * var(--gutter));
+  margin: 8px var(--gutter);
+  padding: 10px 12px;
+  background: var(--zw-warm-tint);
+  color: var(--zw-ink);
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.scan-panel .price-search {
+  width: 100%;
+  margin: 8px 0;
+}
+
+.scan-options {
+  max-height: 24vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .market-grid {
   margin: 0 var(--gutter);
 }
@@ -416,6 +451,7 @@ body {
 
 .market-tile small {
   display: block;
+  color: var(--zw-ink-sub);
   font-size: 11px;
 }
 

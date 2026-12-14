@@ -43,7 +43,7 @@ function priceShoppingRows(rows, prices) {
   var priced = [];
   for (var source of rows) {
     var row = Object.assign({}, source);
-    var price = findMarketPriceItem(row.id, prices);
+    var price = findMarketPriceItem(marketFoodId(row), prices);
     row.cost = null;
     if (row.missing > 0 && price && Number.isFinite(price.pricePerJin) && price.pricePerJin > 0) {
       var yuan = row.missing * price.pricePerJin / GRAMS_PER_JIN;

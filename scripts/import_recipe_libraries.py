@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 import import_howtocook
 import recipe_vocab_data
+import sync_nutrition
 from recipe_quality import clean_food_rows
 from recipe_sources import sichuan, xiachufang
 from recipe_sources.quantities import read_quantities
@@ -26,7 +27,6 @@ TEMP_DIR = Path(gettempdir())
 
 CURATED_OUTPUT_FILE = DATA_DIR / "recipe_curated_library.js"
 SEARCH_POOL_OUTPUT_FILE = DATA_DIR / "recipe_search_pool.js"
-NUTRITION_OUTPUT_FILE = DATA_DIR / "nutrition_table.js"
 KITCHEN_UNITS_OUTPUT_FILE = DATA_DIR / "kitchen_units.js"
 INGREDIENT_ALIASES_OUTPUT_FILE = DATA_DIR / "ingredient_aliases.js"
 LICENSE_OUTPUT_FILE = DATA_DIR / "recipe_source_licenses.txt"
@@ -150,13 +150,13 @@ def load_food_composition_by_code():
 
 
 def build_nutrition_table():
-    """合并基础 16 项与从成分表精确核验的 140+ 项家常食材营养数据"""
+    """合并基础配料与按编号核对的中国食物成分数据"""
     table = {}
     for ingredient_id, row in recipe_vocab_data.BASE_NUTRITION_TABLE.items():
         table[ingredient_id] = dict(row)
 
     by_code = load_food_composition_by_code()
-    for entry in recipe_vocab_data.EXTRA_CSV_ITEM_LIST:
+    for entry in recipe_vocab_data.CSV_NUTRITION_ITEMS:
         ingredient_id = entry[0]
         display_name = entry[1]
         food_code = entry[2]
@@ -956,14 +956,8 @@ def read_builtin_dish_name_keys():
 
 def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search_pool_recipes):
     """生成规范、分层且字段统一的数据文件，并清理冗余旧文件"""
-    # 1. 营养成分表
-    nut_json = json.dumps(nutrition_table, ensure_ascii=False, indent=2)
-    NUTRITION_OUTPUT_FILE.write_text(
-        "/* 中国食物成分表常用子集（数值均为每 100g 可食部含量） */\n"
-        "/* 数据来源：《中国食物成分表标准版（第6版）》（含 foodCode 溯源），用于离线精确计算营养素 */\n\n"
-        "var NUTRITION_PER_100G = " + nut_json + ";\n",
-        encoding="utf-8"
-    )
+    # 刷新中国食材时保留同一张表里的 USDA 条目
+    sync_nutrition.save_chinese_foods(nutrition_table)
 
     # 2. 实物量具基准表
     units_json = json.dumps(kitchen_units, ensure_ascii=False, indent=2)
@@ -1024,6 +1018,7 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
         license_parts.append("=== YunYouJun/cook (食用手册) · MIT ===\n" + COOK_LICENSE_TXT.read_text(encoding="utf-8"))
     license_parts.append("=== XiaChuFang_Recipe_Corpus (xzm1999) · MIT ===\nMIT License\nSource: https://huggingface.co/datasets/xzm1999/XiaChuFang_Recipe_Corpus")
     license_parts.append("=== China Food Composition Standard Edition (6th Ed.) ===\nSource: https://github.com/Sanotsu/china-food-composition-data (commit " + NUTRITION_COMMIT + ")")
+    license_parts.append(sync_nutrition.SOURCE_NOTICE)
     license_parts.append(source_notice())
     LICENSE_OUTPUT_FILE.write_text("\n\n".join(license_parts), encoding="utf-8")
 

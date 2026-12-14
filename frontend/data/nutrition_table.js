@@ -1,6 +1,4 @@
-/* 中国食物成分表常用子集（数值均为每 100g 可食部含量） */
-/* 数据来源：《中国食物成分表标准版（第6版）》（含 foodCode 溯源），用于离线精确计算营养素 */
-
+/* 每 100 克可食部，能量用千卡，其余用克。FDC 编号来自 USDA SR Legacy */
 var NUTRITION_PER_100G = {
   "tomato": {
     "name": "番茄",
@@ -156,11 +154,11 @@ var NUTRITION_PER_100G = {
   },
   "pork_ribs": {
     "name": "猪肋排",
-    "kcal": 568,
-    "protein": 9.3,
+    "kcal": 295,
+    "protein": 16.8,
     "carbs": 0.0,
-    "fat": 59.0,
-    "foodCode": "081105"
+    "fat": 25.3,
+    "foodCode": "081131"
   },
   "pork_chop": {
     "name": "猪大排",
@@ -547,7 +545,7 @@ var NUTRITION_PER_100G = {
     "foodCode": "122119"
   },
   "dried_shrimp": {
-    "name": "虾皮/海米",
+    "name": "海米",
     "kcal": 198,
     "protein": 43.7,
     "carbs": 0.0,
@@ -1473,5 +1471,973 @@ var NUTRITION_PER_100G = {
     "carbs": 0.0,
     "fat": 100.0,
     "foodCode": "192010"
+  },
+  "dry_wood_ear": {
+    "name": "干木耳",
+    "kcal": 265,
+    "protein": 12.1,
+    "carbs": 65.6,
+    "fat": 1.5,
+    "foodCode": "051013"
+  },
+  "soaked_hazel_mushroom": {
+    "name": "水发榛蘑",
+    "kcal": 53,
+    "protein": 2.8,
+    "carbs": 9.4,
+    "fat": 1.1,
+    "foodCode": "051027"
+  },
+  "soaked_kelp": {
+    "name": "水发海带",
+    "kcal": 16,
+    "protein": 1.1,
+    "carbs": 3.0,
+    "fat": 0.1,
+    "foodCode": "052004"
+  },
+  "fresh_lily": {
+    "name": "鲜百合",
+    "kcal": 166,
+    "protein": 3.2,
+    "carbs": 38.8,
+    "fat": 0.1,
+    "foodCode": "045409"
+  },
+  "green_radish": {
+    "name": "青萝卜",
+    "kcal": 29,
+    "protein": 1.2,
+    "carbs": 6.9,
+    "fat": 0.2,
+    "foodCode": "041113"
+  },
+  "wild_rice_stem": {
+    "name": "茭白",
+    "kcal": 26,
+    "protein": 1.2,
+    "carbs": 5.9,
+    "fat": 0.2,
+    "foodCode": "046007"
+  },
+  "yellow_chives": {
+    "name": "韭黄",
+    "kcal": 24,
+    "protein": 2.3,
+    "carbs": 3.9,
+    "fat": 0.2,
+    "foodCode": "044402"
+  },
+  "job_tears": {
+    "name": "薏米",
+    "kcal": 361,
+    "protein": 12.8,
+    "carbs": 71.1,
+    "fat": 3.3,
+    "foodCode": "019008"
+  },
+  "black_rice": {
+    "name": "黑米",
+    "kcal": 341,
+    "protein": 9.4,
+    "carbs": 72.2,
+    "fat": 2.5,
+    "foodCode": "012212"
+  },
+  "tofu_sheets": {
+    "name": "千张",
+    "kcal": 262,
+    "protein": 24.5,
+    "carbs": 5.5,
+    "fat": 16.0,
+    "foodCode": "031509"
+  },
+  "mock_chicken": {
+    "name": "素鸡",
+    "kcal": 194,
+    "protein": 16.5,
+    "carbs": 4.2,
+    "fat": 12.5,
+    "foodCode": "031522"
+  },
+  "pomelo": {
+    "name": "柚子",
+    "kcal": 42,
+    "protein": 0.8,
+    "carbs": 9.5,
+    "fat": 0.2,
+    "foodCode": "064301"
+  },
+  "hami_melon": {
+    "name": "哈密瓜",
+    "kcal": 34,
+    "protein": 0.5,
+    "carbs": 7.9,
+    "fat": 0.1,
+    "foodCode": "066103"
+  },
+  "lamb_leg": {
+    "name": "羊腿肉",
+    "kcal": 111,
+    "protein": 20.6,
+    "carbs": 0.0,
+    "fat": 3.2,
+    "foodCode": "083116"
+  },
+  "shrimp_skin": {
+    "name": "虾皮",
+    "kcal": 153,
+    "protein": 30.7,
+    "carbs": 2.5,
+    "fat": 2.2,
+    "foodCode": "122205"
+  },
+  "raisins": {
+    "name": "葡萄干",
+    "kcal": 344,
+    "protein": 2.5,
+    "carbs": 83.4,
+    "fat": 0.4,
+    "foodCode": "063107"
+  },
+  "black_carp": {
+    "name": "青鱼",
+    "kcal": 118,
+    "protein": 20.1,
+    "carbs": 0.0,
+    "fat": 4.2,
+    "foodCode": "121115"
+  },
+  "pomfret": {
+    "name": "鲳鱼",
+    "kcal": 140,
+    "protein": 18.5,
+    "carbs": 0.0,
+    "fat": 7.3,
+    "foodCode": "121233"
+  },
+  "pork_skin": {
+    "name": "猪皮",
+    "kcal": 363,
+    "protein": 27.4,
+    "carbs": 0.0,
+    "fat": 28.1,
+    "foodCode": "081130"
+  },
+  "pork_blood": {
+    "name": "猪血",
+    "kcal": 55,
+    "protein": 12.2,
+    "carbs": 0.9,
+    "fat": 0.3,
+    "foodCode": "081212"
+  },
+  "duck_wing": {
+    "name": "鸭翅",
+    "kcal": 146,
+    "protein": 16.5,
+    "carbs": 6.3,
+    "fat": 6.1,
+    "foodCode": "092106"
+  },
+  "arrowhead": {
+    "name": "茨菇",
+    "kcal": 97,
+    "protein": 4.6,
+    "carbs": 19.9,
+    "fat": 0.2,
+    "foodCode": "046001"
+  },
+  "cooked_almond": {
+    "name": "熟杏仁",
+    "kcal": 625,
+    "protein": 28.0,
+    "carbs": 11.1,
+    "fat": 54.4,
+    "foodCode": "071035"
+  },
+  "fresh_scallop": {
+    "name": "鲜贝肉",
+    "kcal": 77,
+    "protein": 15.7,
+    "carbs": 2.5,
+    "fat": 0.5,
+    "foodCode": "124113"
+  },
+  "dried_scallop": {
+    "name": "干贝",
+    "kcal": 264,
+    "protein": 55.6,
+    "carbs": 5.1,
+    "fat": 2.4,
+    "foodCode": "124112"
+  },
+  "yellow_garlic": {
+    "name": "蒜黄",
+    "kcal": 24,
+    "protein": 2.5,
+    "carbs": 3.8,
+    "fat": 0.2,
+    "foodCode": "044105"
+  },
+  "amaranth": {
+    "name": "苋菜",
+    "kcal": 30,
+    "protein": 2.8,
+    "carbs": 5.0,
+    "fat": 0.3,
+    "foodCode": "045319"
+  },
+  "hyacinth_bean": {
+    "name": "扁豆",
+    "kcal": 41,
+    "protein": 2.7,
+    "carbs": 8.2,
+    "fat": 0.2,
+    "foodCode": "042101"
+  },
+  "fried_gluten": {
+    "name": "油面筋",
+    "kcal": 492,
+    "protein": 26.9,
+    "carbs": 40.4,
+    "fat": 25.1,
+    "foodCode": "011502"
+  },
+  "baked_gluten": {
+    "name": "烤麸",
+    "kcal": 121,
+    "protein": 20.4,
+    "carbs": 9.3,
+    "fat": 0.3,
+    "foodCode": "031526"
+  },
+  "fried_peanut": {
+    "name": "炒花生仁",
+    "kcal": 589,
+    "protein": 23.9,
+    "carbs": 25.7,
+    "fat": 44.4,
+    "foodCode": "072005"
+  },
+  "pine_nut": {
+    "name": "松子仁",
+    "kcal": 718,
+    "protein": 13.4,
+    "carbs": 12.2,
+    "fat": 70.6,
+    "foodCode": "071013"
+  },
+  "broad_bean": {
+    "name": "鲜蚕豆",
+    "kcal": 111,
+    "protein": 8.8,
+    "carbs": 19.5,
+    "fat": 0.4,
+    "foodCode": "042102"
+  },
+  "shepherd_purse": {
+    "name": "荠菜",
+    "kcal": 31,
+    "protein": 2.9,
+    "carbs": 4.7,
+    "fat": 0.4,
+    "foodCode": "045323"
+  },
+  "cooked_rice": {
+    "name": "熟米饭",
+    "kcal": 130.0,
+    "protein": 2.38,
+    "carbs": 28.59,
+    "fat": 0.21,
+    "foodCode": "FDC:168930"
+  },
+  "cooked_brown_rice": {
+    "name": "熟糙米饭",
+    "kcal": 112.0,
+    "protein": 2.32,
+    "carbs": 23.51,
+    "fat": 0.83,
+    "foodCode": "FDC:168875"
+  },
+  "brown_rice": {
+    "name": "糙米",
+    "kcal": 362.0,
+    "protein": 7.5,
+    "carbs": 76.17,
+    "fat": 2.68,
+    "foodCode": "FDC:169706"
+  },
+  "cooked_quinoa": {
+    "name": "熟藜麦",
+    "kcal": 120.0,
+    "protein": 4.4,
+    "carbs": 21.3,
+    "fat": 1.92,
+    "foodCode": "FDC:168917"
+  },
+  "quinoa": {
+    "name": "藜麦",
+    "kcal": 368.0,
+    "protein": 14.12,
+    "carbs": 64.16,
+    "fat": 6.07,
+    "foodCode": "FDC:168874"
+  },
+  "cooked_chickpeas": {
+    "name": "熟鹰嘴豆",
+    "kcal": 164.0,
+    "protein": 8.86,
+    "carbs": 27.42,
+    "fat": 2.59,
+    "foodCode": "FDC:173757"
+  },
+  "cooked_peas": {
+    "name": "熟豌豆",
+    "kcal": 84.0,
+    "protein": 5.36,
+    "carbs": 15.63,
+    "fat": 0.22,
+    "foodCode": "FDC:170420"
+  },
+  "cooked_corn": {
+    "name": "熟玉米粒",
+    "kcal": 96.0,
+    "protein": 3.41,
+    "carbs": 20.98,
+    "fat": 1.5,
+    "foodCode": "FDC:169999"
+  },
+  "cooked_red_bean": {
+    "name": "熟红豆",
+    "kcal": 128.0,
+    "protein": 7.52,
+    "carbs": 24.77,
+    "fat": 0.1,
+    "foodCode": "FDC:173728"
+  },
+  "cooked_mung_bean": {
+    "name": "熟绿豆",
+    "kcal": 105.0,
+    "protein": 7.02,
+    "carbs": 19.15,
+    "fat": 0.38,
+    "foodCode": "FDC:174257"
+  },
+  "pasta": {
+    "name": "意大利面",
+    "kcal": 371.0,
+    "protein": 13.04,
+    "carbs": 74.67,
+    "fat": 1.51,
+    "foodCode": "FDC:168927"
+  },
+  "bread": {
+    "name": "吐司",
+    "kcal": 266.0,
+    "protein": 8.85,
+    "carbs": 49.42,
+    "fat": 3.33,
+    "foodCode": "FDC:174924"
+  },
+  "wheat_bread": {
+    "name": "全麦面包",
+    "kcal": 252.0,
+    "protein": 12.45,
+    "carbs": 42.71,
+    "fat": 3.5,
+    "foodCode": "FDC:172688"
+  },
+  "bread_flour": {
+    "name": "面包粉",
+    "kcal": 361.0,
+    "protein": 11.98,
+    "carbs": 72.53,
+    "fat": 1.66,
+    "foodCode": "FDC:168896"
+  },
+  "wheat_flour": {
+    "name": "全麦粉",
+    "kcal": 340.0,
+    "protein": 13.21,
+    "carbs": 71.97,
+    "fat": 2.5,
+    "foodCode": "FDC:168893"
+  },
+  "cake_flour": {
+    "name": "低筋面粉",
+    "kcal": 362.0,
+    "protein": 8.2,
+    "carbs": 78.03,
+    "fat": 0.86,
+    "foodCode": "FDC:169723"
+  },
+  "corn_flour": {
+    "name": "玉米粉",
+    "kcal": 375.0,
+    "protein": 5.59,
+    "carbs": 82.75,
+    "fat": 1.39,
+    "foodCode": "FDC:169695"
+  },
+  "rice_flour": {
+    "name": "大米粉",
+    "kcal": 366.0,
+    "protein": 5.95,
+    "carbs": 80.13,
+    "fat": 1.42,
+    "foodCode": "FDC:169714"
+  },
+  "buckwheat": {
+    "name": "荞麦",
+    "kcal": 343.0,
+    "protein": 13.25,
+    "carbs": 71.5,
+    "fat": 3.4,
+    "foodCode": "FDC:170286"
+  },
+  "tapioca": {
+    "name": "干西米",
+    "kcal": 358.0,
+    "protein": 0.19,
+    "carbs": 88.69,
+    "fat": 0.02,
+    "foodCode": "FDC:169717"
+  },
+  "red_cabbage": {
+    "name": "紫甘蓝",
+    "kcal": 31.0,
+    "protein": 1.43,
+    "carbs": 7.37,
+    "fat": 0.16,
+    "foodCode": "FDC:169977"
+  },
+  "dandelion": {
+    "name": "食用蒲公英",
+    "kcal": 45.0,
+    "protein": 2.7,
+    "carbs": 9.2,
+    "fat": 0.7,
+    "foodCode": "FDC:169226"
+  },
+  "dry_shiitake": {
+    "name": "干香菇",
+    "kcal": 296.0,
+    "protein": 9.58,
+    "carbs": 75.37,
+    "fat": 0.99,
+    "foodCode": "FDC:168436"
+  },
+  "pork_leg": {
+    "name": "猪后腿肉",
+    "kcal": 245.0,
+    "protein": 17.43,
+    "carbs": 0.0,
+    "fat": 18.87,
+    "foodCode": "FDC:168222"
+  },
+  "dried_longan": {
+    "name": "桂圆肉",
+    "kcal": 286.0,
+    "protein": 4.9,
+    "carbs": 74.0,
+    "fat": 0.4,
+    "foodCode": "FDC:169907"
+  },
+  "dried_jujube": {
+    "name": "红枣",
+    "kcal": 281.0,
+    "protein": 4.72,
+    "carbs": 72.52,
+    "fat": 0.5,
+    "foodCode": "FDC:168152"
+  },
+  "chestnut": {
+    "name": "板栗仁",
+    "kcal": 224.0,
+    "protein": 4.2,
+    "carbs": 49.07,
+    "fat": 1.11,
+    "foodCode": "FDC:170164"
+  },
+  "cooked_chestnut": {
+    "name": "熟栗仁",
+    "kcal": 153.0,
+    "protein": 2.88,
+    "carbs": 33.64,
+    "fat": 0.76,
+    "foodCode": "FDC:170166"
+  },
+  "pumpkin_seed": {
+    "name": "南瓜子仁",
+    "kcal": 559.0,
+    "protein": 30.23,
+    "carbs": 10.71,
+    "fat": 49.05,
+    "foodCode": "FDC:170556"
+  },
+  "chia": {
+    "name": "奇亚籽",
+    "kcal": 486.0,
+    "protein": 16.54,
+    "carbs": 42.12,
+    "fat": 30.74,
+    "foodCode": "FDC:170554"
+  },
+  "cashew": {
+    "name": "腰果",
+    "kcal": 553.0,
+    "protein": 18.22,
+    "carbs": 30.19,
+    "fat": 43.85,
+    "foodCode": "FDC:170162"
+  },
+  "almond": {
+    "name": "扁桃仁",
+    "kcal": 579.0,
+    "protein": 21.15,
+    "carbs": 21.55,
+    "fat": 49.93,
+    "foodCode": "FDC:170567"
+  },
+  "coconut_flakes": {
+    "name": "椰蓉",
+    "kcal": 660.0,
+    "protein": 6.88,
+    "carbs": 23.65,
+    "fat": 64.53,
+    "foodCode": "FDC:170170"
+  },
+  "coconut_milk": {
+    "name": "椰浆",
+    "kcal": 230.0,
+    "protein": 2.29,
+    "carbs": 5.54,
+    "fat": 23.84,
+    "foodCode": "FDC:170172"
+  },
+  "coconut_water": {
+    "name": "椰子水",
+    "kcal": 18.0,
+    "protein": 0.22,
+    "carbs": 4.24,
+    "fat": 0.0,
+    "foodCode": "FDC:174831"
+  },
+  "avocado": {
+    "name": "牛油果",
+    "kcal": 160.0,
+    "protein": 2.0,
+    "carbs": 8.53,
+    "fat": 14.66,
+    "foodCode": "FDC:171705"
+  },
+  "mango": {
+    "name": "芒果",
+    "kcal": 60.0,
+    "protein": 0.82,
+    "carbs": 14.98,
+    "fat": 0.38,
+    "foodCode": "FDC:169910"
+  },
+  "strawberry": {
+    "name": "草莓",
+    "kcal": 32.0,
+    "protein": 0.67,
+    "carbs": 7.68,
+    "fat": 0.3,
+    "foodCode": "FDC:167762"
+  },
+  "watermelon": {
+    "name": "西瓜",
+    "kcal": 30.0,
+    "protein": 0.61,
+    "carbs": 7.55,
+    "fat": 0.15,
+    "foodCode": "FDC:167765"
+  },
+  "grapes": {
+    "name": "葡萄",
+    "kcal": 69.0,
+    "protein": 0.72,
+    "carbs": 18.1,
+    "fat": 0.16,
+    "foodCode": "FDC:174683"
+  },
+  "kiwi": {
+    "name": "猕猴桃",
+    "kcal": 61.0,
+    "protein": 1.14,
+    "carbs": 14.66,
+    "fat": 0.52,
+    "foodCode": "FDC:168153"
+  },
+  "blueberry": {
+    "name": "蓝莓",
+    "kcal": 57.0,
+    "protein": 0.74,
+    "carbs": 14.49,
+    "fat": 0.33,
+    "foodCode": "FDC:171711"
+  },
+  "lemon_juice": {
+    "name": "柠檬汁",
+    "kcal": 22.0,
+    "protein": 0.35,
+    "carbs": 6.9,
+    "fat": 0.24,
+    "foodCode": "FDC:167747"
+  },
+  "lime_juice": {
+    "name": "青柠汁",
+    "kcal": 25.0,
+    "protein": 0.42,
+    "carbs": 8.42,
+    "fat": 0.07,
+    "foodCode": "FDC:168156"
+  },
+  "pineapple_juice": {
+    "name": "菠萝汁",
+    "kcal": 53.0,
+    "protein": 0.36,
+    "carbs": 12.87,
+    "fat": 0.12,
+    "foodCode": "FDC:169947"
+  },
+  "passion_juice": {
+    "name": "百香果汁",
+    "kcal": 51.0,
+    "protein": 0.39,
+    "carbs": 13.6,
+    "fat": 0.05,
+    "foodCode": "FDC:169109"
+  },
+  "mozzarella": {
+    "name": "马苏里拉奶酪",
+    "kcal": 299.0,
+    "protein": 22.17,
+    "carbs": 2.4,
+    "fat": 22.14,
+    "foodCode": "FDC:170845"
+  },
+  "cream": {
+    "name": "淡奶油",
+    "kcal": 340.0,
+    "protein": 2.84,
+    "carbs": 2.84,
+    "fat": 36.08,
+    "foodCode": "FDC:170859"
+  },
+  "cream_cheese": {
+    "name": "奶油奶酪",
+    "kcal": 350.0,
+    "protein": 6.15,
+    "carbs": 5.52,
+    "fat": 34.44,
+    "foodCode": "FDC:173418"
+  },
+  "unsalted_butter": {
+    "name": "无盐黄油",
+    "kcal": 717.0,
+    "protein": 0.85,
+    "carbs": 0.06,
+    "fat": 81.11,
+    "foodCode": "FDC:173430"
+  },
+  "condensed_milk": {
+    "name": "甜炼乳",
+    "kcal": 321.0,
+    "protein": 7.91,
+    "carbs": 54.4,
+    "fat": 8.7,
+    "foodCode": "FDC:171275"
+  },
+  "evaporated_milk": {
+    "name": "淡奶",
+    "kcal": 134.0,
+    "protein": 6.81,
+    "carbs": 10.04,
+    "fat": 7.56,
+    "foodCode": "FDC:171276"
+  },
+  "plain_yogurt": {
+    "name": "原味酸奶",
+    "kcal": 61.0,
+    "protein": 3.47,
+    "carbs": 4.66,
+    "fat": 3.25,
+    "foodCode": "FDC:171284"
+  },
+  "milk_powder": {
+    "name": "全脂奶粉",
+    "kcal": 496.0,
+    "protein": 26.32,
+    "carbs": 38.42,
+    "fat": 26.71,
+    "foodCode": "FDC:173454"
+  },
+  "coffee": {
+    "name": "咖啡液",
+    "kcal": 1.0,
+    "protein": 0.12,
+    "carbs": 0.0,
+    "fat": 0.02,
+    "foodCode": "FDC:171890"
+  },
+  "cola": {
+    "name": "可乐",
+    "kcal": 42.0,
+    "protein": 0.0,
+    "carbs": 10.36,
+    "fat": 0.25,
+    "foodCode": "FDC:174852"
+  },
+  "beer": {
+    "name": "啤酒",
+    "kcal": 43.0,
+    "protein": 0.46,
+    "carbs": 3.55,
+    "fat": 0.0,
+    "foodCode": "FDC:168746"
+  },
+  "water": {
+    "name": "清水",
+    "kcal": 0.0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 0.0,
+    "foodCode": "FDC:173647"
+  },
+  "cocoa": {
+    "name": "可可粉",
+    "kcal": 228.0,
+    "protein": 19.6,
+    "carbs": 57.9,
+    "fat": 13.7,
+    "foodCode": "FDC:169593"
+  },
+  "dark_chocolate": {
+    "name": "黑巧克力",
+    "kcal": 579.0,
+    "protein": 6.12,
+    "carbs": 52.42,
+    "fat": 38.31,
+    "foodCode": "FDC:170272"
+  },
+  "marshmallow": {
+    "name": "棉花糖",
+    "kcal": 318.0,
+    "protein": 1.8,
+    "carbs": 81.3,
+    "fat": 0.2,
+    "foodCode": "FDC:167995"
+  },
+  "honey": {
+    "name": "蜂蜜",
+    "kcal": 304.0,
+    "protein": 0.3,
+    "carbs": 82.4,
+    "fat": 0.0,
+    "foodCode": "FDC:169640"
+  },
+  "sugar_powder": {
+    "name": "糖粉",
+    "kcal": 389.0,
+    "protein": 0.0,
+    "carbs": 99.77,
+    "fat": 0.0,
+    "foodCode": "FDC:169656"
+  },
+  "brown_sugar": {
+    "name": "红糖",
+    "kcal": 380.0,
+    "protein": 0.12,
+    "carbs": 98.09,
+    "fat": 0.0,
+    "foodCode": "FDC:168833"
+  },
+  "maple_syrup": {
+    "name": "枫糖浆",
+    "kcal": 260.0,
+    "protein": 0.04,
+    "carbs": 67.04,
+    "fat": 0.06,
+    "foodCode": "FDC:169661"
+  },
+  "malt_syrup": {
+    "name": "麦芽糖浆",
+    "kcal": 318.0,
+    "protein": 6.2,
+    "carbs": 71.3,
+    "fat": 0.0,
+    "foodCode": "FDC:169660"
+  },
+  "baking_powder": {
+    "name": "泡打粉",
+    "kcal": 53.0,
+    "protein": 0.0,
+    "carbs": 27.7,
+    "fat": 0.0,
+    "foodCode": "FDC:172803"
+  },
+  "baking_soda": {
+    "name": "小苏打",
+    "kcal": 0.0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 0.0,
+    "foodCode": "FDC:175040"
+  },
+  "dry_yeast": {
+    "name": "干酵母",
+    "kcal": 325.0,
+    "protein": 40.44,
+    "carbs": 41.22,
+    "fat": 7.61,
+    "foodCode": "FDC:175043"
+  },
+  "gelatin": {
+    "name": "吉利丁粉",
+    "kcal": 335.0,
+    "protein": 85.6,
+    "carbs": 0.0,
+    "fat": 0.1,
+    "foodCode": "FDC:169599"
+  },
+  "black_pepper": {
+    "name": "黑胡椒粉",
+    "kcal": 251.0,
+    "protein": 10.39,
+    "carbs": 63.95,
+    "fat": 3.26,
+    "foodCode": "FDC:170931"
+  },
+  "white_pepper": {
+    "name": "白胡椒粉",
+    "kcal": 296.0,
+    "protein": 10.4,
+    "carbs": 68.61,
+    "fat": 2.12,
+    "foodCode": "FDC:170933"
+  },
+  "chili_powder": {
+    "name": "辣椒粉",
+    "kcal": 318.0,
+    "protein": 12.01,
+    "carbs": 56.63,
+    "fat": 17.27,
+    "foodCode": "FDC:170932"
+  },
+  "cumin": {
+    "name": "孜然粒",
+    "kcal": 375.0,
+    "protein": 17.81,
+    "carbs": 44.24,
+    "fat": 22.27,
+    "foodCode": "FDC:170923"
+  },
+  "curry": {
+    "name": "咖喱粉",
+    "kcal": 325.0,
+    "protein": 14.29,
+    "carbs": 55.83,
+    "fat": 14.01,
+    "foodCode": "FDC:170924"
+  },
+  "bay_leaf": {
+    "name": "香叶",
+    "kcal": 313.0,
+    "protein": 7.61,
+    "carbs": 74.97,
+    "fat": 8.36,
+    "foodCode": "FDC:170917"
+  },
+  "cinnamon_powder": {
+    "name": "肉桂粉",
+    "kcal": 247.0,
+    "protein": 3.99,
+    "carbs": 80.59,
+    "fat": 1.24,
+    "foodCode": "FDC:171320"
+  },
+  "turmeric": {
+    "name": "姜黄粉",
+    "kcal": 312.0,
+    "protein": 9.68,
+    "carbs": 67.14,
+    "fat": 3.25,
+    "foodCode": "FDC:172231"
+  },
+  "oregano": {
+    "name": "牛至碎",
+    "kcal": 265.0,
+    "protein": 9.0,
+    "carbs": 68.92,
+    "fat": 4.28,
+    "foodCode": "FDC:171328"
+  },
+  "oyster_sauce": {
+    "name": "蚝油",
+    "kcal": 51.0,
+    "protein": 1.35,
+    "carbs": 10.92,
+    "fat": 0.25,
+    "foodCode": "FDC:174529"
+  },
+  "fish_sauce": {
+    "name": "鱼露",
+    "kcal": 35.0,
+    "protein": 5.06,
+    "carbs": 3.64,
+    "fat": 0.01,
+    "foodCode": "FDC:174531"
+  },
+  "mayonnaise": {
+    "name": "蛋黄酱",
+    "kcal": 680.0,
+    "protein": 0.96,
+    "carbs": 0.57,
+    "fat": 74.85,
+    "foodCode": "FDC:171009"
+  },
+  "sesame_paste": {
+    "name": "芝麻酱",
+    "kcal": 595.0,
+    "protein": 17.0,
+    "carbs": 21.19,
+    "fat": 53.76,
+    "foodCode": "FDC:170189"
+  },
+  "peanut_butter": {
+    "name": "无盐花生酱",
+    "kcal": 598.0,
+    "protein": 22.21,
+    "carbs": 22.31,
+    "fat": 51.36,
+    "foodCode": "FDC:172470"
+  },
+  "coconut_oil": {
+    "name": "椰子油",
+    "kcal": 892.0,
+    "protein": 0.0,
+    "carbs": 0.0,
+    "fat": 99.06,
+    "foodCode": "FDC:171412"
+  },
+  "ketchup": {
+    "name": "番茄沙司",
+    "kcal": 101.0,
+    "protein": 1.04,
+    "carbs": 27.4,
+    "fat": 0.1,
+    "foodCode": "FDC:168556"
+  },
+  "tomato_puree": {
+    "name": "纯番茄膏",
+    "kcal": 82.0,
+    "protein": 4.32,
+    "carbs": 18.91,
+    "fat": 0.47,
+    "foodCode": "FDC:170459"
   }
 };

@@ -73,8 +73,8 @@
     "daily_market_prices": {
       "method": "GET",
       "path": "/api/v1/market/today",
-      "purpose": "读取应用内置的石家庄周报菜价及其数据日期",
-      "response_schema": { "date": "YYYY-MM-DD", "source": "sjz", "url": "周报链接", "unit": "CNY/500g", "items": ["零售报价"] }
+      "purpose": "按采价城市读取零售均价、周涨幅和来源",
+      "response_schema": { "date": "YYYY-MM-DD", "source": "sjz", "url": "周报链接", "unit": "CNY/500g", "items": ["石家庄零售报价"], "reports": "按来源编号分组的各市零售报价，统一为元/500克" }
     },
     "resolve_recipe_ai": {
       "method": "POST",

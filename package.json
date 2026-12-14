@@ -1,6 +1,6 @@
 {
   "name": "zaowei-recipe",
-  "version": "1.22.2",
+  "version": "1.23.0",
   "private": true,
   "scripts": {
     "dev": "python -B scripts/dev_server.py",

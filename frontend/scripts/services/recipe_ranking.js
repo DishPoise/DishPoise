@@ -122,10 +122,10 @@ function scoreEnergy(dish, servings) {
 /* 比较每人分到的蛋白质，调整份数不会让同一配方得到额外加分 */
 function scoreProtein(dish, servings) {
   var nutrition = calculateRecipeNutrition(dish, servings);
-  if (!nutrition.hasReliableData || !Number.isFinite(nutrition.proteinGrams)) {
+  if (!nutrition.hasReliableData || !Number.isFinite(nutrition.perServingProtein)) {
     return scoreMainFood(dish);
   }
-  var grams = nutrition.proteinGrams / servings;
+  var grams = nutrition.perServingProtein;
   var fraction = rankFraction(grams, RANKING.proteinScale);
   return { points: RANKING.goalWeight * fraction, reason: "每人约 " + grams.toFixed(1) + " 克蛋白质" };
 }

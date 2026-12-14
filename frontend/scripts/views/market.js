@@ -11,10 +11,11 @@ function createMarketView() {
       referencePrices: MARKET_PRICES_LIST,
       scanOptions: MARKET_PRICES_LIST.concat(EXTRA_PRICE_ITEMS),
       marketPrices: mergePersonalPrices(MARKET_PRICES_LIST, prices),
-      marketUrl: MARKET_SOURCE_URL,
+      reports: MARKET_REPORTS,
+      marketSearch: "",
+      scanSearch: "",
       scanBusy: false,
       scanText: "",
-      marketPriceDate: MARKET_PRICES_DATE,
       marketPricesEdited: false,
       selectedMarketIngredientId: "",
       marketCategory: "all",
@@ -32,6 +33,7 @@ function createMarketView() {
 
   /* 页面挂载后请求最新零售周报，断网时沿用内置数据 */
   function loadMarketSnapshot() {
+    this.refreshPrices();
     requestApiJson("GET", REQUEST_RULES.market, null, this.applyMarketSnapshot);
   }
 
@@ -43,33 +45,50 @@ function createMarketView() {
     }
   }
 
-  /* 用接口返回的基准价更新页面，保留等待期间用户录入的价格 */
+  /* 城市或报价变化后重新选价，自录价始终最后覆盖 */
+  function refreshPrices() {
+    var preferred = preferredMarket(this.accountState);
+    this.referencePrices = referenceRows(this.reports, preferred);
+    this.scanOptions = this.referencePrices.concat(EXTRA_PRICE_ITEMS);
+    this.marketPrices = mergePersonalPrices(this.referencePrices, this.personalPrices);
+  }
+
+  /* 网上返回的每张表单独核对，避免较旧的服务覆盖手机自带的报价 */
   function applyMarketSnapshot(snapshot) {
-    if (this.marketPricesEdited || !snapshot) {
+    if (this.marketPricesEdited || !snapshot || !snapshot.reports) {
       return;
     }
-    if (!Array.isArray(snapshot.items) || snapshot.items.length === 0) {
-      return;
-    }
-    if (typeof snapshot.date !== "string" || snapshot.unit !== "CNY/500g") {
-      return;
-    }
-    for (var index = 0; index < snapshot.items.length; index = index + 1) {
-      var item = snapshot.items[index];
-      if (!item || typeof item.id !== "string" || !Number.isFinite(item.pricePerJin)) {
-        return;
+    var reports = Object.assign({}, this.reports);
+    for (var key of Object.keys(reports)) {
+      var incoming = snapshot.reports[key];
+      if (validMarketReport(incoming, reports[key])) {
+        reports[key] = incoming;
       }
     }
-    if (snapshot.source !== "sjz" || snapshot.date < this.marketPriceDate) {
-      return;
+    this.reports = reports;
+    this.refreshPrices();
+  }
+
+  /* 在报价和拍价签时都可以用菜谱中的常用别名查找食材 */
+  function searchPrices(items, search, category) {
+    var keyword = normalizeSearchWords(search.trim());
+    var knownId = INGREDIENT_NAME_TO_ID[search.trim()];
+    var matches = [];
+    for (var row of items) {
+      if (category !== "all" && row.category !== category) {
+        continue;
+      }
+      var name = normalizeSearchWords(row.name);
+      if (!keyword || name.includes(keyword) || row.id === knownId) {
+        matches.push(row);
+      }
     }
-    this.referencePrices = snapshot.items;
-    this.scanOptions = snapshot.items.concat(EXTRA_PRICE_ITEMS);
-    this.marketPrices = mergePersonalPrices(snapshot.items, this.personalPrices);
-    if (snapshot.url && snapshot.url.startsWith("https://www.sjz.gov.cn/")) {
-      this.marketUrl = snapshot.url;
-    }
-    this.marketPriceDate = snapshot.date;
+    return matches;
+  }
+
+  /* 拍照时可以先输入名称缩小选择范围 */
+  function scanMatches() {
+    return searchPrices(this.scanOptions, this.scanSearch, "all");
   }
 
   /*
@@ -79,24 +98,23 @@ function createMarketView() {
     if (!this.selectedMarketIngredientId) {
       return "";
     }
-    return findIngredientDisplayName(this.selectedMarketIngredientId);
+    var item = findMarketPriceItem(this.selectedMarketIngredientId, this.marketPrices);
+    if (item) {
+      return item.name;
+    }
+    return "";
   }
 
   /*
    * 计算菜价页按分类过滤后的价格条目
    */
   function computeFilteredMarketPrices() {
-    if (this.marketCategory === "all") {
-      return this.marketPrices;
+    // 点选食材后把对应菜谱提到这一行下方，避免翻过整张价目表
+    var selected = findMarketPriceItem(this.selectedMarketIngredientId, this.marketPrices);
+    if (selected) {
+      return [selected];
     }
-    var result = [];
-    var index = 0;
-    for (index = 0; index < this.marketPrices.length; index = index + 1) {
-      if (this.marketPrices[index].category === this.marketCategory) {
-        result.push(this.marketPrices[index]);
-      }
-    }
-    return result;
+    return searchPrices(this.marketPrices, this.marketSearch, this.marketCategory);
   }
 
   /*
@@ -175,6 +193,7 @@ function createMarketView() {
     if (!this.scanBusy) {
       this.releasePricePreview();
       this.scanText = "";
+      this.scanSearch = "";
       this.scanForm = { activeSampleId: "", ingredientId: "", priceYuan: "", weightGrams: "", previewUrl: "" };
     }
     this.showScanPopup = true;
@@ -188,6 +207,7 @@ function createMarketView() {
     this.releasePricePreview();
     this.scanText = "";
     this.scanBusy = false;
+    this.scanSearch = "";
     this.scanForm.activeSampleId = sample.id;
     this.scanForm.ingredientId = sample.ingredientId;
     this.scanForm.priceYuan = sample.priceYuan;
@@ -200,6 +220,15 @@ function createMarketView() {
    */
   function methodSelectScanIngredient(ingredientId) {
     this.scanForm.ingredientId = ingredientId;
+  }
+
+  /* 长列表中的选中项可能不在屏幕内，保存前在单价旁再次显示名称 */
+  function scanName() {
+    var selected = findMarketPriceItem(this.scanForm.ingredientId, this.scanOptions);
+    if (selected) {
+      return selected.name;
+    }
+    return "";
   }
 
   /*
@@ -245,6 +274,7 @@ function createMarketView() {
       this.scanText = text.slice(0, previewChars);
       this.scanForm.priceYuan = result.price;
       this.scanForm.weightGrams = result.grams;
+      this.scanSearch = "";
       this.scanForm.ingredientId = result.ingredientId;
       vant.showToast("请核对食材、价格和重量");
     } catch (error) {
@@ -299,20 +329,29 @@ function createMarketView() {
     this.marketPrices = mergePersonalPrices(this.referencePrices, this.personalPrices);
     this.marketPricesEdited = true;
     this.showScanPopup = false;
-    vant.showToast("已更新「" + item.name + "」为 ¥" + newPerJin.toFixed(1) + "/斤");
+    vant.showToast("已更新「" + item.name + "」为 ¥" + newPerJin.toFixed(2) + "/斤");
   }
 
   return {
     data: createMarketState,
     mounted: loadMarketSnapshot,
     beforeUnmount: releasePricePreview,
+    watch: {
+      marketCategory: methodClearMarketFilter,
+      marketSearch: methodClearMarketFilter,
+      "accountState.regionCity": refreshPrices,
+      "accountState.regionProvince": refreshPrices
+    },
     computed: {
+      scanMatches: scanMatches,
+      scanName: scanName,
       selectedMarketIngredientName: computeSelectedMarketName,
       filteredMarketPrices: computeFilteredMarketPrices,
       marketLinkedTitle: computeMarketLinkedTitle,
       scanConvertedPrice: computeScanConvertedPrice
     },
     methods: {
+      refreshPrices: refreshPrices,
       handleToggleMarketFilter: methodToggleMarketFilter,
       handleClearMarketFilter: methodClearMarketFilter,
       getPriceDeltaColor: methodGetPriceDeltaColor,

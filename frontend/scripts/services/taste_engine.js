@@ -17,7 +17,8 @@ var HIGHLIGHT_RULES = {
   excellent: 88,
   good: 78,
   priceDrop: -8,
-  proteinGrams: 35,
+  // 沿用原先两人份 35 克的参考量，改按每人计算
+  perServingProtein: 17.5,
   quickMinutes: 12
 };
 
@@ -192,8 +193,7 @@ function matchesMarketIngredientFilter(recipe, filterIngredientId) {
   var ingIndex = 0;
   for (ingIndex = 0; ingIndex < recipe.ingredients.length; ingIndex = ingIndex + 1) {
     var item = recipe.ingredients[ingIndex];
-    var avoidGroup = getIngredientAvoidGroup(item);
-    if (item.id === filterIngredientId || (avoidGroup && avoidGroup === filterIngredientId)) {
+    if (marketFoodId(item) === filterIngredientId) {
       return true;
     }
   }
@@ -219,8 +219,8 @@ function buildMatchHighlightTags(rankedEntry) {
     tags.push("主料参考降幅 " + Math.abs(rankedEntry.averageDeltaPercent) + "%");
   }
   var minutes = rankedEntry.recipe.cookMinutes;
-  if (rankedEntry.hasNutritionData && rankedEntry.proteinGrams >= HIGHLIGHT_RULES.proteinGrams) {
-    tags.push("高蛋白");
+  if (rankedEntry.hasNutritionData && rankedEntry.perServingProtein >= HIGHLIGHT_RULES.perServingProtein) {
+    tags.push("每人约 " + rankedEntry.perServingProtein + " 克蛋白质");
   } else if (minutes > 0 && minutes <= HIGHLIGHT_RULES.quickMinutes) {
     tags.push("快手菜");
   }

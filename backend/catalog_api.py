@@ -236,11 +236,11 @@ def get_recipe_detail(recipe_id):
 
 
 def get_market_snapshot():
-    """返回带有日期和原始链接的石家庄零售周报"""
-    date = read_data_value("market_prices.js", "MARKET_PRICES_DATE")
-    items = read_data_value("market_prices.js", "MARKET_PRICES_LIST")
-    link = read_data_value("market_prices.js", "MARKET_SOURCE_URL")
-    return {"date": date, "source": "sjz", "url": link, "unit": "CNY/500g", "items": items}
+    """新客户端按地区选价，旧客户端继续从顶层读取石家庄周报"""
+    reports = read_data_value("market_prices.js", "MARKET_REPORTS")
+    snapshot = reports["sjz"].copy()
+    snapshot["reports"] = reports
+    return snapshot
 
 
 def handle_catalog_get(request_target, ai_ready):

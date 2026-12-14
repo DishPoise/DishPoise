@@ -24,7 +24,7 @@ flowchart TD
     UI --> Photo[手机本机价签 OCR]
     Photo --> Confirm[用户确认个人报价]
     Confirm --> Search
-    Report[石家庄价格监测周报] --> Sync[导入脚本和菜价快照]
+    Report[石家庄、苏州和烟台零售价] --> Sync[导入脚本和菜价快照]
     Sync --> Search
     Search -. 用户点击 AI 帮选 .-> Backend[Python 服务]
     Backend --> Model[DeepSeek 候选选择]
@@ -147,7 +147,21 @@ supabase functions deploy create-recipe --project-ref "你的项目编号"
 
 ## 菜价和营养
 
-价格快照由 scripts/sync_prices.py 导入[石家庄市价格监测栏目](https://www.sjz.gov.cn/columns/794a9172-e807-4fa3-8cc5-b4d321544b31/index.html)的零售周报，单位为元每 500 克。手机保留自录价，清除后恢复参考价。缺失主要食材克重或报价时显示待估价，调料单价缺失时保留小额估算。营养计算只统计匹配成分表的食材，主要食材缺量或缺少成分记录时隐藏总值。
+### 零售价格
+
+运行 `npm run prices` 时，`scripts/sync_prices.py` 分别读取[石家庄市零售周报](https://www.sjz.gov.cn/columns/794a9172-e807-4fa3-8cc5-b4d321544b31/index.html)、[苏州农贸市场均价](https://fg.suzhou.gov.cn/szfgw/scdt/nav_list.shtml)和[烟台市居民消费品价格表](https://www.yantai.gov.cn/col/col43963/art/2026/art_5b03420e84954bc8bc1a4a254302e829.html)。前两地自动寻找新一期，烟台的栏目动态加载，更新时需核对采价日期并替换 `scripts/market_sources.py` 中的 `YANTAI_REPORT`。下载失败、报表缺项或单价异常时保留该市上期数据。
+
+每张表保留城市、采价日期、原文链接和计价单位。食材行统一使用编号、名称、分类、每斤价格、周涨幅和原品名。1 斤按 500 克算，例如 400 克卖 5.75 元，换算后是 7.19 元/斤。没有明确重量的瓶装、桶装、袋装商品不换算。苏州的涨幅只比较同一市场口径下相隔七天的同一品种，找不到上期记录就留空。
+
+手机按自录价、本市、同省的顺序选价。缺项时依次从石家庄、苏州、烟台补齐，并标明实际来源。菜谱按投料克数乘以每斤价格再除以 500 估算整道菜的成本。主料缺重量或报价时不显示总价，已知用量但缺价格的辅料沿用每两人份每项 0.35 元的估值。清单只计算扣除库存后仍需购买且有报价的食材。
+
+### 营养估算
+
+成分表沿用[《中国食物成分表》第六版的整理数据](https://github.com/Sanotsu/china-food-composition-data)与原有配料值，另补充 [USDA FoodData Central 的 SR Legacy 数据](https://fdc.nal.usda.gov/download-datasets/)。每条记录按 100 克可食部表示，`foodCode` 保留原编号，`FDC:` 前缀表示 USDA 记录，`builtin` 表示项目内置参考值。下载 2018 年 4 月的 SR Legacy CSV 压缩包后，运行 `python -B scripts/sync_nutrition.py 压缩包路径` 即可核验并更新这部分记录。
+
+每种食材的营养量等于每百克数值乘以配方克数再除以 100。先累加全菜，最后按人数平分。能量直接使用成分表的千卡值。供能比例参照[国家卫健委餐饮食品营养标识指南](https://www.nhc.gov.cn/cms-search/downFiles/36469b5d681c4f9d9523680c1990aaa5.pdf)，蛋白质、碳水、脂肪分别按每克 4、4、9 千卡计算。各来源的能量换算系数和碳水口径可能有差异，因此供能图只表示三者的相对占比，不能用图中的比例反推配方热量。[USDA 的说明](https://fdc.nal.usda.gov/Foundation_Foods_Documentation/)介绍了通用系数和食物专用系数的区别。生熟和干湿形态分别匹配，例如 100 克熟米饭约 130 千卡，100 克生大米约 346 千卡。
+
+配方克重按可食部分处理，带骨、带壳的毛重、剩下的油和没喝完的汤都会让估算与实际摄入有差异。只有全部用料匹配时才把营养值用于推荐。配料缺失时，详情列出已知部分和未计入的食材。主料缺失时不显示数值。
 
 ## 计时与原生能力
 
@@ -198,7 +212,7 @@ Android 的在线搜谱还需在 [api_client.js](../frontend/scripts/services/ap
 运行 `npm run check:style` 检查自研源码。Python 通过语法树检查，JavaScript、TypeScript、Java 和 PowerShell 按常见语法和注释规则检查。第三方库、构建产物和独立集群研究目录不参与。功能测试仍从 `npm test` 和 `npm run test:mobile` 进入。
 
 - 修改家用配方后，运行 `python -B scripts/refresh_guides.py`，一并更新应用里的菜谱和[家用菜谱手册](beginner_recipes.md)。
-- 更新菜价周报用 `npm run prices`，生成桌面图标用 `npm run render:icon`。重绘动作短片需要 FFmpeg 和 libx264。只改了炒蛋和慢炖时，运行 `npm run render:motions -- egg simmer` 即可。
+- 更新菜价用 `npm run prices`，生成桌面图标用 `npm run render:icon`。重绘动作短片需要 FFmpeg 和 libx264。只改了炒蛋和慢炖时，运行 `npm run render:motions -- egg simmer` 即可。
 - 小改动递增补丁版本（如 `1.0.0 → 1.0.1`），新增功能递增次版本（如 `1.0.0 → 1.1.0`）。同步更新 [package.json](../package.json)、[package-lock.json](../package-lock.json)，并将 [Android 版本编号](../android/app/build.gradle) `versionCode` 加 1。
 ### 正式发布
 

@@ -49,6 +49,9 @@ DishPoise/
 ├── scripts/
 │   ├── build_cloud_tutorial.py        打包云端教程检查模块
 │   ├── dev_server.py                 启动本地网页和接口服务
+│   ├── market_sources.py             三地监测表的食材名称和编号
+│   ├── sync_prices.py                更新零售参考价
+│   ├── sync_nutrition.py             导入并合并食物成分数据
 │   ├── setup_local_ai.py             下载并校验本机模型和推理程序
 │   ├── data/                         两人份配方和数据许可
 │   ├── recipe_sources/               川菜、下厨房、食用手册的原始资料解析

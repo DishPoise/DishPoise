@@ -141,7 +141,7 @@ function wrapLibraryRecipeEntry(recipe, userProfile, marketPrices, servings) {
     averageDeltaPercent: costInfo.averageDeltaPercent,
     perServingKcal: nutritionInfo.perServingKcal,
     hasNutritionData: nutritionInfo.hasReliableData,
-    proteinGrams: nutritionInfo.proteinGrams
+    perServingProtein: nutritionInfo.perServingProtein
   };
 }
 
@@ -184,7 +184,7 @@ function formatRecipeCostLabel(entry) {
   if (!entry || !entry.hasPriceEstimate || entry.estimatedYuan === null || entry.estimatedYuan === undefined) {
     return "待估价";
   }
-  return "¥" + Number(entry.estimatedYuan).toFixed(1);
+  return "¥" + Number(entry.estimatedYuan).toFixed(2);
 }
 
 /* 每个自动选菜入口都要求有文字做法，并排除导入时标记为待补的菜谱 */

@@ -100,6 +100,10 @@ Source: https://huggingface.co/datasets/xzm1999/XiaChuFang_Recipe_Corpus
 === China Food Composition Standard Edition (6th Ed.) ===
 Source: https://github.com/Sanotsu/china-food-composition-data (commit d15675c27582748307023b7ee7aca2a63fc52756)
 
+=== USDA FoodData Central · SR Legacy (April 2018) ===
+Source: https://fdc.nal.usda.gov/download-datasets/
+Dataset: FoodData_Central_sr_legacy_food_csv_2018-04.zip
+
 === EveryDay Food · MIT ===
 Source: https://github.com/Jiayu-zheng1/EveryDay_Food/tree/02a54789f23bad9790d5c66b8cc10916e084afa8
 两人份家用做法由饭事有谱重新编写

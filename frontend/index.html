@@ -14,7 +14,7 @@
   <link rel="preload" href="assets/fonts/KitchenBrush.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
-  <link rel="stylesheet" href="styles/app_custom.css?v=1.22.0">
+  <link rel="stylesheet" href="styles/app_custom.css?v=1.23.0">
   <link rel="stylesheet" href="styles/page_details.css?v=1.22.0">
   <link rel="stylesheet" href="styles/kitchen.css?v=1.22.0">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.14.1">
@@ -386,7 +386,7 @@
                   </div>
                   <div class="recipe-row-sub">
                     {{ getRecipeMinutesLabel(entry.recipe) }} · {{ entry.recipe.difficultyLabel || '家常做法' }}<span
-                      v-if="entry.hasNutritionData"> · {{ entry.perServingKcal }}千卡</span>
+                      v-if="entry.hasNutritionData"> · {{ entry.perServingKcal }} 千卡/人</span>
                   </div>
                   <div v-if="cookedCounts.has(entry.recipe.id)" class="cooked-summary">
                     做过 {{ cookedCounts.get(entry.recipe.id) }} 次
@@ -634,31 +634,38 @@
               <van-icon name="location-o" size="12"></van-icon>
               <span>{{ accountRegionDisplayText }}</span>
             </span>
-            <span class="market-source-date">
-              <a :href="marketUrl" target="_blank" rel="noopener">石家庄零售周报</a>
-              {{ marketPriceDate }}
-            </span>
+            <span class="market-source-date">{{ marketPrices.length }} 种参考价</span>
           </div>
           <button type="button" class="market-region-switch-btn" @click="handleOpenRegionSetting">
             切换地区
           </button>
         </div>
-        <p class="helper market-note">石家庄零售周报 · 优先用你记录的价格</p>
-        <van-tabs v-model:active="marketCategory" line-width="20">
+        <details class="price-sources">
+          <summary>先用自录价，再参考各地零售价</summary>
+          <a v-for="report in reports" :key="report.source" :href="report.url" target="_blank" rel="noopener">
+            {{ report.city }} · {{ report.date }} · {{ report.items.length }} 种
+          </a>
+        </details>
+        <input v-model="marketSearch" class="price-search" type="search" aria-label="搜索菜价" placeholder="查食材价格，比如西兰花">
+        <van-tabs v-model:active="marketCategory" shrink line-width="20">
           <van-tab name="all" title="全部"></van-tab>
           <van-tab name="veg" title="鲜蔬"></van-tab>
           <van-tab name="meat" title="肉禽鲜"></van-tab>
           <van-tab name="egg" title="蛋类"></van-tab>
+          <van-tab name="grain" title="粮豆"></van-tab>
+          <van-tab name="fruit" title="水果"></van-tab>
+          <van-tab name="seasoning" title="调味"></van-tab>
         </van-tabs>
 
         <div class="market-grid">
-          <div class="ledger-heading"><span>食材</span><span>每斤</span><span>涨跌</span></div>
+          <div class="ledger-heading"><span>食材</span><span>每斤</span><span>比上周</span></div>
+          <p v-if="!filteredMarketPrices.length" class="helper">这个分类下没有匹配的报价</p>
           <div v-for="item in filteredMarketPrices" :key="item.id" class="ledger-line">
             <button class="market-tile" :aria-pressed="selectedMarketIngredientId === item.id"
               @click="handleToggleMarketFilter(item.id)">
-              <span>{{ item.name }}<small v-if="personalPrices[item.id]">{{ item.tag }}</small></span>
+              <span>{{ item.name }}<small>{{ item.tag }}</small></span>
               <span class="num-tabular">¥{{ item.pricePerJin.toFixed(2) }}</span>
-              <span v-if="!item.personalOnly" class="num-tabular price-change"
+              <span v-if="Number.isFinite(item.changePercent)" class="num-tabular price-change"
                 :style="{ color: getPriceDeltaColor(item.changePercent) }">
                 {{ formatPriceDeltaText(item.changePercent) }}
               </span>
@@ -676,6 +683,7 @@
         </div>
 
         <div class="recipe-list-wrap">
+          <p v-if="!marketEntries.length" class="helper">暂时没有匹配的菜谱</p>
           <div v-for="entry in marketEntries" :key="entry.recipe.id" class="recipe-swipe-card" data-press-feedback
             @click="handleOpenRecipe(entry.recipe.id)">
             <div class="recipe-row-inner">
@@ -687,7 +695,7 @@
                 </div>
                 <div class="recipe-row-sub">
                   {{ getRecipeMinutesLabel(entry.recipe) }}<span v-if="entry.hasNutritionData"> · {{
-                    entry.perServingKcal }}千卡/人</span>
+                    entry.perServingKcal }} 千卡/人</span>
                 </div>
               </div>
               <div class="recipe-row-right">
@@ -831,8 +839,15 @@
             <van-checkbox :model-value="isPrepChecked(ing.id)" checked-color="var(--leaf)"
               :aria-label="'已备好' + ing.name" @update:model-value="handleTogglePrepChecked(ing.id)"></van-checkbox>
           </div>
-          <details v-if="activeNutrition.hasReliableData" class="nutrition-fold">
-            <summary>营养参考 <span>{{ activeNutrition.perServingKcal }} 千卡 / 人</span></summary>
+          <details v-if="activeNutrition.hasReliableData || activeNutrition.partial" class="nutrition-fold">
+            <summary>
+              <strong v-if="activeNutrition.partial">已知食材小计</strong>
+              <strong v-else>营养参考</strong>
+              <span>约 {{ activeNutrition.perServingKcal }} 千卡/人</span>
+            </summary>
+            <p v-if="activeNutrition.partial" class="helper">未计入{{ activeNutrition.missing.join("、") }}</p>
+            <p class="helper">按配方投料平分给 {{ currentServings }} 人，未扣除剩下的油和汤汁</p>
+            <p class="helper">三大营养素供能占比</p>
             <div>
               <!-- 三大营养素比例条 -->
               <div>
@@ -854,21 +869,22 @@
                   <div class="macro-name">千卡/人</div>
                 </div>
                 <div class="macro-box">
-                  <div class="macro-num">{{ activeNutrition.proteinGrams }}g</div>
-                  <div class="macro-name">总蛋白</div>
+                  <div class="macro-num">{{ activeNutrition.perServingProtein.toFixed(1) }} 克</div>
+                  <div class="macro-name">蛋白质/人</div>
                 </div>
                 <div class="macro-box">
-                  <div class="macro-num">{{ activeNutrition.carbsGrams }}g</div>
-                  <div class="macro-name">总碳水</div>
+                  <div class="macro-num">{{ activeNutrition.perServingCarbs.toFixed(1) }} 克</div>
+                  <div class="macro-name">碳水/人</div>
                 </div>
                 <div class="macro-box">
-                  <div class="macro-num">{{ activeNutrition.fatGrams }}g</div>
-                  <div class="macro-name">总脂肪</div>
+                  <div class="macro-num">{{ activeNutrition.perServingFat.toFixed(1) }} 克</div>
+                  <div class="macro-name">脂肪/人</div>
                 </div>
               </div>
             </div>
           </details>
-          <p v-else class="cook-nutrition-placeholder">暂无营养估算</p>
+          <p v-else class="cook-nutrition-placeholder">暂无营养估算<span
+            v-if="activeNutrition.missing.length"> · 缺少{{ activeNutrition.missing.join("、") }}的用量或成分</span></p>
         </section>
 
         <!-- 交互式分步灶台操作卡 -->
@@ -2098,8 +2114,9 @@
 
         <div>
           <div class="scan-ingredient-title">选择对应食材</div>
-          <div class="btn-grid-4">
-            <button v-for="mp in scanOptions" :key="mp.id" type="button" class="scan-ing-chip"
+          <input v-model="scanSearch" @input="scanForm.ingredientId = ''" class="price-search" type="search" aria-label="查找价签食材" placeholder="输入食材名称">
+          <div class="btn-grid-4 scan-options">
+            <button v-for="mp in scanMatches" :key="mp.id" type="button" class="scan-ing-chip"
               :class="{ 'is-active': scanForm.ingredientId === mp.id }" @click="handleSelectScanIngredient(mp.id)">
               {{ mp.name }}
             </button>
@@ -2114,9 +2131,9 @@
         </van-cell-group>
 
         <div class="scan-result-bar">
-          <span class="field-title">每斤单价</span>
+          <span class="field-title">{{ scanName }} 每斤单价</span>
           <span class="num-tabular popup-value">
-            ¥{{ scanConvertedPrice.toFixed(1) }} / 斤
+            ¥{{ scanConvertedPrice.toFixed(2) }} / 斤
           </span>
         </div>
 
@@ -2157,9 +2174,9 @@
   <script src="libs/vant.min.js?v=20261212m"></script>
 
   <!-- 离线基准数据与分层菜谱库 -->
-  <script src="data/market_prices.js?v=20261212m"></script>
+  <script src="data/market_prices.js?v=1.23.0"></script>
   <script src="data/ingredient_aliases.js?v=20261212m"></script>
-  <script src="data/nutrition_table.js?v=20261212m"></script>
+  <script src="data/nutrition_table.js?v=1.23.0"></script>
   <script src="data/kitchen_units.js?v=20261212m"></script>
   <script src="data/recipes.js?v=1.20.0"></script>
   <script src="data/recipe_guides.js?v=20261212m"></script>
@@ -2168,26 +2185,26 @@
 
   <script src="data/photo_credits.js"></script>
   <script src="scripts/services/kitchen_context.js?v=1.22.1"></script>
-  <script src="scripts/services/kitchen_flow.js?v=1.22.1"></script>
+  <script src="scripts/services/kitchen_flow.js?v=1.23.0"></script>
   <script src="scripts/services/kitchen_service.js?v=1.22.1"></script>
   <script src="scripts/services/recipe_picks.js?v=1.17.0"></script>
   <script src="data/request_rules.js?v=1.22.1"></script>
   <script src="scripts/services/search_intent.js?v=1.22.1"></script>
-  <script src="scripts/services/tag_reader.js"></script>
+  <script src="scripts/services/tag_reader.js?v=1.23.0"></script>
 
   <!-- 核心业务与持久化服务 -->
   <script src="scripts/services/heat_guide.js?v=1.14.0"></script>
   <script src="scripts/services/cooking_motion.js?v=1.14.0"></script>
   <script src="scripts/services/measure_service.js?v=1.17.0"></script>
-  <script src="scripts/services/nutrition_service.js?v=1.22.1"></script>
+  <script src="scripts/services/nutrition_service.js?v=1.23.0"></script>
   <script src="scripts/services/recipe_interests.js?v=1.22.1"></script>
-  <script src="scripts/services/recipe_ranking.js?v=1.22.0"></script>
+  <script src="scripts/services/recipe_ranking.js?v=1.23.0"></script>
   <script src="data/creation_rules.js?v=1.15.0"></script>
-  <script src="scripts/services/taste_engine.js?v=1.22.1"></script>
+  <script src="scripts/services/taste_engine.js?v=1.23.0"></script>
   <script src="scripts/services/taste_preferences.js?v=1.22.1"></script>
   <script src="scripts/services/reminder_access.js?v=1.16.1"></script>
   <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
-  <script src="scripts/services/recipe_service.js?v=1.20.0"></script>
+  <script src="scripts/services/recipe_service.js?v=1.23.0"></script>
   <script src="scripts/services/cover_service.js?v=1.20.0"></script>
   <script src="scripts/services/editor_service.js?v=1.22.1"></script>
   <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
@@ -2197,7 +2214,8 @@
   <script src="scripts/services/creation_recipe.js?v=1.15.0"></script>
   <script src="scripts/services/tutorial_import.js?v=1.11.0"></script>
   <script src="scripts/services/creation_client.js?v=1.22.2"></script>
-  <script src="scripts/services/market_service.js?v=1.22.1"></script>
+  <script src="scripts/services/market_reports.js?v=1.23.0"></script>
+  <script src="scripts/services/market_service.js?v=1.23.0"></script>
   <script src="scripts/services/api_client.js?v=1.22.1"></script>
   <script src="scripts/services/cloud_account.js?v=1.16.2"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.22.1"></script>
@@ -2218,7 +2236,7 @@
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.22.1"></script>
   <script src="scripts/views/meal_reminders.js?v=1.22.0"></script>
-  <script src="scripts/views/kitchen_flow.js?v=1.22.1"></script>
+  <script src="scripts/views/kitchen_flow.js?v=1.23.0"></script>
   <script src="scripts/views/kitchen_tools.js?v=1.22.1"></script>
   <script src="scripts/views/kitchen.js?v=1.22.1"></script>
   <script src="scripts/views/navigation.js?v=1.22.1"></script>
@@ -2229,7 +2247,7 @@
   <script src="scripts/views/tutorial.js?v=1.19.0"></script>
   <script src="scripts/views/creation.js?v=1.22.2"></script>
   <script src="scripts/views/food_picker.js?v=1.19.0"></script>
-  <script src="scripts/views/market.js?v=1.22.1"></script>
+  <script src="scripts/views/market.js?v=1.23.0"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
   <script src="scripts/views/cooking.js?v=1.21.0"></script>

@@ -80,11 +80,14 @@ function parsePriceTag(rawText, market) {
     }
   }
   var normalized = normalizeSearchWords(text);
+  // 先认出“小番茄”和“猪大排”等完整品名，再考虑较短的名称
+  var longest = 0;
   for (var index = 0; index < market.length; index = index + 1) {
     var item = market[index];
-    if (normalized.includes(normalizeSearchWords(item.name))) {
+    var name = normalizeSearchWords(item.name);
+    if (name.length > longest && normalized.includes(name)) {
       result.ingredientId = item.id;
-      break;
+      longest = name.length;
     }
   }
   return result;

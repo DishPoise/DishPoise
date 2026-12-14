@@ -25,7 +25,7 @@ CSV_NUTRITION_ITEMS = [
     ("pork_lean", "瘦猪肉", "081110"),
     ("pork_fat_lean", "猪肉", "081101x"),
     ("pork_belly", "五花肉", "081107"),
-    ("pork_ribs", "猪肋排", "081105"),
+    ("pork_ribs", "猪肋排", "081131"),
     ("pork_chop", "猪大排", "081114"),
     ("pork_trotter", "猪蹄", "081116"),
     ("pork_hock", "猪肘", "081109"),
@@ -74,7 +74,7 @@ CSV_NUTRITION_ITEMS = [
     ("river_shrimp", "河虾", "122108"),
     ("prawn", "对虾", "122106"),
     ("mantis_shrimp", "皮皮虾", "122119"),
-    ("dried_shrimp", "虾皮/海米", "122201"),
+    ("dried_shrimp", "海米", "122201"),
     ("crab", "海蟹", "123001"),
     ("river_crab", "河蟹", "123002"),
     ("clam", "蛤蜊", "124201x"),
@@ -189,12 +189,42 @@ CSV_NUTRITION_ITEMS = [
     ("sesame_oil", "香油", "192017"),
     ("olive_oil", "橄榄油", "192019"),
     ("lard", "猪油", "191007"),
-    "chili_oil_entry"
-]
-
-# 用纯正的元组补上辣椒油并确保全列表结构一致
-EXTRA_CSV_ITEM_LIST = CSV_NUTRITION_ITEMS[:-1] + [
-    ("chili_oil", "辣椒油", "192010")
+    ("chili_oil", "辣椒油", "192010"),
+    # 干货、浸泡后和鲜品的含水量不同，按称重时的状态分列
+    ("dry_wood_ear", "干木耳", "051013"),
+    ("soaked_hazel_mushroom", "水发榛蘑", "051027"),
+    ("soaked_kelp", "水发海带", "052004"),
+    ("fresh_lily", "鲜百合", "045409"),
+    ("green_radish", "青萝卜", "041113"),
+    ("wild_rice_stem", "茭白", "046007"),
+    ("yellow_chives", "韭黄", "044402"),
+    ("job_tears", "薏米", "019008"),
+    ("black_rice", "黑米", "012212"),
+    ("tofu_sheets", "千张", "031509"),
+    ("mock_chicken", "素鸡", "031522"),
+    ("pomelo", "柚子", "064301"),
+    ("hami_melon", "哈密瓜", "066103"),
+    ("lamb_leg", "羊腿肉", "083116"),
+    ("shrimp_skin", "虾皮", "122205"),
+    ("raisins", "葡萄干", "063107"),
+    ("black_carp", "青鱼", "121115"),
+    ("pomfret", "鲳鱼", "121233"),
+    ("pork_skin", "猪皮", "081130"),
+    ("pork_blood", "猪血", "081212"),
+    ("duck_wing", "鸭翅", "092106"),
+    ("arrowhead", "茨菇", "046001"),
+    ("cooked_almond", "熟杏仁", "071035"),
+    ("fresh_scallop", "鲜贝肉", "124113"),
+    ("dried_scallop", "干贝", "124112"),
+    ("yellow_garlic", "蒜黄", "044105"),
+    ("amaranth", "苋菜", "045319"),
+    ("hyacinth_bean", "扁豆", "042101"),
+    ("fried_gluten", "油面筋", "011502"),
+    ("baked_gluten", "烤麸", "031526"),
+    ("fried_peanut", "炒花生仁", "072005"),
+    ("pine_nut", "松子仁", "071013"),
+    ("broad_bean", "鲜蚕豆", "042102"),
+    ("shepherd_purse", "荠菜", "045323")
 ]
 
 # 以下调料用于食材识别和量具换算，营养数据取自成分表
