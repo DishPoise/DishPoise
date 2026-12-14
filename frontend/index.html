@@ -10,7 +10,7 @@
   <link rel="preload" href="assets/fonts/KitchenBrush.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
-  <link rel="stylesheet" href="styles/app_custom.css?v=1.19.0">
+  <link rel="stylesheet" href="styles/app_custom.css?v=1.20.0">
   <link rel="stylesheet" href="styles/page_details.css?v=1.16.2">
   <link rel="stylesheet" href="styles/kitchen.css?v=1.17.0">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.14.1">
@@ -374,6 +374,9 @@
                     {{ getRecipeMinutesLabel(entry.recipe) }} · {{ entry.recipe.difficultyLabel || '家常做法' }}<span
                       v-if="entry.hasNutritionData"> · {{ entry.perServingKcal }}千卡</span>
                   </div>
+                  <div v-if="cookedCounts.has(entry.recipe.id)" class="cooked-summary">
+                    做过 {{ cookedCounts.get(entry.recipe.id) }} 次
+                  </div>
                   <div v-if="entry.recipe.reviewReason && entry.recipe.steps.length" class="recipe-review">{{
                     entry.recipe.reviewReason }}</div>
                   <div v-if="stock.length && entry.stockMatch" class="stock-hint">
@@ -710,16 +713,14 @@
             <span v-if="activeRecipeCost.hasPriceEstimate">约 {{ getRecipeCostLabel(activeRecipeCost) }}</span>
             <span v-if="activeNutrition.hasReliableData">{{ activeNutrition.perServingKcal }} 千卡/人</span>
           </div>
-          <div class="dish-marks" role="group" aria-label="标记喜好">
-            <button type="button" aria-label="爱吃" :aria-pressed="markedDish('likedDishIds', activeRecipe.id)"
-              @click="toggleDishMark('likedDishIds', activeRecipe.id)">
-              <van-icon name="like-o"></van-icon>爱吃
-            </button>
-            <button type="button" aria-label="爱做" :aria-pressed="markedDish('enjoyedCookingIds', activeRecipe.id)"
-              @click="toggleDishMark('enjoyedCookingIds', activeRecipe.id)">
-              <van-icon name="fire-o"></van-icon>爱做
-            </button>
-          </div>
+          <button type="button" class="cooked-action" :class="{ 'is-done': cookedCounts.has(activeRecipe.id) }"
+            @click="markCooked">
+            <template v-if="cookedCounts.has(activeRecipe.id)">
+              <van-icon name="success"></van-icon>做过 {{ cookedCounts.get(activeRecipe.id) }} 次
+              <van-icon name="arrow"></van-icon>
+            </template>
+            <template v-else><van-icon name="plus"></van-icon>做过</template>
+          </button>
           <p v-if="activeRecipe.tutorialVersion" class="creation-note">AI 自创 · 确认食材熟透再出锅</p>
           <p v-if="activeRecipe.reviewReason && activeRecipe.steps.length" class="recipe-review">{{
             activeRecipe.reviewReason }} · 可改编为私房菜补全做法</p>
@@ -1089,7 +1090,7 @@
               <button type="button" :aria-pressed="userTasteProfile.learnFromMeals === false" @click="changeLearning(false)">初始推荐</button>
             </div>
             <p v-if="userTasteProfile.learnFromMeals === false">只按当前设置和库存挑菜，保留喜好和记录，暂停学习</p>
-            <p v-else>标记「爱吃」会多推荐相同主料，标记「爱做」会多推荐相似做法。做完私房菜或留下评价也会影响推荐</p>
+            <p v-else>根据做过的菜和评价，推荐主料或做法相近的菜</p>
           </div>
           <section v-show="personalized" class="taste-panel" aria-label="口味偏好">
             <div class="taste-line taste-heading">
@@ -1151,7 +1152,7 @@
           </van-cell-group>
 
           <div ref="mealJournal" class="meal-journal">
-            <van-cell-group v-if="activeRecipe && !customMealSaved" inset title="这顿吃得怎么样？">
+            <van-cell-group v-if="activeRecipe && !finishedMealSaved" inset title="这顿吃得怎么样？">
               <div class="feedback-form">
                 <div class="feedback-header">
                   <img :src="getRecipeCoverImage(activeRecipe)" @error="useCoverFallback($event, activeRecipe)" :alt="activeRecipe.name" class="feedback-cover">
@@ -1167,7 +1168,8 @@
                   aria-label="这次下厨的心得" placeholder="写点心得（选填）"></textarea>
                 <md-text preview :text="draftReflection"></md-text>
                 <van-button type="primary" block round size="small" @click="handleSubmitCookingFeedback">
-                  记录这顿饭
+                  <span v-if="cookedCounts.has(activeRecipe.id)">再记一顿</span>
+                  <span v-else>记录这顿饭</span>
                 </van-button>
               </div>
             </van-cell-group>
@@ -1179,11 +1181,11 @@
                   @click="askDeleteHistory()">清空记录</button>
               </div>
               <p v-if="!cookHistory.length" class="history-empty">还没有下厨记录</p>
-              <article v-for="row in historyRows" :key="row.key" class="history-entry">
+              <article v-for="row in historyRows" :key="row.key" class="history-entry" :data-dish="row.record.recipeId">
                 <div class="history-heading">
                   <button v-if="dishIndex[row.record.recipeId]" type="button" class="history-recipe"
                     @click="handleOpenRecipe(row.record.recipeId)">
-                    <md-text inline :text="row.record.nameMarkdown || row.record.recipeName"></md-text> <van-icon
+                    <md-text inline :text="row.title"></md-text> <van-icon
                       name="arrow"></van-icon>
                   </button>
                   <strong v-else><md-text inline
@@ -2010,10 +2012,10 @@
   <script src="data/ingredient_aliases.js?v=20261212m"></script>
   <script src="data/nutrition_table.js?v=20261212m"></script>
   <script src="data/kitchen_units.js?v=20261212m"></script>
-  <script src="data/recipes.js?v=1.17.0"></script>
+  <script src="data/recipes.js?v=1.20.0"></script>
   <script src="data/recipe_guides.js?v=20261212m"></script>
-  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.19.0"></script>
-  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.19.0"></script>
+  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.20.0"></script>
+  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.20.0"></script>
 
   <script src="data/photo_credits.js"></script>
   <script src="scripts/services/kitchen_service.js?v=1.15.0"></script>
@@ -2026,15 +2028,15 @@
   <script src="scripts/services/cooking_motion.js?v=1.14.0"></script>
   <script src="scripts/services/measure_service.js?v=1.17.0"></script>
   <script src="scripts/services/nutrition_service.js?v=1.15.0"></script>
-  <script src="scripts/services/recipe_interests.js?v=1.18.0"></script>
+  <script src="scripts/services/recipe_interests.js?v=1.20.0"></script>
   <script src="scripts/services/recipe_ranking.js?v=1.18.0"></script>
   <script src="data/creation_rules.js?v=1.15.0"></script>
   <script src="scripts/services/taste_engine.js?v=1.18.0"></script>
   <script src="scripts/services/taste_preferences.js?v=1.18.0"></script>
   <script src="scripts/services/reminder_access.js?v=1.16.1"></script>
   <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
-  <script src="scripts/services/recipe_service.js?v=1.19.0"></script>
-  <script src="scripts/services/cover_service.js?v=1.19.0"></script>
+  <script src="scripts/services/recipe_service.js?v=1.20.0"></script>
+  <script src="scripts/services/cover_service.js?v=1.20.0"></script>
   <script src="scripts/services/editor_service.js?v=1.14.0"></script>
   <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
   <script src="data/creation_foods.js?v=1.12.0"></script>
@@ -2046,9 +2048,9 @@
   <script src="scripts/services/market_service.js?v=1.15.0"></script>
   <script src="scripts/services/api_client.js?v=20261212m"></script>
   <script src="scripts/services/cloud_account.js?v=1.16.2"></script>
-  <script src="scripts/services/ai_recipe_resolver.js?v=1.16.2"></script>
+  <script src="scripts/services/ai_recipe_resolver.js?v=1.20.0"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.19.0"></script>
+  <script src="scripts/services/storage_service.js?v=1.20.0"></script>
   <script src="scripts/services/kitchen_extra_schema.js?v=1.15.0"></script>
   <script src="scripts/services/kitchen_extras.js?v=1.15.0"></script>
   <script src="scripts/services/kitchen_merge.js?v=1.18.0"></script>
@@ -2062,11 +2064,11 @@
   <script src="scripts/views/press_feedback.js?v=20261212m"></script>
 
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
-  <script src="scripts/views/library.js?v=1.18.0"></script>
+  <script src="scripts/views/library.js?v=1.20.0"></script>
   <script src="scripts/views/kitchen.js?v=1.18.0"></script>
   <script src="scripts/views/navigation.js?v=1.14.1"></script>
   <script src="scripts/views/updates.js?v=1.16.1"></script>
-  <script src="scripts/views/home.js?v=1.19.0"></script>
+  <script src="scripts/views/home.js?v=1.20.0"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.19.0"></script>
   <script src="scripts/views/creation.js?v=1.19.0"></script>
@@ -2074,20 +2076,20 @@
   <script src="scripts/views/market.js?v=1.19.0"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
-  <script src="scripts/views/cooking.js?v=1.19.0"></script>
-  <script src="scripts/views/timer.js?v=1.18.0"></script>
+  <script src="scripts/views/cooking.js?v=1.20.0"></script>
+  <script src="scripts/views/timer.js?v=1.20.0"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/meal_rating.js?v=1.18.0"></script>
-  <script src="scripts/views/taste.js?v=1.18.0"></script>
-  <script src="scripts/views/history.js?v=1.14.0"></script>
+  <script src="scripts/views/taste.js?v=1.20.0"></script>
+  <script src="scripts/views/history.js?v=1.20.0"></script>
   <script src="scripts/views/kitchen_backup.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_extras.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.16.2"></script>
   <script src="scripts/views/account.js?v=1.19.0"></script>
   <script src="scripts/views/profile.js?v=1.19.0"></script>
   <script src="scripts/views/region.js?v=1.19.0"></script>
-  <script src="scripts/views/editor.js?v=1.16.2"></script>
+  <script src="scripts/views/editor.js?v=1.20.0"></script>
   <script src="scripts/app.js?v=1.19.0"></script>
 </body>
 

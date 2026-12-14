@@ -137,7 +137,9 @@ def build_step(source, foods, main, catalog):
 def apply_guide(recipe, catalog):
     """用家用版替换跟做步骤，保留来源、原始编号和原方链接"""
     guide = GUIDES[recipe["id"]]
-    if recipe["name"] not in (guide["name"], guide.get("displayName")):
+    valid_names = [guide["name"], guide.get("displayName")]
+    valid_names.extend(guide.get("aliases", []))
+    if recipe["name"] not in valid_names:
         raise ValueError("编号对应的菜名已改变：" + recipe["name"])
     foods = {}
     steps = []

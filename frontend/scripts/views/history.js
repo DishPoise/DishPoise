@@ -25,6 +25,46 @@ function createHistoryView() {
     }
   }
 
+  /* 按菜谱编号计数，同名菜的做法不同，做过的次数也要分开 */
+  function cookedCounts() {
+    var counts = new Map();
+    for (var record of this.cookHistory) {
+      var count = counts.get(record.recipeId) || 0;
+      counts.set(record.recipeId, count + 1);
+    }
+    return counts;
+  }
+
+  /* 展开到这道菜最近一次下厨的位置，已有心得可以在原处编辑或删除 */
+  function openDishHistory(id) {
+    var page = this;
+    var position = 0;
+    for (var record of this.cookHistory) {
+      if (record.recipeId === id) {
+        break;
+      }
+      position = position + 1;
+    }
+    this.historyLimit = Math.max(this.historyLimit, position + 1);
+    this.activeTab = "profile";
+    this.profileSubPage = "main";
+    window.requestAnimationFrame(scrollToRecord);
+
+    /* 等个人页面恢复滚动位置，再定位到所选菜谱 */
+    function scrollToRecord() {
+      var journal = page.$refs.mealJournal;
+      if (!journal) {
+        return;
+      }
+      for (var row of journal.querySelectorAll(".history-entry")) {
+        if (row.dataset.dish === id) {
+          row.scrollIntoView({ block: "center" });
+          break;
+        }
+      }
+    }
+  }
+
   /* 复用云同步使用的编号，区分同一天做的同一道菜 */
   function historyRows() {
     var indexed = indexKitchenHistory(this.cookHistory);
@@ -47,7 +87,13 @@ function createHistoryView() {
       if (!record.stars && (!record.feedbackLabel || record.feedbackLabel === "只评星级")) {
         labels.push("未评价");
       }
-      rows.push({ key: key, record: record, summary: labels.join(" · ") });
+      // 内置菜改名后沿用新版标题，私房菜的历史仍保留当时填写的名称
+      var title = record.nameMarkdown || record.recipeName;
+      var dish = this.dishIndex[record.recipeId];
+      if (dish && !dish.isCustom && dish.aliases && dish.aliases.includes(record.recipeName)) {
+        title = dish.name;
+      }
+      rows.push({ key: key, record: record, title: title, summary: labels.join(" · ") });
     }
     return rows;
   }
@@ -177,13 +223,14 @@ function createHistoryView() {
 
   return {
     data: historyState,
-    computed: { historyRows: historyRows },
+    computed: { historyRows: historyRows, cookedCounts: cookedCounts },
     watch: {
       "accountState.username": closeReflection,
       kitchenEnabled: closeReflection
     },
     methods: {
       showMealJournal: showMealJournal,
+      openDishHistory: openDishHistory,
       moreHistory: moreHistory,
       closeReflection: closeReflection,
       editReflection: editReflection,

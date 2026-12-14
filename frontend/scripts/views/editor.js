@@ -94,8 +94,9 @@ function createEditorView() {
    */
   function methodOpenEditRecipe(recipe) {
     this.editorMode = "edit";
-    this.editorForm = createEditorFormFromRecipe(recipe);
-    this.aiAssist = createRecipeSearchState(recipe.name);
+    var source = findRecipeInList(this.recipes, recipe.id) || recipe;
+    this.editorForm = createEditorFormFromRecipe(source);
+    this.aiAssist = createRecipeSearchState(source.name);
     this.showEditorPopup = true;
   }
 

@@ -321,8 +321,8 @@ function createTimerView() {
       return;
     }
     this.focusCooking = false;
-    if (this.activeRecipe.isCustom && this.activeTab === "cook") {
-      this.finishCustomMeal();
+    if (this.activeTab === "cook") {
+      this.finishMeal();
     }
     this.activeTab = "profile";
     this.profileSubPage = "main";

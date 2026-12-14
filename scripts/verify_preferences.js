@@ -103,7 +103,7 @@ function verifyConflict(app, base) {
   assert.equal(chosen.notes.tomato_egg, "改用小锅");
 }
 
-/* 让两道菜只共享一种特征，分开检查爱吃、爱做和做完私房菜的影响 */
+/* 分开核对同主料与同做法，旧版的喜好不能当作真实下厨记录 */
 function verifyInterests(app) {
   var original = app.clonePlainData(app.RECIPES_DATA[0]);
   original.id = "custom_test";
@@ -120,19 +120,10 @@ function verifyInterests(app) {
   var dishes = [original, sameFood, sameMethod];
   var taste = app.emptyKitchen().taste;
   var profileView = app.createTasteView();
-  var page = { userTasteProfile: taste, markedDish: profileView.methods.markedDish };
-  var toggle = profileView.methods.toggleDishMark;
-  toggle.call(page, "likedDishIds", original.id);
-  var liked = app.collectInterests(page.userTasteProfile, dishes, []);
-  assert.ok(app.interestBonus(sameFood, liked) > 0);
-  assert.equal(app.interestBonus(sameMethod, liked), 0);
-  toggle.call(page, "enjoyedCookingIds", original.id);
-  var both = app.collectInterests(page.userTasteProfile, dishes, []);
-  assert.ok(app.interestBonus(sameMethod, both) > 0);
-  assert.ok(app.interestBonus(original, both) <= app.INTEREST_RULES.maxBonus);
-  toggle.call(page, "likedDishIds", original.id);
-  toggle.call(page, "enjoyedCookingIds", original.id);
-  assert.equal(app.collectInterests(page.userTasteProfile, dishes, []), null);
+  var page = { userTasteProfile: taste };
+  taste.likedDishIds = [original.id];
+  taste.enjoyedCookingIds = [original.id];
+  assert.equal(app.collectInterests(taste, dishes, []), null);
 
   // 用实际的完菜入口保存一次未打星的私房菜，避免只验证手工构造的信号
   page.cookHistory = [];
@@ -145,7 +136,7 @@ function verifyInterests(app) {
   profileView.methods.handleSubmitCookingFeedback.call(page);
   var history = page.cookHistory;
   assert.equal(history[0].stars, null);
-  assert.ok(history[0].learnCustom);
+  assert.equal(history[0].recipeId, original.id);
   var options = { history: history };
   var ranked = app.rankRecipesForUser(dishes, page.userTasteProfile, [], "", options);
   for (var entry of ranked) {
@@ -158,7 +149,10 @@ function verifyInterests(app) {
   assert.equal(app.collectInterests(page.userTasteProfile, dishes, history), null);
   history[0].stars = null;
 
-  toggle.call(page, "likedDishIds", original.id);
+  history[0].stars = 5;
+  var high = app.collectInterests(taste, dishes, history);
+  assert.ok(app.interestBonus(sameFood, high) > app.interestBonus(sameFood, learned));
+  assert.ok(app.interestBonus(sameMethod, high) > app.interestBonus(sameMethod, learned));
   profileView.methods.changeLearning.call(page, false);
   assert.equal(app.collectInterests(page.userTasteProfile, dishes, history), null);
   assert.equal(app.loadUserTasteProfile().learnFromMeals, false);
@@ -195,10 +189,41 @@ function verifyInterestMerge(app) {
   assert.equal(app.validKitchen(merged), false);
 }
 
+/* 重名只影响展示，编辑、云同步和做过次数仍按原始配方编号区分 */
+function verifyDishVersions(app) {
+  var library = app.createLibraryView().computed;
+  var first = { id: "custom_1", isCustom: true, name: "回锅肉", nameMarkdown: "**回锅肉**" };
+  var second = { id: "custom_2", isCustom: true, name: "回锅肉" };
+  var third = { id: "custom_3", isCustom: true, name: "回锅肉【青椒版】" };
+  var page = { recipes: [second, first, third], loadedLibraries: 2 };
+  var menu = library.modernRecipes.call(page);
+  var titles = new Set();
+  for (var recipe of menu) {
+    titles.add(recipe.name);
+  }
+  assert.equal(titles.size, menu.length);
+  assert.equal(menu[1].nameMarkdown, "**回锅肉**【私房版】");
+  assert.equal(menu[0].name, "回锅肉【私房2版】");
+  assert.equal(menu[2].name, "回锅肉【青椒私房版】");
+  assert.equal(first.name, "回锅肉");
+  assert.equal(first.nameMarkdown, "**回锅肉**");
+  var history = app.createHistoryView().computed;
+  var records = [{ recipeId: first.id }, { recipeId: first.id }];
+  var counts = history.cookedCounts.call({ cookHistory: records });
+  assert.equal(counts.get(first.id), 2);
+  var entries = [{ recipe: first }, { recipe: second }];
+  var cooked = app.filterHomeRecipeEntries(entries, "", "all", [], "全部", "cooked", counts);
+  assert.equal(cooked.length, 1);
+  assert.equal(cooked[0].recipe.id, first.id);
+  var cleared = history.cookedCounts.call({ cookHistory: [] });
+  assert.equal(cleared.size, 0);
+}
+
 /* 复用已加载的前端环境，避免重复解析整份菜谱 */
 function verifyPreferences(app) {
   verifyRanking(app);
   verifyInterests(app);
+  verifyDishVersions(app);
   verifyInterestMerge(app);
   var base = verifyExtension(app);
   verifyConflict(app, base);

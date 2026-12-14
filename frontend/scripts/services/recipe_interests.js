@@ -1,12 +1,9 @@
-/* 主动选择比一次下厨更有分量。同类菜只取最高分，反复做一道菜不会让同类占满首页 */
+/* 做过不一定喜欢。未评价时只给相似菜少量加分，明确好评的权重更高 */
 var INTEREST_RULES = {
-  likedDish: 14,
-  favoriteMethod: 10,
-  sameFood: 8,
-  sameMethod: 6,
+  ratedFood: 8,
+  ratedMethod: 6,
   cookedFood: 4,
   cookedMethod: 3,
-  maxBonus: 24,
   historyLimit: 30,
   // 菜名没写做法时才查动作，切配、调味和装盘不代表烹饪技法
   techniques: [
@@ -42,8 +39,9 @@ function mainFoodKeys(dish) {
 
 /* 优先使用菜名中写明的做法，例如先焯水再炒的菜仍属于炒菜 */
 function mainTechnique(dish) {
+  var name = recipeBaseTitle(dish.name);
   for (var technique of INTEREST_RULES.techniques) {
-    if (dish.name.includes(technique.word)) {
+    if (name.includes(technique.word)) {
       return technique.word;
     }
   }
@@ -60,76 +58,56 @@ function mainTechnique(dish) {
   return "";
 }
 
-/* 将手动标记和完成的私房菜分开统计，没打星也能留下做过的信号 */
+/* 只取每道菜最近一次允许学习的记录，修改或删除心得后直接按现有记录计算 */
 function collectInterests(profile, recipes, history) {
   if (!followsInterests(profile)) {
     return null;
   }
-  var liked = new Set(profile.likedDishIds || []);
-  var enjoyed = new Set(profile.enjoyedCookingIds || []);
-  var cooked = new Set();
-  var seen = new Set();
+  var latest = new Map();
   for (var record of history) {
-    if (seen.size >= INTEREST_RULES.historyLimit) {
+    if (latest.size >= INTEREST_RULES.historyLimit) {
       break;
     }
-    if (!record.learnCustom || seen.has(record.recipeId)) {
+    if (!record.skipLearning && !latest.has(record.recipeId)) {
+      latest.set(record.recipeId, record);
+    }
+  }
+  var foods = new Map();
+  var methods = new Map();
+  for (var dish of recipes) {
+    var meal = latest.get(dish.id);
+    if (!meal || (meal.stars && meal.stars < 4)) {
       continue;
     }
-    seen.add(record.recipeId);
-    // 只采纳最近一次体验，低星菜不因完成过就获得正向加分
-    if (!record.stars || record.stars >= 4) {
-      cooked.add(record.recipeId);
+    var foodBonus = INTEREST_RULES.cookedFood;
+    var methodBonus = INTEREST_RULES.cookedMethod;
+    if (meal.stars >= 4) {
+      foodBonus = INTEREST_RULES.ratedFood;
+      methodBonus = INTEREST_RULES.ratedMethod;
+    }
+    for (var key of mainFoodKeys(dish)) {
+      foods.set(key, Math.max(foods.get(key) || 0, foodBonus));
+    }
+    var method = mainTechnique(dish);
+    if (method) {
+      methods.set(method, Math.max(methods.get(method) || 0, methodBonus));
     }
   }
-  if (!liked.size && !enjoyed.size && !cooked.size) {
+  if (!foods.size && !methods.size) {
     return null;
   }
-  var foodPoints = new Map();
-  var methodPoints = new Map();
-  for (var dish of recipes) {
-    var completed = cooked.has(dish.id) && dish.isCustom;
-    if (completed || liked.has(dish.id)) {
-      var foodBonus = INTEREST_RULES.cookedFood;
-      if (liked.has(dish.id)) {
-        foodBonus = INTEREST_RULES.sameFood;
-      }
-      for (var key of mainFoodKeys(dish)) {
-        foodPoints.set(key, Math.max(foodPoints.get(key) || 0, foodBonus));
-      }
-    }
-    if (completed || enjoyed.has(dish.id)) {
-      var methodBonus = INTEREST_RULES.cookedMethod;
-      if (enjoyed.has(dish.id)) {
-        methodBonus = INTEREST_RULES.sameMethod;
-      }
-      var method = mainTechnique(dish);
-      if (method) {
-        methodPoints.set(method, Math.max(methodPoints.get(method) || 0, methodBonus));
-      }
-    }
-  }
-  return { liked: liked, enjoyed: enjoyed, foods: foodPoints, methods: methodPoints };
+  return { foods: foods, methods: methods };
 }
 
-/* 同一道菜的主料再多也只计一次，留出预算、口味和熟练度的影响空间 */
+/* 主料和做法各取一次最高分，反复做同一道菜不会让同类占满首页 */
 function interestBonus(dish, interests) {
   if (!interests) {
     return 0;
   }
   var food = 0;
-  if (interests.liked.has(dish.id)) {
-    food = INTEREST_RULES.likedDish;
-  } else if (interests.foods.size) {
-    for (var key of mainFoodKeys(dish)) {
-      food = Math.max(food, interests.foods.get(key) || 0);
-    }
+  for (var key of mainFoodKeys(dish)) {
+    food = Math.max(food, interests.foods.get(key) || 0);
   }
-  var method = 0;
-  if (interests.enjoyed.has(dish.id)) {
-    method = INTEREST_RULES.favoriteMethod;
-  } else if (interests.methods.size) {
-    method = interests.methods.get(mainTechnique(dish)) || 0;
-  }
-  return Math.min(INTEREST_RULES.maxBonus, food + method);
+  var method = interests.methods.get(mainTechnique(dish)) || 0;
+  return food + method;
 }

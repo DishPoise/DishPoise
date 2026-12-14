@@ -4,6 +4,7 @@ import json
 import os
 from threading import Thread
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import dev_server
@@ -44,6 +45,14 @@ def verify_catalog(root):
     for dish in dishes:
         assert dish.get("sourceType") != "historical"
     assert len(dishes) == 451
+    names = set()
+    for dish in dishes:
+        names.add(dish["name"].strip().casefold())
+    assert len(names) == len(dishes), "内置菜名重复，请按实际做法加版本名"
+    for old_name in ("蒜苗回锅肉", "^蒜苗回锅肉$"):
+        result = check_response(url + "?" + urlencode({"q": old_name}), 200)
+        assert result["total"] == 1
+        assert result["items"][0]["name"] == "回锅肉【蒜苗版】"
     check_response(url + "/daily_missing", 404)
     check_response(url + "/missing_recipe", 404)
     check_response(root + catalog_api.MARKET_PATH, 200)

@@ -99,118 +99,71 @@ function countMatchedMaterials(materialsList, recipeIngredients) {
   return hits;
 }
 
-/*
- * 在现有菜谱库中按菜名与别名检索是否已存在该菜
- * 参数 cleanName 为菜名，existingRecipes 为当前菜谱列表
- * 返回匹配的菜谱对象或 null
- */
-function matchExistingRecipeByNameOrAlias(cleanName, existingRecipes) {
-  if (cleanName.length === 0) {
-    return null;
+/* 按来源保留原来的检索顺序。离线菜谱分批加载，尚未读到的库稍后再查 */
+function searchSources(existingRecipes) {
+  var sources = [
+    { recipes: existingRecipes, label: "相似菜谱" },
+    { recipes: AI_EXTENDED_RECIPE_KB, label: "相似菜谱" }
+  ];
+  if (typeof RECIPE_CURATED_LIBRARY !== "undefined") {
+    sources.push({ recipes: RECIPE_CURATED_LIBRARY, label: "精选做法" });
   }
-  var idx = 0;
-  for (idx = 0; idx < existingRecipes.length; idx = idx + 1) {
-    var rec = existingRecipes[idx];
-    if (cleanName === rec.name) {
-      return rec;
-    }
+  if (typeof RECIPE_SEARCH_POOL !== "undefined") {
+    sources.push({ recipes: RECIPE_SEARCH_POOL, label: "相似做法" });
   }
-  for (idx = 0; idx < BUILTIN_RECIPE_ALIASES.length; idx = idx + 1) {
-    var group = BUILTIN_RECIPE_ALIASES[idx];
-    var aliasIdx = 0;
-    for (aliasIdx = 0; aliasIdx < group.aliases.length; aliasIdx = aliasIdx + 1) {
-      if (cleanName.indexOf(group.aliases[aliasIdx]) >= 0) {
-        var aliasMatch = findRecipeInList(existingRecipes, group.recipeId);
-        if (aliasMatch) {
-          return aliasMatch;
-        }
-      }
-    }
-  }
-  return null;
+  return sources;
 }
 
-/*
- * 在指定菜谱列表中按精确同名或包含关系查找菜谱，优先匹配有完整步骤的菜
- * 参数 list 为目标菜谱数组，cleanName 为查询菜名，sourceLabel 为来源说明
- * 返回命中对象或 null
- */
-function searchLibraryListByName(list, cleanName, sourceLabel) {
-  if (!Array.isArray(list) || cleanName.length === 0) {
-    return null;
-  }
-  var idx = 0;
-  for (idx = 0; idx < list.length; idx = idx + 1) {
-    if (list[idx].name === cleanName) {
-      return {
-        sourceLabel: sourceLabel,
-        recipe: list[idx]
-      };
-    }
-  }
-  for (idx = 0; idx < list.length; idx = idx + 1) {
-    var item = list[idx];
-    if (!canRecommendRecipe(item)) {
-      continue;
-    }
-    var containsName = item.name.indexOf(cleanName) >= 0;
-    var containsRecipe = item.name.length >= 2 && cleanName.indexOf(item.name) >= 0;
-    if (containsName || containsRecipe) {
-      return { sourceLabel: sourceLabel, recipe: item };
-    }
-  }
-  return null;
-}
-
-/*
- * 在现有菜谱、AI 扩展库、第一层精选库和第二层海量检索池中按菜名或别名查找
- * 参数 cleanName 为菜名，existingRecipes 为现有菜谱列表
- * 返回命中结果对象或 null
- */
+/* 先跨库找完整标题，再找旧名，避免输入快手版时被鲜汁版的通用别名截走 */
 function searchCatalogOrKnowledgeBase(cleanName, existingRecipes) {
-  var existingMatch = matchExistingRecipeByNameOrAlias(cleanName, existingRecipes);
-  if (existingMatch) {
-    return {
-      sourceLabel: "相似菜谱",
-      recipe: existingMatch
-    };
+  if (!cleanName) {
+    return null;
+  }
+  var sources = searchSources(existingRecipes);
+  for (var source of sources) {
+    for (var recipe of source.recipes) {
+      if (recipe.name === cleanName) {
+        return { sourceLabel: source.label, recipe: recipe };
+      }
+    }
+  }
+  for (var library of sources) {
+    for (var item of library.recipes) {
+      if (item.aliases && item.aliases.includes(cleanName)) {
+        return { sourceLabel: library.label, recipe: item };
+      }
+    }
   }
 
-  var idx = 0;
-  if (cleanName.length > 0) {
-    for (idx = 0; idx < AI_EXTENDED_RECIPE_KB.length; idx = idx + 1) {
-      var kbItem = AI_EXTENDED_RECIPE_KB[idx];
-      if (cleanName.indexOf(kbItem.name) >= 0) {
-        return {
-          sourceLabel: "相似菜谱",
-          recipe: kbItem
-        };
-      }
-      var aIdx = 0;
-      for (aIdx = 0; aIdx < kbItem.aliases.length; aIdx = aIdx + 1) {
-        if (cleanName.indexOf(kbItem.aliases[aIdx]) >= 0) {
-          return {
-            sourceLabel: "相似菜名",
-            recipe: kbItem
-          };
+  // 用户会在常见菜名前后写上口味、配料或做法
+  for (var group of BUILTIN_RECIPE_ALIASES) {
+    for (var alias of group.aliases) {
+      if (cleanName.includes(alias)) {
+        var match = findRecipeInList(existingRecipes, group.recipeId);
+        if (match) {
+          return { sourceLabel: "相似菜谱", recipe: match };
         }
       }
     }
-
-    if (typeof RECIPE_CURATED_LIBRARY !== "undefined") {
-      var tier1Hit = searchLibraryListByName(RECIPE_CURATED_LIBRARY, cleanName, "精选做法");
-      if (tier1Hit) {
-        return tier1Hit;
-      }
-    }
-    if (typeof RECIPE_SEARCH_POOL !== "undefined") {
-      var tier2Hit = searchLibraryListByName(RECIPE_SEARCH_POOL, cleanName, "相似做法");
-      if (tier2Hit) {
-        return tier2Hit;
+  }
+  for (var entry of AI_EXTENDED_RECIPE_KB) {
+    for (var alternate of entry.aliases || []) {
+      if (cleanName.includes(alternate)) {
+        return { sourceLabel: "相似菜名", recipe: entry };
       }
     }
   }
-
+  for (var collection of sources) {
+    for (var dish of collection.recipes) {
+      if (!canRecommendRecipe(dish)) {
+        continue;
+      }
+      var shortName = recipeBaseTitle(dish.name);
+      if (dish.name.includes(cleanName) || (shortName.length >= 2 && cleanName.includes(shortName))) {
+        return { sourceLabel: collection.label, recipe: dish };
+      }
+    }
+  }
   return null;
 }
 

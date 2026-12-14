@@ -216,13 +216,18 @@ function appendLibraryEntries(entries, recipes, avoidIds, ingredientId) {
   }
 }
 
-/* 一次遍历同时应用搜索、菜品分类和两行筛选，选了爱吃或爱做时只查相应的编号 */
-function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedIds, category, personal, profile) {
+/* 标题保留版本信息，判断菜品类型和匹配旧菜名时只看末尾标记之前的部分 */
+function recipeBaseTitle(name) {
+  return String(name || "").trim().replace(/【[^【】]+版】$/, "");
+}
+
+/* 一次遍历同时应用搜索、菜品分类和两行筛选，「做过」只认下厨记录里的菜谱编号 */
+function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedIds, category, personal, cookedCounts) {
   var selected = null;
   if (personal === "saved") {
     selected = new Set(savedIds);
-  } else if (personal === "likedDishIds" || personal === "enjoyedCookingIds") {
-    selected = new Set(profile[personal] || []);
+  } else if (personal === "cooked") {
+    selected = cookedCounts;
   }
   var keyword = normalizeSearchWords(String(searchQuery || "").trim());
   var result = [];

@@ -423,17 +423,21 @@ async function checkDishPreferences(browser) {
   await page.waitForFunction(loaded);
   const search = page.locator("#home-recipe-search");
   await search.fill("回锅肉");
-  await page.locator(".recipe-row-title").getByText("回锅肉", { exact: true }).first().waitFor();
+  await page.locator(".recipe-row-title").getByText("回锅肉【蒜苗版】", { exact: true }).waitFor();
   assert.equal(await page.locator(".recipe-row-title").count(), 6);
   assert.equal(await page.locator(".recipe-review").count(), 0);
+  await search.fill("蒜苗回锅肉");
+  await page.locator(".recipe-row-title").getByText("回锅肉【蒜苗版】", { exact: true }).waitFor();
+  assert.equal(await page.locator(".recipe-row-title").count(), 1);
   await search.fill("西芹炒虾仁");
   await page.locator(".daily-content h2").filter({ hasText: "西芹炒虾仁" }).waitFor();
   await page.locator(".start-dish").click();
-  for (const mark of ["爱吃", "爱做"]) {
-    const button = page.getByRole("button", { name: mark, exact: true });
-    await button.click();
-    assert.equal(await button.getAttribute("aria-pressed"), "true");
-  }
+  const cooked = page.locator(".cooked-action");
+  await cooked.click();
+  await cooked.filter({ hasText: "做过 1 次" }).waitFor();
+  await cooked.click();
+  await page.locator(".history-entry").filter({ hasText: "西芹炒虾仁" }).waitFor();
+  assert.equal(await page.locator(".history-entry").count(), 1);
   await page.locator(".van-tabbar-item").last().click();
   await page.getByRole("button", { name: "初始推荐" }).click();
   await page.reload();
@@ -444,11 +448,10 @@ async function checkDishPreferences(browser) {
   await page.getByRole("button", { name: "跟随喜好" }).click();
   await page.locator(".van-tabbar-item").first().click();
   await page.locator(".quick-tabs").getByText("新菜").click();
-  for (const mark of ["爱吃", "爱做"]) {
-    await page.locator(".personal-filters").getByText(mark).click();
-    await page.locator(".recipe-row-title").getByText("西芹炒虾仁").waitFor();
-    assert.equal(await page.locator(".recipe-row-title").count(), 1);
-  }
+  await page.locator(".personal-filters").getByText("做过").click();
+  await page.locator(".recipe-row-title").getByText("西芹炒虾仁").waitFor();
+  assert.equal(await page.locator(".recipe-row-title").count(), 1);
+  assert.match(await page.locator(".cooked-summary").innerText(), /做过 1 次/);
   await page.locator(".catalog-category").click();
   await page.locator(".catalog-categories").getByText("饮品").click();
   await page.getByText("清除筛选", { exact: true }).click();
@@ -492,7 +495,7 @@ async function checkMotionControls(page) {
   const name = await focus.locator(".focus-caption").innerText();
   var fullLabel = "整道菜 6 项";
   var saltTotal = /食盐\s*4 g/;
-  if (name.includes("快手西红柿炒鸡蛋")) {
+  if (name.includes("番茄炒蛋【快手版】")) {
     fullLabel = "整道菜 4 项";
     saltTotal = /食盐\s*3 g/;
   }

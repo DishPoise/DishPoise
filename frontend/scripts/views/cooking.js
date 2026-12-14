@@ -295,7 +295,7 @@ function createCookingView() {
 
   /* 同名视频和旧版私房菜可以直接查看带分步调味的版本 */
   function tomatoGuideId() {
-    if (!this.activeRecipe || !tomatoNames.test(this.activeRecipe.name) || this.seasoningPlan.length) {
+    if (!this.activeRecipe || !tomatoNames.test(recipeBaseTitle(this.activeRecipe.name)) || this.seasoningPlan.length) {
       return "";
     }
     for (var id of ["tomato_egg", quickTomatoId]) {

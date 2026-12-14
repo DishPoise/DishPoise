@@ -6,7 +6,8 @@ var BASE_SERVINGS_DEFAULT = 2;
 var RECIPES_DATA = [
   {
     "id": "steamed_bass",
-    "name": "葱油清蒸鲈鱼",
+    "name": "清蒸鲈鱼【葱油版】",
+    "aliases": ["葱油清蒸鲈鱼"],
     "image": "assets/images/steamed_bass.jpg",
     "cookMinutes": 22,
     "difficulty": 2,
@@ -31,8 +32,8 @@ var RECIPES_DATA = [
   },
   {
     "id": "tomato_egg",
-    "name": "鲜汁番茄炒蛋",
-    "aliases": ["番茄炒鸡蛋", "番茄鸡蛋", "西红柿炒鸡蛋"],
+    "name": "番茄炒蛋【鲜汁版】",
+    "aliases": ["鲜汁番茄炒蛋", "番茄炒鸡蛋", "番茄鸡蛋", "西红柿炒鸡蛋"],
     "image": "assets/images/tomato_egg.jpg",
     "cookMinutes": 10,
     "difficulty": 1,

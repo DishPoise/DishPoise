@@ -76,7 +76,7 @@ var COVER_MEAT = /肉|排骨|鸡|鸭|牛|羊|猪|五花|鹅|香肠|腊肠|猪蹄
 
 /* 菜谱、私房菜编辑器和图片加载失败时共用同一个分类判断 */
 function selectCategoryFallbackCover(recipe) {
-  var name = String(recipe.name || "").trim();
+  var name = recipeBaseTitle(recipe.name);
   var category = recipe.category || "";
   for (var cover of DISH_COVERS) {
     if (cover.pattern.test(name)) {

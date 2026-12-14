@@ -112,6 +112,9 @@ def matches_keyword(recipe, keyword):
     recipe_name = recipe["name"].casefold()
     if keyword in recipe_name:
         return True
+    for alias in recipe.get("aliases", []):
+        if keyword in alias.casefold():
+            return True
     for ingredient in recipe.get("ingredients", []):
         ingredient_name = ingredient["name"].casefold()
         if keyword in ingredient_name:
@@ -149,6 +152,7 @@ def compile_search_pattern(search_text):
 def matches_pattern(recipe, pattern, deadline):
     """逐项匹配菜名、食材和风味，所有字段共用本次请求的时间限制"""
     fields = [recipe["name"]]
+    fields.extend(recipe.get("aliases", []))
     fields.extend(recipe.get("flavorTags", []))
     for ingredient in recipe.get("ingredients", []):
         fields.append(ingredient["name"])

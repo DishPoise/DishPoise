@@ -46,8 +46,7 @@ function createHomeView() {
     { id: "beginner", text: "新手" }, { id: "fast", text: FAST_RECIPE_MINUTES + "分内" }
   ];
   var personalChoices = [
-    { id: "saved", text: "想做" }, { id: "likedDishIds", text: "爱吃" },
-    { id: "enjoyedCookingIds", text: "爱做" }, { id: "custom", text: "私房" }
+    { id: "saved", text: "想做" }, { id: "cooked", text: "做过" }, { id: "custom", text: "私房" }
   ];
 
   /* 初次打开时创建首页搜索、推荐和收藏的页面状态 */
@@ -148,7 +147,7 @@ function createHomeView() {
     var request = page.mealRequest;
     var entries = filterHomeRecipeEntries(
       page.rankedEntries, keyword, page.homeQuickFilter, page.savedRecipeIds,
-      page.homeRecipeCategory, page.homePersonalFilter, page.userTasteProfile
+      page.homeRecipeCategory, page.homePersonalFilter, page.cookedCounts
     );
     var result = [];
     var references = [];
@@ -194,7 +193,7 @@ function createHomeView() {
     this.homeQuickFilter = id;
   }
 
-  /* 想做和爱做含义不同，分别查看收藏和做菜偏好 */
+  /* 个人清单可以和上方的做菜条件组合，再次点击取消选择 */
   function choosePersonalFilter(id) {
     if (this.homePersonalFilter === id) {
       this.homePersonalFilter = "";
@@ -411,11 +410,8 @@ function createHomeView() {
 
   /* 清单没有内容不代表用户选错了忌口，空结果不再引导清空忌口 */
   function computeHomeEmptyDescription() {
-    if (this.homePersonalFilter === "likedDishIds" || this.homePersonalFilter === "enjoyedCookingIds") {
-      var ids = this.userTasteProfile[this.homePersonalFilter];
-      if (!ids || !ids.length) {
-        return "在菜谱里点「爱吃」或「爱做」，就能在这里找到它";
-      }
+    if (this.homePersonalFilter === "cooked" && !this.cookedCounts.size) {
+      return "做完一道菜，或在详情里点「做过」，就能在这里找到它";
     }
     return "没有符合当前条件的菜谱";
   }
@@ -570,7 +566,7 @@ function createHomeView() {
     var recipeFields = [];
     for (var index = 0; index < entries.length; index = index + 1) {
       var recipe = entries[index].recipe;
-      var fields = [recipe.name];
+      var fields = [recipe.name].concat(recipe.aliases || []);
       fields = fields.concat(recipe.flavorTags);
       for (var ingredientIndex = 0; ingredientIndex < recipe.ingredients.length; ingredientIndex = ingredientIndex + 1) {
         fields.push(recipe.ingredients[ingredientIndex].name);

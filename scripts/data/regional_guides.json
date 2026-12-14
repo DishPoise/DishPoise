@@ -325,7 +325,8 @@
           "serve"
         ]
       }
-    ]
+    ],
+    "displayName": "凉拌鸡丝【芝麻版】"
   },
   "howtocook_c57bcc7e9419062d": {
     "name": "湖南家常红烧肉",
@@ -385,7 +386,8 @@
           "serve"
         ]
       }
-    ]
+    ],
+    "displayName": "红烧肉【湘式版】"
   },
   "howtocook_1157639fe340eb72": {
     "name": "荔枝肉",
@@ -514,7 +516,8 @@
           "serve"
         ]
       }
-    ]
+    ],
+    "displayName": "豉汁蒸排骨【腌制版】"
   },
   "howtocook_5f3a3719b0e0ae36": {
     "name": "鱼香肉丝",

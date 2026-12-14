@@ -686,7 +686,12 @@ function runAllVerifications() {
   var aiCoverUrl = ctx.selectCoverImageForDraft("黑椒芝士焗红薯", "焦香 微甜", [{ name: "红薯" }]);
   assertTrue(aiCoverUrl.indexOf("assets/images/covers/cover_") === 0, "草稿自动配图应返回暖意宣纸水彩封面路径");
   var aliasHit = ctx.resolveRecipeWithAiPipeline("西红柿炒蛋", "", ctx.RECIPES_DATA);
-  assertTrue(aliasHit.ok && aliasHit.matchSource === "catalog_search" && aliasHit.recognizedName === "鲜汁番茄炒蛋", "别名识菜应命中鲜汁番茄炒蛋");
+  assertTrue(aliasHit.ok && aliasHit.matchSource === "catalog_search" && aliasHit.recognizedName === "番茄炒蛋【鲜汁版】", "别名识菜应命中鲜汁番茄炒蛋");
+
+  for (var title of ["快手西红柿炒鸡蛋", "番茄炒蛋【快手版】"]) {
+    var quick = ctx.resolveRecipeWithAiPipeline(title, "", ctx.RECIPES_DATA);
+    assertTrue(quick.recognizedName === "番茄炒蛋【快手版】", "指定的番茄炒蛋版本不应被通用别名覆盖");
+  }
 
   var kbHit = ctx.resolveRecipeWithAiPipeline("酸辣土豆丝", "", ctx.RECIPES_DATA);
   assertTrue(kbHit.ok && kbHit.matchSource === "catalog_search" && kbHit.recipeDraft.steps.length >= 3, "扩充菜谱库应命中酸辣土豆丝");
@@ -800,7 +805,7 @@ function runAllVerifications() {
     return null;
   }
   assertTrue(
-    ctx.resolveRecipeDisplayImage(findCuratedByName("回锅肉")) === "assets/images/covers/cover_dish_twice_cooked_pork.webp",
+    ctx.resolveRecipeDisplayImage(findCuratedByName("回锅肉【青椒版】")) === "assets/images/covers/cover_dish_twice_cooked_pork.webp",
     "回锅肉应匹配薄肉片和蒜苗的插画"
   );
   assertTrue(
