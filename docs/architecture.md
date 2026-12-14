@@ -231,7 +231,8 @@ Android 的在线搜谱还需在 [api_client.js](../frontend/scripts/services/ap
 
 - 修改家用配方后，运行 `python -B scripts/refresh_guides.py`，一并更新应用里的菜谱和[家用菜谱手册](beginner_recipes.md)。
 - 更新菜价用 `npm run prices`，生成桌面图标用 `npm run render:icon`。重绘动作短片需要 FFmpeg 和 libx264。只改了炒蛋和慢炖时，运行 `npm run render:motions -- egg simmer` 即可。
-- 小改动递增补丁版本（如 `1.0.0 → 1.0.1`），新增功能递增次版本（如 `1.0.0 → 1.1.0`）。同步更新 [package.json](../package.json)、[package-lock.json](../package-lock.json)，并将 [Android 版本编号](../android/app/build.gradle) `versionCode` 加 1。
+- 按改动规模确定版本号。修复问题、调整交互或增加轻量功能（如问题反馈、随机换菜）递增补丁版本（如 `1.24.0 → 1.24.1`）。涉及主要使用流程的中等规模更新才递增次版本。同步更新 [package.json](../package.json)、[package-lock.json](../package-lock.json)，并将 [Android 版本编号](../android/app/build.gradle) `versionCode` 加 1。
+
 ### 正式发布
 
 日常提交和预览构建不会发布 APK。准备正式更新时，先同步版本号、安装编号、README 备用下载地址和[发布说明](android_release.md)，将代码推送到个人主仓库的 `main`，再在签名电脑上运行 `npm run android:publish`。脚本读取 `ANDROID_HOME` 或项目的 `android/local.properties`，还需要 JDK 21 和已登录的 GitHub CLI。

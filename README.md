@@ -14,7 +14,7 @@
   <img src="docs/screenshots/creation.png" width="31%" alt="自创一道，给同一组食材选两种菜系">
 </p>
 
-[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.24.0-37.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
+[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.24.1-38.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
 
 ## 从冰箱到餐桌
 
@@ -62,9 +62,9 @@
 
 ## 近期更新
 
-- **1.25.0**　长昵称会在顶栏缓慢滚动。「换一道」可以从全库随机挑菜。设置里新增了问题反馈入口，访客和登录用户都能使用。
-- **1.24.0**　搜索能分清「两块豆腐」和「两块钱」，冰箱也会把生米和熟米饭分开算。恢复内置菜谱会保留私房菜，退出编辑前会提醒你保存。手机断网时还能打开这台设备已缓存的账号厨房。
+- **1.24.1**　长昵称会在顶栏缓慢滚动。「换一道」可以从全库随机挑菜。设置里新增了问题反馈入口，访客和登录用户都能使用。
 - **1.23.0**　菜价新增苏州、烟台的零售报价，支持按食材查价。营养表扩充到 305 条，熟米饭和生大米分开计算。
+- **1.22.2**　关闭设置和下厨记录时，面板会带着内容一起滑出屏幕。换菜、切换厨房工具和翻看烹饪步骤时，画面过渡也更自然。
 
 [查看完整更新日志](CHANGELOG.md)
 
