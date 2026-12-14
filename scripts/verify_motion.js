@@ -70,6 +70,15 @@ function checkSpecificActions(context) {
 function checkAmounts(context) {
   const salt = context.buildMeasuredIngredient({ id: "salt", name: "食盐", grams: 4 }, 2, 2);
   assert.equal(salt.unitCount, 0.8);
+  const small = context.buildMeasuredIngredient({ id: "salt", name: "食盐", grams: 0.5 }, 2, 2);
+  assert.equal(small.fillRatio, 0.1);
+  const fillet = context.buildMeasuredIngredient({ id: "sea_bass", name: "龙利鱼", grams: 200 }, 2, 2);
+  assert.equal(fillet.unitCount, null);
+  assert.equal(fillet.pictureId, "");
+  const sauce = context.buildMeasuredIngredient({ id: "tomato", name: "番茄酱", grams: 15 }, 2, 2);
+  assert.equal(sauce.unitCount, null);
+  const candy = context.buildMeasuredIngredient({ id: "rock_sugar", name: "冰糖", grams: 12 }, 2, 2);
+  assert.equal(context.isSpoonMeasure(candy), false);
   const tomato = context.buildMeasuredIngredient({ id: "tomato", name: "番茄", grams: 300 }, 3, 2);
   assert.equal(tomato.unitCount, 3);
   assert.equal(tomato.grams, 450);

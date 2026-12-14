@@ -100,5 +100,27 @@ Source: https://huggingface.co/datasets/xzm1999/XiaChuFang_Recipe_Corpus
 === China Food Composition Standard Edition (6th Ed.) ===
 Source: https://github.com/Sanotsu/china-food-composition-data (commit d15675c27582748307023b7ee7aca2a63fc52756)
 
-=== Chinese Ancient Recipes · Public Domain ===
-Source: https://github.com/xiaoyangyyy/chinese-ancient-recipes (commit c5b6454d7cce7ebadd1c6e977aa7d62c421d1a9c)
+=== EveryDay Food · MIT ===
+Source: https://github.com/Jiayu-zheng1/EveryDay_Food/tree/02a54789f23bad9790d5c66b8cc10916e084afa8
+两人份家用做法由饭事有谱重新编写
+MIT License
+
+Copyright (c) 2026 Jiayu Zheng
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

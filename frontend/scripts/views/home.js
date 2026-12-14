@@ -6,9 +6,7 @@ function createHomeView() {
     recipeRegexSymbols: ".^$*+?()[]{}|\\",
     recipeRegexMaxLength: 80,
     recipeRegexTimeoutMs: 1200,
-    homeRecipePageSize: 24,
-    historicalArchiveUrl: "data/recipe_historical_archive.json?v=1.1.0",
-    archiveTimeoutMs: 15000
+    homeRecipePageSize: 24
   };
   // 均衡家常从前多少道里挑有照片的菜，最近做过的多少道暂时往后排
   var featureRange = 48;
@@ -42,11 +40,10 @@ function createHomeView() {
     "100%": "#C45630"
   };
 
-  /* 每个标签指定自己的标题和查找方式，现代菜谱共用同一套筛选规则 */
-  var libraries = {
-    recommended: { title: "家常菜谱", search: searchModern },
-    all_modern: { title: "菜谱", search: searchModern },
-    archive: { title: "古籍", search: searchArchive }
+  /* 两个栏目共用搜索逻辑，只需区分标题和候选范围 */
+  var libraryTitles = {
+    recommended: "家常菜谱",
+    all_modern: "菜谱"
   };
 
   /* 初次打开时创建首页搜索、推荐和收藏的页面状态 */
@@ -63,10 +60,6 @@ function createHomeView() {
       homeRecipeCategory: "全部",
       homeCategoryOptions: HOME_MODERN_CATEGORIES,
       homeRecipeLimit: settings.homeRecipePageSize,
-      historicalRecipes: [],
-      historicalLoaded: false,
-      historicalLoading: false,
-      historicalError: "",
       homeRegexPending: false,
       homeRegexError: "",
       homeRegexMatches: [],
@@ -129,7 +122,7 @@ function createHomeView() {
   /* 正则表达式交给后台线程，普通句子提取预算、时长和食材 */
   function computeRequest() {
     var query = markdownText(this.homeSearchQuery);
-    if (this.homeLibraryMode === "archive" || containsRecipeRegexSymbol(query)) {
+    if (containsRecipeRegexSymbol(query)) {
       return parseMealRequest("");
     }
     return parseMealRequest(query);
@@ -261,26 +254,18 @@ function createHomeView() {
     }
   }
 
-  /* 古籍按原文和选中的食材检索 */
-  function searchArchive(page, query) {
-    var entries = [];
-    appendLibraryEntries(entries, page.historicalRecipes, null, page.selectedMarketIngredientId);
-    return filterHomeRecipeEntries(entries, query, "all", page.savedRecipeIds, "全部", "historical");
-  }
-
   /* 先确定候选范围，正则表达式留给后台线程匹配 */
   function computeHomeSearchCandidates() {
     var query = markdownText(this.homeSearchQuery);
     if (containsRecipeRegexSymbol(query)) {
       query = "";
     }
-    var library = libraries[this.homeLibraryMode];
-    return library.search(this, query);
+    return searchModern(this, query);
   }
 
-  /* 标题和查找方式来自同一个标签配置 */
+  /* 按当前标签显示列表标题 */
   function computeHomeListSectionTitle() {
-    return libraries[this.homeLibraryMode].title;
+    return libraryTitles[this.homeLibraryMode];
   }
 
   /* 被忌口筛选清空时优先突出清空按钮 */
@@ -430,56 +415,6 @@ function createHomeView() {
     return "这个分类还没有菜谱";
   }
 
-  /*
-   * 按需加载古籍档案，避免影响首屏开启速度
-   * 参数 app 为 Vue 组件实例
-   */
-  function loadHistoricalArchiveData(app) {
-    if (!app || app.historicalLoaded || app.historicalLoading) {
-      return;
-    }
-    if (window.location.protocol === "file:") {
-      app.historicalError = "暂时打不开古籍档案";
-      return;
-    }
-    app.historicalLoading = true;
-    app.historicalError = "";
-
-    var request = new window.XMLHttpRequest();
-    request.open("GET", settings.historicalArchiveUrl);
-    request.responseType = "json";
-    request.timeout = settings.archiveTimeoutMs;
-    request.onload = handleArchiveLoaded;
-    request.onerror = handleArchiveFailed;
-    request.ontimeout = handleArchiveFailed;
-    request.send(null);
-
-    /* 成功解析古籍 JSON 数组后写入响应数据 */
-    function handleArchiveLoaded() {
-      app.historicalLoading = false;
-      if (request.status >= 200 && request.status < 300 && Array.isArray(request.response)) {
-        app.historicalRecipes = request.response;
-        app.historicalLoaded = true;
-        return;
-      }
-      app.historicalError = "古籍档案加载失败，请点击重试";
-    }
-
-    /* 断网或请求异常时展示温和重试提示 */
-    function handleArchiveFailed() {
-      app.historicalLoading = false;
-      app.historicalError = "古籍档案暂时无法加载，请点击重试";
-    }
-  }
-
-  /* 切换菜谱库标签时重置分页条数，并在切到古籍档案时触发按需加载 */
-  function handleHomeLibraryModeChange(nextMode) {
-    resetHomeRecipeLimit.call(this);
-    if (nextMode === "archive") {
-      loadHistoricalArchiveData(this);
-    }
-  }
-
   /* 搜索词或筛选变化时自动回到第 1 页 */
   function resetHomeRecipeLimit() {
     this.featuredIndex = 0;
@@ -498,11 +433,11 @@ function createHomeView() {
     if (recipe.sourceType === "yunyoujun") {
       return "食用手册";
     }
+    if (recipe.sourceType === "everyday") {
+      return "每日食光";
+    }
     if (recipe.sourceType === "xiachufang") {
       return "下厨房";
-    }
-    if (recipe.sourceType === "historical") {
-      return "古籍档案";
     }
     if (recipe.categoryGroup === "sichuan_cookbook") {
       return "川菜复原";
@@ -521,12 +456,6 @@ function createHomeView() {
   /* 追加下一页菜谱展示条数 */
   function methodLoadMoreHomeRecipes() {
     this.homeRecipeLimit = this.homeRecipeLimit + settings.homeRecipePageSize;
-  }
-
-  /* 重试加载古籍档案 */
-  function methodRetryLoadArchive() {
-    this.historicalLoaded = false;
-    loadHistoricalArchiveData(this);
   }
 
   /*
@@ -700,7 +629,7 @@ function createHomeView() {
       personalized: resetHomeRecipeLimit,
       userTasteProfile: resetHomeRecipeLimit,
       fridgeOnly: resetHomeRecipeLimit,
-      homeLibraryMode: handleHomeLibraryModeChange,
+      homeLibraryMode: resetHomeRecipeLimit,
       homeSearchQuery: resetHomeRecipeLimit,
       homeQuickFilter: resetHomeRecipeLimit,
       homeRecipeCategory: resetHomeRecipeLimit,
@@ -730,13 +659,13 @@ function createHomeView() {
       getRecipeSourceBadge: methodGetRecipeSourceBadge,
       handleSelectHomeCategory: methodSelectHomeCategory,
       handleLoadMoreHomeRecipes: methodLoadMoreHomeRecipes,
-      handleRetryLoadArchive: methodRetryLoadArchive,
       handleToggleBookmark: methodToggleBookmark,
       isRecipeSaved: methodIsRecipeSaved,
       getBookmarkIconName: methodGetBookmarkIconName,
       getBookmarkLabel: methodGetBookmarkLabel,
       handleResetHomeFilters: methodResetHomeFilters,
       getRecipeCoverImage: resolveRecipeDisplayImage,
+      useCoverFallback: useCoverFallback,
       getRecipeMinutesLabel: formatRecipeMinutesLabel,
       getRecipeCostLabel: formatRecipeCostLabel
     }

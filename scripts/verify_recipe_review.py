@@ -3,8 +3,9 @@
 import json
 from pathlib import Path
 
-from beginner_guides import GUIDES
-from recipe_review import review_recipes
+from beginner_guides import GUIDES, MODERN
+from modern_catalog import SOURCE_TYPE
+from recipe_review import review_reason, review_recipes
 
 
 DATA_FOLDER = Path(__file__).resolve().parents[1] / "frontend" / "data"
@@ -43,6 +44,27 @@ def check_seasoning():
     assert recipe["reviewReason"] == "食材表缺少生抽"
 
 
+def check_new_recipe(dish):
+    """核对新增配方里的用量、调味时机、计时和来源，避免只检查生成文件的一致性"""
+    key = dish["id"]
+    name = dish["name"]
+    assert key in MODERN and dish["sourceId"] == MODERN[key]["sourceId"], name
+    assert not review_reason(dish), (name, review_reason(dish))
+    assert dish["servingAmountsVerified"] and dish["baseServings"] == 2, name
+    assert len(dish["steps"]) >= 5, name
+    seen = set()
+    for food in dish["ingredients"]:
+        assert food["grams"] > 0 and food["id"] not in seen, name
+        seen.add(food["id"])
+    total = 0
+    for step in dish["steps"]:
+        assert step["clips"] and step["title"] and step["heat"], name
+        assert step["timerSeconds"] >= 0, name
+        assert "适量" not in step["action"] and "少许" not in step["action"], name
+        total = total + step["timerSeconds"]
+    assert total <= dish["cookMinutes"] * 60, name
+
+
 def check_library(filename, reviewed):
     """逐条重新检查打包的数据，确保发布的标记与当前规则一致"""
     text = (DATA_FOLDER / filename).read_text(encoding="utf-8")
@@ -54,6 +76,8 @@ def check_library(filename, reviewed):
     for index in range(len(recipes)):
         dish = recipes[index]
         assert dish == expected[index], "请更新菜谱筛查结果 " + dish["name"]
+        if dish["sourceType"] == SOURCE_TYPE:
+            check_new_recipe(dish)
         if not dish["reviewReason"]:
             assert dish["id"] in GUIDES, "精选菜谱需要对应的家用版做法"
             reviewed.add(dish["id"])

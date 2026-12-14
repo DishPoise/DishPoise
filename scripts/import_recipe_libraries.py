@@ -1,4 +1,4 @@
-"""将所有核验通过的开源菜谱与《中国食物成分表》统一构建为双层结构与按需档案"""
+"""将所有核验通过的开源菜谱与《中国食物成分表》统一构建为两层现代菜谱库"""
 
 import csv
 import hashlib
@@ -15,6 +15,7 @@ import recipe_vocab_data
 from recipe_quality import clean_food_rows
 from recipe_flavor import create_taste_vector
 from recipe_review import review_recipes
+from modern_catalog import rebuild_modern_pool, review_photo, source_notice
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "frontend" / "data"
@@ -22,7 +23,6 @@ TEMP_DIR = Path(gettempdir())
 
 CURATED_OUTPUT_FILE = DATA_DIR / "recipe_curated_library.js"
 SEARCH_POOL_OUTPUT_FILE = DATA_DIR / "recipe_search_pool.js"
-HISTORICAL_JSON_FILE = DATA_DIR / "recipe_historical_archive.json"
 NUTRITION_OUTPUT_FILE = DATA_DIR / "nutrition_table.js"
 KITCHEN_UNITS_OUTPUT_FILE = DATA_DIR / "kitchen_units.js"
 INGREDIENT_ALIASES_OUTPUT_FILE = DATA_DIR / "ingredient_aliases.js"
@@ -38,14 +38,12 @@ LEGACY_FILES_TO_REMOVE = [
 
 SICHUAN_COMMIT = "f6eab2d05369d81b16cad816cdcfe37084baa0a4"
 SANDWICH_COMMIT = "65c3cf98028b9b2c119b8851f143d74416695d59"
-HISTORICAL_COMMIT = "c5b6454d7cce7ebadd1c6e977aa7d62c421d1a9c"
 YUNYOUJUN_COMMIT = "c3f47baf914e6cbcf4f668b67a160828b542da43"
 NUTRITION_COMMIT = "d15675c27582748307023b7ee7aca2a63fc52756"
 XCF_COMMIT = "413b15ea4e70e0cc9effb4b7ad65aaee646a4964"
 
 SICHUAN_ARCHIVE = TEMP_DIR / "zaowei-sichuan.zip"
 SANDWICH_ARCHIVE = TEMP_DIR / "zaowei-sandwiches.zip"
-HISTORICAL_CSV = TEMP_DIR / "zaowei-ancient-recipes.csv"
 FOOD_COMP_CSV = TEMP_DIR / "zaowei-food-composition.csv"
 COOK_RECIPE_CSV = TEMP_DIR / "zaowei-cook-recipe.csv"
 COOK_AMOUNTS_JSON = TEMP_DIR / "zaowei-cook-amounts.json"
@@ -58,7 +56,6 @@ SANDWICH_LICENSE_CACHE = TEMP_DIR / "zaowei-sandwich-license.txt"
 
 SICHUAN_DOWNLOAD_URL = "https://codeload.github.com/neo954/sichuan-cookbook/zip/" + SICHUAN_COMMIT
 SANDWICH_DOWNLOAD_URL = "https://codeload.github.com/Sandwich-Zone/sandwiches/zip/" + SANDWICH_COMMIT
-HISTORICAL_DOWNLOAD_URL = "https://raw.githubusercontent.com/xiaoyangyyy/chinese-ancient-recipes/" + HISTORICAL_COMMIT + "/data/%E5%8F%A4%E8%8F%9C%E8%B0%B1.csv"
 FOOD_COMP_URL = "https://raw.githubusercontent.com/Sanotsu/china-food-composition-data/" + NUTRITION_COMMIT + "/json_data_v3_20260825_qwen38max_kimi_k3_fixed_en/food_composition_full.csv"
 COOK_RECIPE_URL = "https://raw.githubusercontent.com/YunYouJun/cook/" + YUNYOUJUN_COMMIT + "/packages/data/recipe.csv"
 COOK_AMOUNTS_URL = "https://raw.githubusercontent.com/YunYouJun/cook/" + YUNYOUJUN_COMMIT + "/packages/data/recipe-amounts.json"
@@ -73,7 +70,6 @@ EXPECTED_HOWTOCOOK_COUNT = 374
 EXPECTED_SICHUAN_COUNT = 312
 EXPECTED_SANDWICH_COUNT = 9
 EXPECTED_CURATED_COUNT = 695
-EXPECTED_HISTORICAL_COUNT = 4923
 
 SICHUAN_COPYRIGHT = "Copyright (c) 2023--2025 Quux System and Technology. All rights reserved."
 SANDWICH_LICENSE_MARKER = "CC0 1.0 Universal"
@@ -467,8 +463,6 @@ def normalize_unified_recipe(raw_recipe, vocab, nutrition_table):
     has_nutrition = evaluate_has_nutrition_data(ingredients, base_servings, serving_verified, nutrition_table)
     source_type = raw_recipe.get("sourceType", "community")
     cookable = bool(raw_recipe.get("cookable", len(steps) > 0))
-    if source_type == "historical":
-        cookable = False
 
     original_ingredients = str(raw_recipe.get("originalIngredients") or "")
     original_method = str(raw_recipe.get("originalMethod") or "")
@@ -1265,56 +1259,6 @@ def build_yunyoujun_video_pool(yunyoujun_ref, seen_name_keys, vocab, nutrition_t
     return recipes
 
 
-def read_historical_catalog(vocab, nutrition_table):
-    """读取公有领域古籍菜谱档案 4,923 条并用统一格式输出"""
-    ensure_source_file(HISTORICAL_DOWNLOAD_URL, HISTORICAL_CSV)
-    recipes = []
-    with HISTORICAL_CSV.open("r", encoding="utf-8-sig", newline="") as source:
-        reader = csv.DictReader(source)
-        expected_fields = ["菜名", "原料", "做法", "出处", "时代", "原文"]
-        if reader.fieldnames != expected_fields:
-            raise ValueError("古籍菜谱 CSV 字段和来源版本不一致")
-        for row in reader:
-            name = row["菜名"].strip()
-            ingredients_text = row["原料"].strip()
-            method_text = row["做法"].strip()
-            if not name or not ingredients_text or not method_text:
-                continue
-            source_label = row["出处"].strip() + " · " + row["时代"].strip()
-            recipe_id = create_stable_id("ancient", name + source_label + method_text)
-            recipes.append(normalize_unified_recipe({
-                "id": recipe_id,
-                "name": name,
-                "category": "古籍原文",
-                "categoryGroup": "historical_archive",
-                "sourceType": "historical",
-                "sourceName": source_label,
-                "sourceUrl": "https://github.com/xiaoyangyyy/chinese-ancient-recipes/blob/" + HISTORICAL_COMMIT + "/" + quote("data/古菜谱.csv"),
-                "licenseId": "public-domain",
-                "licenseNotice": "Public domain",
-                "cookable": False,
-                "flavorTags": ["古籍资料"],
-                "difficulty": None,
-                "difficultyLabel": "古籍原文",
-                "cookMinutes": None,
-                "baseServings": None,
-                "servingAmountsVerified": False,
-                "ingredients": [{
-                    "name": ingredients_text,
-                    "amountText": ingredients_text,
-                    "isMain": True,
-                    "group": "原书原料"
-                }],
-                "steps": [],
-                "notes": ["用量沿用原书的度量单位。"],
-                "originalIngredients": ingredients_text,
-                "originalMethod": method_text
-            }, vocab, nutrition_table))
-    if len(recipes) != EXPECTED_HISTORICAL_COUNT:
-        raise ValueError("公有领域古籍数量不符合预期：" + str(len(recipes)))
-    return recipes
-
-
 def read_builtin_dish_name_keys():
     """读取招牌菜与 AI 扩展库的菜名，防止第二层检索池重复收录"""
     recipes_js = (DATA_DIR / "recipes.js").read_text(encoding="utf-8")
@@ -1324,7 +1268,7 @@ def read_builtin_dish_name_keys():
     return keys
 
 
-def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search_pool_recipes, historical_recipes):
+def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search_pool_recipes):
     """生成规范、分层且字段统一的数据文件，并清理冗余旧文件"""
     # 1. 营养成分表
     nut_json = json.dumps(nutrition_table, ensure_ascii=False, indent=2)
@@ -1358,6 +1302,8 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
     # 4. 第一层：现代精选互动菜谱（695 道）
     clean_food_rows(curated_recipes)
     review_recipes(curated_recipes)
+    for dish in curated_recipes:
+        review_photo(dish)
     curated_json = json.dumps(curated_recipes, ensure_ascii=False, separators=(",", ":"))
     CURATED_OUTPUT_FILE.write_text(
         "/* 第一层：现代精选互动菜谱库（含 HowToCook、川菜复原版、三明治，统一 Schema） */\n"
@@ -1365,23 +1311,18 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
         encoding="utf-8"
     )
 
-    # 5. 第二层：现代海量检索池（下厨房严选 1,500 道 + 食用手册 B站视频索引）
+    # 第二批加载家用新菜、下厨房公开语料和食用手册的视频索引
     clean_food_rows(search_pool_recipes)
     review_recipes(search_pool_recipes)
+    search_pool_recipes = rebuild_modern_pool(search_pool_recipes)
     pool_json = json.dumps(search_pool_recipes, ensure_ascii=False, separators=(",", ":"))
     SEARCH_POOL_OUTPUT_FILE.write_text(
-        "/* 第二层：现代海量菜谱检索池（含下厨房精选语料与食用手册视频菜谱索引，统一 Schema） */\n"
+        "/* 第二层：现代家常菜、下厨房公开语料和食用手册视频索引 */\n"
         "var RECIPE_SEARCH_POOL = " + pool_json + ";\n",
         encoding="utf-8"
     )
 
-    # 6. 按需异步加载的古籍档案 JSON（不阻塞首屏解析）
-    for recipe in historical_recipes:
-        recipe["reviewReason"] = "古籍原文"
-    hist_json = json.dumps(historical_recipes, ensure_ascii=False, separators=(",", ":"))
-    HISTORICAL_JSON_FILE.write_text(hist_json, encoding="utf-8")
-
-    # 7. 统一合并全部开源许可与出处说明
+    # 6. 统一合并全部开源许可与出处说明
     license_parts = []
     if import_howtocook.LICENSE_CACHE_PATH.is_file():
         license_parts.append("=== HowToCook · Unlicense ===\n" + import_howtocook.LICENSE_CACHE_PATH.read_text(encoding="utf-8"))
@@ -1395,13 +1336,14 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
         license_parts.append("=== YunYouJun/cook (食用手册) · MIT ===\n" + COOK_LICENSE_TXT.read_text(encoding="utf-8"))
     license_parts.append("=== XiaChuFang_Recipe_Corpus (xzm1999) · MIT ===\nMIT License\nSource: https://huggingface.co/datasets/xzm1999/XiaChuFang_Recipe_Corpus")
     license_parts.append("=== China Food Composition Standard Edition (6th Ed.) ===\nSource: https://github.com/Sanotsu/china-food-composition-data (commit " + NUTRITION_COMMIT + ")")
-    license_parts.append("=== Chinese Ancient Recipes · Public Domain ===\nSource: https://github.com/xiaoyangyyy/chinese-ancient-recipes (commit " + HISTORICAL_COMMIT + ")")
+    license_parts.append(source_notice())
     LICENSE_OUTPUT_FILE.write_text("\n\n".join(license_parts), encoding="utf-8")
 
-    # 8. 清理历史遗留零散文件
+    # 7. 清理历史遗留零散文件
     for old_path in LEGACY_FILES_TO_REMOVE:
         if old_path.is_file():
             old_path.unlink()
+    return len(search_pool_recipes)
 
 
 def main():
@@ -1432,15 +1374,13 @@ def main():
     search_pool_recipes.extend(xcf_recipes)
     search_pool_recipes.extend(yunyoujun_pool)
 
-    historical_recipes = read_historical_catalog(vocab, nutrition_table)
-    write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search_pool_recipes, historical_recipes)
+    total = write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search_pool_recipes)
 
     print("BUILD_SUCCESS:")
     print("  Nutrition items:", len(nutrition_table))
     print("  Kitchen units:", len(kitchen_units))
     print("  Curated Tier 1:", len(curated_recipes))
-    print("  Search Pool Tier 2:", len(search_pool_recipes), "(XCF=", len(xcf_recipes), ", YunYouJun=", len(yunyoujun_pool), ")")
-    print("  Historical JSON:", len(historical_recipes))
+    print("  Search Pool Tier 2:", total)
 
 
 if __name__ == "__main__":

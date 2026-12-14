@@ -1,6 +1,8 @@
 /* 组装烹饪详情、教程和备料的 Vue 配置，供主页面组合使用 */
 function createCookingView() {
-  var seasoningNames = /盐|油|生抽|老抽|糖|醋|胡椒|花椒|酱|辣椒|料酒|黄酒|香叶|八角|桂皮|五香粉|鸡精|鸡粉|味精|葱|姜|蒜|香菜|淀粉|豉油|鱼露|剁椒|泡红椒|泡野山椒|小米椒|芝麻|豆豉|鲍鱼汁|香草精|肉桂粉|蜂蜜|桂花/;
+  var seasoningNames = /盐|油|生抽|老抽|糖|醋|胡椒|花椒|酱|辣椒|料酒|黄酒|香叶|八角|桂皮|五香粉|鸡精|鸡粉|味精|葱|姜|蒜|香菜|淀粉|豉油|鱼露|剁椒|泡红椒|泡野山椒|小米椒|芝麻|豆豉|鲍鱼汁|香草精|肉桂粉|蜂蜜|桂花|味噌|孜然|泡椒|辣油|花生碎|欧芹碎|柠檬汁|青柠汁|豆瓣/;
+  // 食材名里带有油、葱等字样，也可能是整份主菜
+  var mainNames = /牛油果|油麦菜|洋葱|油菜|菜籽苗|香菇|红葱头|油豆腐|豆豉鲮鱼/;
   // 番茄下锅和出汁在同一步，用锅中状态分开提示
   var tomatoCues = {
     "打蛋时先放盐": { salt: "打蛋时" },
@@ -50,7 +52,7 @@ function createCookingView() {
    * 计算当前正在烹饪或自评的菜谱对象
    */
   function computeActiveRecipe() {
-    return this.dishIndex[this.activeRecipeId] || findRecipeInList(this.historicalRecipes, this.activeRecipeId);
+    return this.dishIndex[this.activeRecipeId];
   }
 
   /* 显示第三方成品参考图的原作者和授权信息 */
@@ -244,7 +246,8 @@ function createCookingView() {
       var group = null;
       var cues = tomatoCues[step.title];
       for (var food of portions) {
-        if (!step.sauce && (!seasoningNames.test(food.name) || food.name === "牛油果肉")) {
+        var seasoning = seasoningNames.test(food.name) && !mainNames.test(food.name);
+        if (!step.sauce && !seasoning) {
           continue;
         }
         var title = step.sauce || step.title;
@@ -328,7 +331,7 @@ function createCookingView() {
    * 参数 recipeId 为菜谱编号
    */
   function methodOpenRecipe(recipeId) {
-    var found = this.dishIndex[recipeId] || findRecipeInList(this.historicalRecipes, recipeId);
+    var found = this.dishIndex[recipeId];
     if (!found) {
       return;
     }

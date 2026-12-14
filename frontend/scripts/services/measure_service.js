@@ -1,5 +1,31 @@
 /* 克数实物量具模拟与人数份量联动换算服务 */
 
+/* 别名表为检索合并了相似食材，实物量具必须再核对一次名称 */
+var MEASURE_NAMES = {
+  sea_bass: /^(?:净|鲜|活|整)?(?:海|淡水)?鲈鱼$/,
+  egg: /^(?:鲜鸡蛋|鸡蛋|全蛋液|蛋液|新鲜鸡蛋)$/,
+  tomato: /^(?:番茄|西红柿|鲜番茄)$/,
+  salt: /^(?:食盐|食用盐|盐|海盐|精盐)$/,
+  sugar: /^(?:白糖|糖|白砂糖|细砂糖|砂糖)$/,
+  ginger: /^(?:生姜|姜|姜片|姜末|姜丝|老姜)$/,
+  garlic: /^(?:蒜|蒜头|大蒜|蒜块|蒜片|蒜末|蒜蓉|蒜瓣|蒜泥)$/,
+  scallion: /^(?:葱|小葱|葱花|香葱|葱末|青葱)$/,
+  cooking_oil: /^(?:油|食用油|植物油|大豆油|玉米油|花生油|色拉油)$/,
+  broccoli: /^西[蓝兰]花$/,
+  shrimp: /^(?:鲜|冻|青)?虾仁$/,
+  prawn: /^(?:鲜虾|对虾|基围虾|大虾|明虾|白虾)$/,
+  rice: /^(?:大米|生米|米|粳米|籼米)$/
+};
+
+/* 不能把鱼片换算成整条净鲈鱼，也不能把番茄酱算成整颗番茄 */
+function matchingMeasureId(ingredient) {
+  var rule = MEASURE_NAMES[ingredient.id];
+  if (rule instanceof RegExp && !rule.test(String(ingredient.name || "").trim())) {
+    return "";
+  }
+  return ingredient.id;
+}
+
 /* 优先展示本步提到的食材，用量按整道菜合计 */
 var STEP_FOOD_NAMES = {
   tomato: /番茄|西红柿/, egg: /鸡蛋|蛋液|蛋黄|蛋白/, scallion: /葱/,
@@ -54,7 +80,8 @@ function formatUtensilCount(rawUnits) {
  * 返回包含缩放后克重、量具类型、换算文案和填满比例的对象
  */
 function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings) {
-  var rule = INGREDIENT_MEASURE_RULES[ingredient.id];
+  var pictureId = matchingMeasureId(ingredient);
+  var rule = INGREDIENT_MEASURE_RULES[pictureId];
   var hasReference = Boolean(rule && rule.gramsPerUnit > 0);
 
   var rawGrams = Number(ingredient.grams);
@@ -66,6 +93,7 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
     }
     return {
       id: ingredient.id,
+      pictureId: pictureId,
       name: ingredient.name,
       hasExactGrams: false,
       unitCount: null,
@@ -76,7 +104,7 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
       countText: "",
       summaryText: fallbackText,
       referenceNote: "用量沿用原菜谱的写法",
-      fillRatio: 0.45
+      fillRatio: 0
     };
   }
 
@@ -87,7 +115,7 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
   var scaledGrams = scaleIngredientGrams(rawGrams, baseServings, targetServings);
   if (!hasReference) {
     return {
-      id: ingredient.id, name: ingredient.name, isMain: Boolean(ingredient.isMain),
+      id: ingredient.id, pictureId: pictureId, name: ingredient.name, isMain: Boolean(ingredient.isMain),
       hasExactGrams: true, grams: scaledGrams, unitCount: null, utensilType: "scale",
       summaryText: "用厨房秤称量", referenceNote: "把容器放上厨房秤，归零后再放食材", fillRatio: 0
     };
@@ -102,23 +130,21 @@ function buildMeasuredIngredient(ingredient, targetServings, recipeBaseServings)
     summaryText = "约 " + countText + " " + rule.unitName;
   }
 
-  /* 计算图形填充比例，限制在 0.25 到 1.0 之间以便可视化识别 */
-  var fillRatio = rawUnitCount;
-  if (fillRatio > 1) {
-    fillRatio = 1;
+  // 小于四分之一勺的用量按实际比例显示，不人为抬高填充线
+  var fillRatio = Math.min(1, rawUnitCount);
+  var measureType = rule.utensilType;
+  if (ingredient.id === "rock_sugar" || (measureType === "fish" && !rule.unitName.includes("条"))) {
+    measureType = "piece";
   }
-  if (fillRatio < 0.25) {
-    fillRatio = 0.25;
-  }
-
   return {
     id: ingredient.id,
+    pictureId: pictureId,
     name: ingredient.name,
     hasExactGrams: true,
     unitCount: rawUnitCount,
     grams: scaledGrams,
     isMain: Boolean(ingredient.isMain),
-    utensilType: rule.utensilType,
+    utensilType: measureType,
     unitName: rule.unitName,
     countText: countText,
     summaryText: summaryText,

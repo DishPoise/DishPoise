@@ -169,9 +169,6 @@ function formatRecipeMinutesLabel(recipe) {
   if (recipe.sourceType === "yunyoujun") {
     return "视频教学";
   }
-  if (recipe.sourceType === "historical") {
-    return "古籍档案";
-  }
   if (Array.isArray(recipe.steps) && recipe.steps.length > 0) {
     return recipe.steps.length + " 步做法";
   }
@@ -206,7 +203,7 @@ function canRecommendRecipe(recipe) {
   return true;
 }
 
-/* 按食材和忌口筛选公开菜谱并追加到列表，古籍不传忌口列表 */
+/* 按食材和忌口筛选公开菜谱并追加到列表 */
 function appendLibraryEntries(entries, recipes, avoidIds, ingredientId) {
   for (var index = 0; index < recipes.length; index = index + 1) {
     var recipe = recipes[index];
@@ -235,9 +232,6 @@ function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedI
     if (catalog === "cookable" && !recipe.cookable) {
       continue;
     }
-    if (catalog === "historical" && recipe.sourceType !== "historical") {
-      continue;
-    }
     if (sourceType && recipe.sourceType !== sourceType) {
       continue;
     }
@@ -245,6 +239,9 @@ function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedI
       continue;
     }
 
+    if (quickFilter === "new" && recipe.sourceType !== "everyday") {
+      continue;
+    }
     if (quickFilter === "beginner" && recipe.difficulty !== 1) {
       continue;
     }

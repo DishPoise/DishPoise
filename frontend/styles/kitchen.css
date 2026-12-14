@@ -82,6 +82,13 @@
   background: var(--zw-warm-tint);
 }
 
+/* 单盘插画保留完整盘沿，横幅照片仍铺满推荐位 */
+.daily-photo img[src*="/cover_dish_"],
+.dish-photo > img[src*="/cover_dish_"] {
+  object-fit: contain;
+  background: #fdf7ec;
+}
+
 .daily-content {
   margin-top: 12px;
 }

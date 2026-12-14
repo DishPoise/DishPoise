@@ -100,29 +100,30 @@ function createFrontendSandbox() {
   }
   var curatedRecipes = sandbox.RECIPE_CURATED_LIBRARY;
   var searchPoolRecipes = sandbox.RECIPE_SEARCH_POOL;
-  var historicalPath = path.join(FRONTEND_DIR, "data/recipe_historical_archive.json");
-  assertTrue(fs.existsSync(historicalPath), "缺少按需古籍档案 JSON");
-  var historicalRecipes = JSON.parse(fs.readFileSync(historicalPath, "utf-8"));
-  sandbox.HISTORICAL_ARCHIVE_SAMPLE = historicalRecipes;
 
   assertTrue(curatedRecipes.length === 695, "第一层精选库应包含 695 道菜谱");
   assertTrue(searchPoolRecipes.length >= 2000, "第二层检索池应包含至少 2000 道现代菜谱");
-  assertTrue(historicalRecipes.length === 4923, "古籍档案应包含 4923 条资料");
   assertTrue(
     Object.keys(curatedRecipes[0]).length === Object.keys(searchPoolRecipes[0]).length,
     "第一层精选库与第二层检索池应使用完全相同的字段集"
   );
-  assertTrue(
-    Object.keys(curatedRecipes[0]).length === Object.keys(historicalRecipes[0]).length,
-    "现代菜谱与古籍档案应使用完全相同的字段集"
-  );
 
   var seenIds = Object.create(null);
   var allLayers = curatedRecipes.concat(searchPoolRecipes);
+  assertTrue(allLayers.length === 3136, "请核对现代菜谱总量");
   for (index = 0; index < allLayers.length; index = index + 1) {
     var rec = allLayers[index];
+    assertTrue(rec.sourceType !== "historical", "现代菜谱库中不应包含古籍原文");
     assertTrue(!seenIds[rec.id], "现代菜谱存在重复编号：" + rec.id);
     seenIds[rec.id] = true;
+    var cover = sandbox.resolveRecipeDisplayImage(rec);
+    var file = path.join(FRONTEND_DIR, cover);
+    assertTrue(fs.existsSync(file), "缺少匹配的菜谱封面 " + rec.name);
+    for (var step of rec.steps) {
+      for (var picture of step.images || []) {
+        assertTrue(fs.existsSync(path.join(FRONTEND_DIR, picture.url)), "缺少步骤图 " + rec.name);
+      }
+    }
     for (var photoIndex = 0; photoIndex < rec.photos.length; photoIndex = photoIndex + 1) {
       var libraryPhoto = rec.photos[photoIndex];
       var libraryPhotoPath = path.join(FRONTEND_DIR, libraryPhoto.url);
@@ -132,7 +133,7 @@ function createFrontendSandbox() {
   return sandbox;
 }
 
-/* 用独立的页面状态验证三种菜谱库的筛选范围和分页，避免依赖浏览器 */
+/* 用独立的页面状态验证两个菜谱栏目的筛选范围和分页，避免依赖浏览器 */
 function verifyHomeView(context) {
   var home = context.createHomeView();
   var page = home.data();
@@ -172,14 +173,13 @@ function verifyHomeView(context) {
   var expectedCount = context.RECIPE_CURATED_LIBRARY.length + context.RECIPE_SEARCH_POOL.length;
   assertTrue(modern.length === expectedCount + baseCount, "海量菜谱应包含两个现代菜谱库");
   assertTrue(page.rankedEntries[0].recipe.id === firstId, "搜索不能改变原推荐列表");
+  page.homeQuickFilter = "new";
+  var latest = candidates.call(page);
+  assertTrue(latest.length === 300, "新菜应能单独查看");
+  for (var item of latest) {
+    assertTrue(item.recipe.sourceType === "everyday" && !item.recipe.reviewReason, "新菜必须可以跟做");
+  }
 
-  /* 古籍不受现代菜谱的分类和快捷筛选限制 */
-  page.homeLibraryMode = "archive";
-  page.historicalRecipes = context.HISTORICAL_ARCHIVE_SAMPLE;
-  page.homeRecipeCategory = "荤菜";
-  page.homeQuickFilter = "custom";
-  var archives = candidates.call(page);
-  assertTrue(archives.length === page.historicalRecipes.length, "切到古籍后不应沿用现代筛选");
 }
 
 /* 验证价签修改能保留用户录入的价格，且不影响其他食材 */
@@ -415,7 +415,7 @@ function verifyBeginnerGuides(context) {
       verifyGuideAmounts(context, cooking, dish, servings);
     }
   }
-  assertTrue(count === 120, "请逐一检查 120 道两人份家用菜谱");
+  assertTrue(count === 420, "请逐一检查 420 道两人份家用菜谱");
   console.log("家用版菜谱", count, "核对步骤", steps);
 }
 
@@ -765,6 +765,19 @@ function runAllVerifications() {
     assertTrue(fs.existsSync(path.join(FRONTEND_DIR, coverRelPath)), "缺少水彩品类封面文件：" + coverRelPath);
   }
 
+  for (var artwork of ctx.DISH_COVERS) {
+    var asset = ctx.DISH_COVER_ROOT + artwork.key + ".webp";
+    assertTrue(fs.existsSync(path.join(FRONTEND_DIR, asset)), "缺少菜品插画 " + asset);
+  }
+  var examples = {
+    "西芹炒虾仁": "shrimp", "虾仁蒸蛋": "custard", "虾仁炒饭": "fried_rice",
+    "菠菜豆腐汤": "tofu_soup", "清蒸龙利鱼": "fillet", "番茄蛋汤": "tomato_soup"
+  };
+  for (var dishName of Object.keys(examples)) {
+    var illustration = ctx.selectCategoryFallbackCover({ name: dishName });
+    assertTrue(illustration === ctx.DISH_COVER_ROOT + examples[dishName] + ".webp", dishName + " 配图不符");
+  }
+
   /* 按菜名找到用于验证封面的精选菜谱，未收录时返回空值 */
   function findCuratedByName(targetName) {
     var recipes = ctx.RECIPE_CURATED_LIBRARY;
@@ -784,8 +797,8 @@ function runAllVerifications() {
     "缺图水产菜应匹配清蒸鲜鱼水彩封面"
   );
   assertTrue(
-    ctx.resolveRecipeDisplayImage(findCuratedByName("小米粥")) === "assets/images/covers/cover_soup_pot.webp",
-    "缺图汤羹应匹配暖陶汤锅水彩封面"
+    ctx.resolveRecipeDisplayImage(findCuratedByName("小米粥")) === "assets/images/covers/cover_dish_porridge.webp",
+    "粥类使用粥碗插画"
   );
   assertTrue(
     ctx.resolveRecipeDisplayImage(findCuratedByName("奥利奥冰淇淋")) === "assets/images/covers/cover_dessert_bake.webp",
@@ -800,8 +813,8 @@ function runAllVerifications() {
     "已有实拍封面的菜品应继续优先保留实拍图"
   );
   assertTrue(
-    ctx.RECIPES_DATA[3].image === "assets/images/covers/cover_sichuan_wok.webp",
-    "默认菜谱锅气青椒肉丝应使用新版川菜水彩封面"
+    ctx.RECIPES_DATA[3].image === "assets/images/covers/cover_dish_pork_strips.webp",
+    "青椒肉丝应使用肉丝插画"
   );
 
   /* 验证本地缓存遗留的 spicy_pork.svg 与旧版 SVG DataURL 会自动迁移为水彩封面 */
@@ -824,7 +837,7 @@ function runAllVerifications() {
   );
   var migratedRecipeList = ctx.loadUserRecipesList();
   assertTrue(
-    migratedRecipeList[0].image === "assets/images/covers/cover_sichuan_wok.webp" &&
+    migratedRecipeList[0].image === "assets/images/covers/cover_dish_pork_strips.webp" &&
     migratedRecipeList[1].image === "assets/images/covers/cover_soup_pot.webp",
     "本地缓存中的旧版 SVG 默认封面应自动升级为对应品类水彩封面"
   );

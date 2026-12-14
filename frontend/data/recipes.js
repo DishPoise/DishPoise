@@ -83,7 +83,7 @@ var RECIPES_DATA = [
     "id": "spicy_pork",
     "name": "锅气青椒肉丝",
     "aliases": ["青椒炒肉", "青椒炒肉丝"],
-    "image": "assets/images/covers/cover_sichuan_wok.webp",
+    "image": "assets/images/covers/cover_dish_pork_strips.webp",
     "cookMinutes": 14,
     "difficulty": 2,
     "difficultyLabel": "适中",

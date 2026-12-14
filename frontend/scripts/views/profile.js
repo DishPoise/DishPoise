@@ -70,7 +70,7 @@ function createProfileView() {
    */
   function computeProfileStatsSummaryTags() {
     var summaryCounts = {
-      savedCount: this.savedRecipeIds.length,
+      savedCount: this.availableSavedCount,
       customRecipeCount: this.customRecipeCount,
       cookHistoryCount: this.cookHistory.length
     };
@@ -91,6 +91,17 @@ function createProfileView() {
     tags.push("目标：" + findProfileOptionLabel(PROFILE_DIETARY_GOAL_OPTIONS, payload.dietaryGoal, "均衡家常"));
     tags.push("默认 " + payload.defaultServings + " 人 · 预算 ¥" + payload.dailyBudgetYuan);
     return tags;
+  }
+
+  /* 只统计当前菜谱库里还找得到的收藏，不改写其他设备保存的原始编号 */
+  function availableSavedCount() {
+    var count = 0;
+    for (var id of this.savedRecipeIds) {
+      if (this.dishIndex[id]) {
+        count = count + 1;
+      }
+    }
+    return count;
   }
 
   /*
@@ -266,6 +277,7 @@ function createProfileView() {
       accountAvatarStyle: computeAccountAvatarStyle,
       profileStatsSummaryTags: computeProfileStatsSummaryTags,
       customRecipeCount: computeCustomRecipeCount,
+      availableSavedCount: availableSavedCount,
       passwordAutocomplete: passwordAutocomplete,
       authSubmitButtonText: computeAuthSubmitButtonText
     },

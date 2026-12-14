@@ -129,6 +129,7 @@ function createLibraryView() {
     beforeUnmount: stopLoading,
     watch: {
       homeSearchQuery: requestAll,
+      homeQuickFilter: requestAll,
       homeLibraryMode: requestAll,
       kitchenOpen: requestAll,
       showEditorPopup: requestAll

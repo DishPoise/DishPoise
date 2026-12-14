@@ -14,11 +14,11 @@
   <img src="docs/screenshots/creation.png" width="31%" alt="自创一道，给同一组食材选两种菜系">
 </p>
 
-[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.16.2-27.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 120 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
+[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.16.2-27.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 420 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
 
 ## 从冰箱到餐桌
 
-**挑一道菜。** 在「今日」搜「西红柿 鸡蛋 20分钟内 不辣」，或者打开「我的冰箱」，看看现有食材能做什么。首页从 10 道招牌菜和 120 道家用菜谱中挑选做法。想比较同一道菜的不同做法，可以到「全部菜谱」里找。
+**挑一道菜。** 在「今日」搜「西红柿 鸡蛋 20分钟内 不辣」，或者打开「我的冰箱」，看看现有食材能做什么。首页从 10 道招牌菜和 420 道家用菜谱里挑选做法。点「新菜」，就能单独看这次加入的 300 道菜。想比较同一道菜的不同做法，还可以到「全部菜谱」里找。
 
 你可以在「我的」里选好厨艺和饮食目标。刚学做饭时，简单的菜会往前排。选「省钱实惠」后，应用会按用餐人数估算这道菜要花多少钱，再和当天的预算比较。口味也可以选一个范围。关掉个性化推荐后，菜谱按原有顺序显示，忌口仍然生效。
 
@@ -46,9 +46,9 @@
 
 ## 近期更新
 
+- **1.17.0**　新增 300 道家常菜，拆细了 27 道菜的步骤。点开西芹炒虾仁，腌虾和回锅时各放多少盐都能分开看。
 - **1.16.2**　同步、注册和做菜页面的说明更简短。想了解匿名统计涉及哪些内容，可以在个人设置里展开查看。
 - **1.15.0**　厨艺和饮食目标参与选菜。新增可单独开启的扩展同步，自创菜会检查忌口别名和辣度冲突。
-- **1.14.1**　五个栏目共用常驻标题栏。修正菜谱列表右侧的细线和自创页按钮的间距，只选食材也能生成教程。
 
 [查看完整更新日志](CHANGELOG.md)
 

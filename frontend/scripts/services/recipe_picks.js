@@ -1,5 +1,5 @@
 /* 菜谱标签和搜索框共用菜系名称与调味汁名称 */
-var RECIPE_CUISINES = ["川菜", "粤菜", "鲁菜", "苏菜", "浙菜", "闽菜", "湘菜", "徽菜", "日式", "韩式", "意式", "北方家常", "家常"];
+var RECIPE_CUISINES = ["川菜", "粤菜", "鲁菜", "苏菜", "浙菜", "闽菜", "湘菜", "徽菜", "日式", "韩式", "意式", "北方家常", "东北菜", "新疆菜", "陕西菜", "湖北菜", "云南菜", "西北菜", "家常"];
 var HOUSE_CUISINES = {
   kung_pao_chicken: "川菜", mapo_tofu: "川菜", fish_fragrant_eggplant: "川菜",
   steamed_bass: "粤菜", spicy_pork: "家常", garlic_broccoli: "家常", tomato_egg: "家常",

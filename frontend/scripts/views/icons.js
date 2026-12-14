@@ -29,37 +29,23 @@ function renderPotSteamSplashSvg() {
 
 /*
  * 绘制料理书风格的实物量具双色线稿插画
- * 参数 utensilType 为量具类型，fillRatio 为填充比例（0.25-1.0）
+ * 参数 utensilType 为量具类型，fillRatio 为一份中的实际比例
  * 返回 SVG 字符串
  */
 function renderUtensilIllustration(utensilType, fillRatio) {
-  var safeRatio = fillRatio;
-  if (safeRatio > 1) {
-    safeRatio = 1;
-  }
-  if (safeRatio < 0.25) {
-    safeRatio = 0.25;
+  var safeRatio = 0;
+  if (Number.isFinite(fillRatio)) {
+    safeRatio = Math.max(0, Math.min(1, fillRatio));
   }
 
-  if (utensilType === "teaspoon") {
-    var moundHeight = Math.round(5 + safeRatio * 7);
-    var peakY = 23 - moundHeight;
+  // 与调味表共用勺形和装量算法，半勺画在勺内，不画成堆尖的一勺
+  if (utensilType === "teaspoon" || utensilType === "tablespoon") {
+    var fill = spoonLevelPath(safeRatio);
     return (
-      '<svg width="42" height="32" viewBox="0 0 42 32" fill="none" aria-hidden="true">' +
-      '<path d="M8 21 C10 ' + peakY + ', 20 ' + peakY + ', 22 21 Z" fill="#C27E2A" fill-opacity="0.62"/>' +
-      '<path d="M6 21 C6 26.5, 24 26.5, 24 21 Z" stroke="#3C2A1E" stroke-width="1.6" fill="#FFFDF9"/>' +
-      '<path d="M24 21 L38 18" stroke="#3C2A1E" stroke-width="1.9" stroke-linecap="round"/>' +
-      "</svg>"
-    );
-  }
-
-  if (utensilType === "tablespoon") {
-    var liquidY = Math.round(23 - safeRatio * 5);
-    return (
-      '<svg width="42" height="32" viewBox="0 0 42 32" fill="none" aria-hidden="true">' +
-      '<path d="M6 19 C6 26.5, 25 26.5, 25 19 L25 18 L6 18 Z" stroke="#3C2A1E" stroke-width="1.6" fill="#FFFDF9"/>' +
-      '<path d="M8 ' + liquidY + ' Q15.5 ' + (liquidY - 1) + ' 23 ' + liquidY + ' C22 24, 9 24, 8 ' + liquidY + ' Z" fill="#B64928" fill-opacity="0.64"/>' +
-      '<path d="M25 18 L38 12.5" stroke="#3C2A1E" stroke-width="2" stroke-linecap="round"/>' +
+      '<svg width="42" height="32" viewBox="0 0 42 24" fill="none" aria-hidden="true">' +
+      '<path d="M4 10 H25 Q14 26 4 10Z" fill="#FFFDF9"/>' +
+      '<path d="' + fill + '" fill="#C27E2A" fill-opacity="0.62"/>' +
+      '<path d="M4 10 H25 Q14 26 4 10Z M25 10 L39 5" stroke="#3C2A1E" stroke-width="1.6" stroke-linecap="round"/>' +
       "</svg>"
     );
   }
@@ -92,10 +78,12 @@ function renderUtensilIllustration(utensilType, fillRatio) {
     );
   }
 
+  // 件、片、根形状各不相同，用刻度表示一份，避免把所有食材都画成果子
+  var width = safeRatio * 32;
   return (
-    '<svg width="40" height="32" viewBox="0 0 40 32" fill="none" aria-hidden="true">' +
-    '<circle cx="20" cy="18" r="8.5" fill="#C27E2A" fill-opacity="0.18" stroke="#3C2A1E" stroke-width="1.6"/>' +
-    '<path d="M20 9.5 L23 5.5" stroke="#2E7852" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<svg width="40" height="32" viewBox="0 0 40 32" aria-hidden="true">' +
+    '<rect x="4" y="12" width="' + width + '" height="10" fill="#E5AE65"/>' +
+    '<path d="M4 12H36V22H4Z M12 12V16 M20 12V19 M28 12V16" stroke="#3C2A1E" fill="none" stroke-width="1.5"/>' +
     "</svg>"
   );
 }

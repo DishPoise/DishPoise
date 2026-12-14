@@ -46,8 +46,7 @@ def build_catalog_signature():
     filenames = [
         "recipes.js",
         "recipe_curated_library.js",
-        "recipe_search_pool.js",
-        "recipe_historical_archive.json"
+        "recipe_search_pool.js"
     ]
     parts = []
     for name in filenames:
@@ -59,7 +58,7 @@ def build_catalog_signature():
 
 
 def read_recipe_catalog():
-    """读取招牌菜谱、AI 扩展库、第一层精选库、第二层检索池与古籍档案"""
+    """读取招牌菜谱、AI 扩展库、第一层精选库、第二层检索池"""
     signature = build_catalog_signature()
     if CATALOG_CACHE["signature"] == signature and CATALOG_CACHE["recipes"]:
         return CATALOG_CACHE["recipes"]
@@ -77,11 +76,6 @@ def read_recipe_catalog():
     if (DATA_FOLDER / "recipe_search_pool.js").is_file():
         search_pool = read_data_value("recipe_search_pool.js", "RECIPE_SEARCH_POOL")
         recipes.extend(search_pool)
-
-    historical_path = DATA_FOLDER / "recipe_historical_archive.json"
-    if historical_path.is_file():
-        historical = json.loads(historical_path.read_text(encoding="utf-8"))
-        recipes.extend(historical)
 
     CATALOG_CACHE["signature"] = signature
     CATALOG_CACHE["recipes"] = recipes

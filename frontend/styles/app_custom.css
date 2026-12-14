@@ -1412,26 +1412,6 @@ body {
   white-space: nowrap;
 }
 
-/* 忌口生效提示条与 AI 识菜搜谱卡片样式 */
-.avoid-active-banner {
-  margin: 10px 14px 0;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background-color: var(--zw-amber-soft);
-  border: 1px solid rgba(212, 136, 42, 0.34);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.avoid-banner-text {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--zw-ink);
-  line-height: 1.4;
-}
-
 .avoid-clear-row {
   padding: 0 14px 12px;
   display: flex;
@@ -1621,7 +1601,7 @@ body {
   color: var(--zw-ink-muted);
 }
 
-/* 烹饪页无克重/视频引导/古籍原文说明卡 */
+/* 烹饪页的视频做法和用量说明 */
 .cook-info-notice-card {
   margin: 12px 14px;
   padding: 14px;
@@ -1636,18 +1616,4 @@ body {
 .cook-nutrition-placeholder {
   margin: 0;
   line-height: 1.6;
-}
-
-.ancient-method-pre {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--zw-ink);
-  font-family: inherit;
-  background-color: var(--zw-paper);
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--zw-border);
 }

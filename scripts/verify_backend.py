@@ -40,6 +40,11 @@ def verify_catalog(root):
     url = root + catalog_api.CATALOG_PATH
     assert check_response(url + "?page_size=1", 200)["total"] > 0
     check_response(url + "/tomato_egg", 200)
+    dishes = catalog_api.read_recipe_catalog()
+    for dish in dishes:
+        assert dish.get("sourceType") != "historical"
+    assert len(dishes) == 3146
+    check_response(url + "/daily_missing", 404)
     check_response(url + "/missing_recipe", 404)
     check_response(root + catalog_api.MARKET_PATH, 200)
     last = check_response(url + "?page=" + str(catalog_api.MAX_PAGE), 200)

@@ -32,7 +32,7 @@ flowchart TD
 
 ## 首页和搜索
 
-首页先读取用户保存在本机的菜谱，随后按顺序加载 695 条社区食谱和 2,141 条扩展数据。手机进入搜索、编辑或菜单时优先加载，未操作时在首屏后延迟加载。完整的两份现代库最终都会读入内存。古籍和 OCR 引擎只在实际使用时载入。
+首页先读取用户保存在本机的菜谱，随后按顺序加载 695 条社区食谱和 2,441 条扩展数据。手机进入搜索、编辑或菜单时优先加载，未操作时在首屏后延迟加载。完整的两份现代库最终都会读入内存。OCR 引擎只在实际使用时载入。
 
 1. library.js 按编号去重，并建立编号索引。公用库中的检索文本由 search_intent.js 首次使用时生成并缓存。可编辑菜谱的文字始终取最新内容。
 2. 个性化推荐默认开启。开启时，[推荐模块](../frontend/scripts/services/recipe_ranking.js)先按忌口和选定食材过滤，再根据口味、价格和厨艺与菜谱难度的匹配程度计算基础分，权重分别为 48%、34% 和 18%。库存覆盖、近期已做、信息完整度、图片和预算进一步影响排序。没有能比较的口味时，价格和难度按原比例分摊口味的权重，卡片隐藏口味百分比。
@@ -65,11 +65,13 @@ taste_preferences.js 只比较用户限定且菜谱有数值的维度。例如�
 
 ## 分步用量和菜谱筛查
 
-120 道导入精选分为原有的 90 道 `scripts/data/beginner_guides.json` 和 30 道 `scripts/data/regional_guides.json`，主键沿用来源编号。`scripts/beginner_guides.py` 读取正文里的【食材名 克数 克】标记，按出现顺序生成本步用量，合计得到整份备料。每步指定 clips 中的演示动作。修改后运行 `python -B scripts/refresh_guides.py` 可离线重建两层菜谱数据和[家用版做法手册](beginner_recipes.md)。
+420 道家用菜谱的配方放在 `scripts/data/`，其中 `beginner_guides.json` 收录 90 道家常菜，`regional_guides.json` 收录 30 道地方菜，`modern_guides.json` 收录 300 道新菜。`scripts/modern_catalog.py` 保留每日食光的来源编号和 MIT 许可，重新导入时按原编号替换，避免重复追加。
+
+`scripts/beginner_guides.py` 读取正文里的【食材名 克数 克】标记，按出现顺序生成本步用量，合计得到整份备料。每步指定 clips 中的演示动作。修改后运行 `python -B scripts/refresh_guides.py` 可离线重建两层菜谱数据和[家用版做法手册](beginner_recipes.md)。
 
 `python -B scripts/verify_recipe_review.py` 检查导入数据与家用版是否一致。`npm test` 核对 1、2、3、4、12 人份的正文和分次投放总量。例行检查还会遍历 540 种自创组合。运行 `npm run test:mobile` 检查调味行跳转、列对齐、食材筛选、试配与保存后的重新载入。
 
-`recipe_picks.js` 提供菜系与调味汁名称，搜索框由 `search_intent.js` 识别食材和菜系。`recipe_studio.js` 从家用做法里提取六种碗汁，配合主料和配菜的独立处理步骤，生成标准草稿。口味和库存筛选在 `views/studio.js` 完成。修改和保存复用私房菜编辑器。
+`recipe_picks.js` 提供菜系与调味汁名称，搜索框由 `search_intent.js` 识别食材和菜系。`recipe_studio.js` 从家用做法里提取 21 种碗汁，配合主料和配菜的独立处理步骤，生成标准草稿。口味和库存筛选在 `views/studio.js` 完成。修改和保存复用私房菜编辑器。
 
 内置菜谱的 steps 中用 addGrams 记录每一步实际加入的两人份克数。普通做法和专注模式共用 stepAdditions，先按人数换算，再显示量具。只改克重时按原来的分次比例重新分配，改换原料或重写步骤后沿用用户填写的做法。升级时只替换内容校验值与上一版原始样例一致的本机记录。
 

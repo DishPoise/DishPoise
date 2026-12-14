@@ -24,117 +24,111 @@ var CATEGORY_COVER_KEYS = {
   "三明治": "breakfast",
   "半成品": "breakfast",
   "饮品": "drink",
+  "酱料": "classic",
   "调味": "classic"
 };
 
 /*
- * 判断文本中是否命中任意关键词
- * 参数 sourceText 为待检查文本，keywordList 为关键词数组
- * 返回布尔值
+ * 品类插画只表示这道菜的类型。先看成菜形式，再看主料，避免虾仁炒饭选到整鱼
+ * 鱼香是调味方式，牛油果是水果。配料里的鱼露和蚝油也不决定菜品分类
  */
-function containsAnyKeyword(sourceText, keywordList) {
-  if (!sourceText || !Array.isArray(keywordList)) {
-    return false;
-  }
-  var index = 0;
-  for (index = 0; index < keywordList.length; index = index + 1) {
-    if (sourceText.indexOf(keywordList[index]) >= 0) {
-      return true;
+var COVER_FORMS = [
+  { key: "drink", pattern: /果汁|饮料|茶饮|奶昔|豆浆|咖啡|冰沙|奶茶|柠檬水|调饮|特调|酸梅汤|燕麦露/ },
+  { key: "dessert", pattern: /冰淇淋|蛋糕|蛋挞|饼干|布丁|奶冻|桃酥|曲奇|甜品|甜点|蛋黄酥|慕斯|提拉米苏/ },
+  { key: "soup", pattern: /汤$|汤（|羹$|粥$|汤品|炖汤|煲汤|汤锅/ },
+  { key: "breakfast", pattern: /三明治|鸡蛋饼|蛋包吐司|吐司|煎饼|炒蛋$|滑蛋$|蒸蛋$|蒸水蛋$|卧鸡蛋$/ },
+  { key: "staple", pattern: /炒饭|焖饭|盖饭|煲仔饭|米饭|肉饭|饭团|拌饭|抓饭|炒面|拌面|面条|意面|面包|水饺|饺子|馄饨|云吞|米线|河粉|馒头|披萨|主食|饭$|面$/ }
+];
+
+/* 先找成菜，再看辅料。虾仁炒饭、虾仁蒸蛋和西芹炒虾仁各有自己的配图 */
+var DISH_COVER_ROOT = "assets/images/covers/cover_dish_";
+var DISH_COVERS = [
+  { key: "fried_rice", pattern: /炒饭$/ },
+  { key: "custard", pattern: /蒸水?蛋$|水蒸蛋$|鸡蛋羹$|蒸鸡蛋$/ },
+  { key: "egg", pattern: /炒鸡?蛋$|滑蛋$|炒土鸡蛋$/ },
+  { key: "salad", pattern: /沙拉$|色拉$/ },
+  { key: "yogurt", pattern: /燕麦杯$|酸奶杯$/ },
+  { key: "cookie", pattern: /饼干$|曲奇$|桃酥$|消化饼$/ },
+  { key: "pancake", pattern: /葱油饼$|手抓饼$|千层饼$|家常烙饼$/ },
+  { key: "purple_yam", pattern: /^(烤|蒸|煮|空气炸锅烤)?紫薯$/ },
+  { key: "porridge", pattern: /粥$/ },
+  { key: "noodle", pattern: /汤面$|牛肉面$|云吞面$|肉丝面$|虾籽面$|鱼蛋粉$|阳春面$/ },
+  { key: "rib_soup", pattern: /排骨.*汤$/ },
+  { key: "tofu_soup", pattern: /豆腐.*汤$|白菜炖豆腐$/ },
+  { key: "tomato_soup", pattern: /(番茄|西红柿).*汤$/ },
+  { key: "braised_tofu", pattern: /麻婆豆腐$|红烧豆腐$|家常豆腐$|鱼香豆腐$|烧豆腐$/ },
+  { key: "tofu", pattern: /拌豆腐$|蒸豆腐$|虾仁豆腐$|凉豆腐$/ },
+  { key: "shrimp", pattern: /虾仁$|炒虾$/ },
+  { key: "prawn", pattern: /大虾$|基围虾$|盐水虾$|白灼虾$|粉丝虾$|油焖虾$|香辣虾$/ },
+  { key: "scallop", pattern: /扇贝$|扇贝蒸粉丝$/ },
+  { key: "salmon", pattern: /三文鱼$|三文鱼配芦笋$/ },
+  { key: "fillet", pattern: /鳕鱼$|龙利鱼$|巴沙鱼$|蒸鱼片$/ },
+  { key: "chicken_breast", pattern: /鸡胸肉?$|煎鸡排$/ },
+  { key: "chicken", pattern: /烧鸡$|炖鸡腿$|小鸡炖蘑菇$|鸡丁$|大盘鸡$/ },
+  { key: "pork_strips", pattern: /肉丝$|炒肉片$|炒肉$/ },
+  { key: "pork_belly", pattern: /烧肉$|五花肉$|东坡肉$/ },
+  { key: "potato", pattern: /土豆丝$|洋芋丝$/ }
+];
+
+var COVER_SEAFOOD = /鱼|虾|蟹|扇贝|鲜贝|海螺|海参|花甲|蛤蜊|蛏子|生蚝|海鲜|鳝/;
+var COVER_MEAT = /肉|排骨|鸡|鸭|牛|羊|猪|五花|鹅|香肠|腊肠|猪蹄/;
+
+/* 菜谱、私房菜编辑器和图片加载失败时共用同一个分类判断 */
+function selectCategoryFallbackCover(recipe) {
+  var name = String(recipe.name || "").trim();
+  var category = recipe.category || "";
+  for (var cover of DISH_COVERS) {
+    if (cover.pattern.test(name)) {
+      return DISH_COVER_ROOT + cover.key + ".webp";
     }
   }
-  return false;
-}
-
-/*
- * 按菜品来源、分类、菜名与主料匹配最贴合的水彩品类封面
- * 参数 recipe 为菜谱对象
- * 返回对应品类封面路径
- */
-function selectCategoryFallbackCover(recipe) {
-  var category = String(recipe.category || "").trim();
-  var recipeName = String(recipe.name || "").trim();
-  var tagsText = "";
-  if (Array.isArray(recipe.flavorTags)) {
-    tagsText = recipe.flavorTags.join(" ");
+  if (category === "饮品" || category === "甜点" || category === "酱料" || category === "调味") {
+    return CATEGORY_FALLBACK_COVERS[CATEGORY_COVER_KEYS[category]];
+  }
+  for (var form of COVER_FORMS) {
+    if (form.pattern.test(name)) {
+      return CATEGORY_FALLBACK_COVERS[form.key];
+    }
   }
 
-  var ingredientNames = [];
+  var main = name;
   if (Array.isArray(recipe.ingredients)) {
-    var ingredientIndex = 0;
-    for (ingredientIndex = 0; ingredientIndex < recipe.ingredients.length; ingredientIndex = ingredientIndex + 1) {
-      var ingredientName = String(recipe.ingredients[ingredientIndex].name || "").trim();
-      if (ingredientName.length > 0) {
-        ingredientNames.push(ingredientName);
+    for (var item of recipe.ingredients) {
+      if (item.isMain) {
+        main = main + " " + item.name;
       }
     }
   }
-  var titleAndTags = recipeName + " " + tagsText;
-  var fullContext = titleAndTags + " " + ingredientNames.join(" ");
-
-  // 古籍文献先匹配明确的大类（汤、水产、茶饮、主食），其余统一走古法调味膳方插画
-  if (recipe.sourceType === "ancient") {
-    if (containsAnyKeyword(recipeName, ["汤", "羹", "煲"])) {
-      return CATEGORY_FALLBACK_COVERS.soup;
-    }
-    if (containsAnyKeyword(recipeName, ["鱼", "虾", "蟹", "鳗", "鲤", "鲫", "螺", "蚌", "鳖"])) {
-      return CATEGORY_FALLBACK_COVERS.seafood;
-    }
-    if (containsAnyKeyword(recipeName, ["茶", "饮", "浆", "露", "汤饮", "酒"])) {
-      return CATEGORY_FALLBACK_COVERS.drink;
-    }
-    if (containsAnyKeyword(recipeName, ["粥", "饭", "面", "饼", "糕", "馒"])) {
-      return CATEGORY_FALLBACK_COVERS.staple;
-    }
-    return CATEGORY_FALLBACK_COVERS.classic;
-  }
-
-  /* 荤菜中带有川味特征的菜优先使用川菜封面 */
-  if (category === "荤菜" && containsAnyKeyword(titleAndTags, ["辣", "麻", "川", "水煮", "回锅", "毛血旺", "干锅"])) {
-    return CATEGORY_FALLBACK_COVERS.sichuan;
-  }
-  if (Object.prototype.hasOwnProperty.call(CATEGORY_COVER_KEYS, category)) {
-    var coverKey = CATEGORY_COVER_KEYS[category];
-    return CATEGORY_FALLBACK_COVERS[coverKey];
-  }
-
-  // 厨具专题（一口大锅、电饭煲、烤箱、空气炸锅、微波炉）按菜名与风味语义细分
-  if (containsAnyKeyword(fullContext, ["鱼", "虾", "蟹", "贝", "螺", "鱿鱼", "花甲", "三文鱼", "鳕鱼", "海鲜", "蛤蜊", "排骨海带"])) {
-    if (containsAnyKeyword(recipeName, ["排骨", "汤"]) && !containsAnyKeyword(recipeName, ["鱼", "虾", "蟹", "贝"])) {
-      return CATEGORY_FALLBACK_COVERS.soup;
-    }
+  main = main.replace(/鱼香|鱼露|木鱼花|鸡精|鸡蛋|鸡腿菇|鸡枞菌|牛油果|牛奶|牛至|羊肚菌|猪油|虾皮/g, "");
+  if (category === "水产" || COVER_SEAFOOD.test(main)) {
     return CATEGORY_FALLBACK_COVERS.seafood;
   }
-  if (containsAnyKeyword(recipeName, ["汤", "羹", "粥", "煲仔"]) && recipeName.indexOf("煲饭") < 0 && recipeName.indexOf("焖饭") < 0) {
-    return CATEGORY_FALLBACK_COVERS.soup;
+  if (category === "素菜" || category === "主食") {
+    return CATEGORY_FALLBACK_COVERS[CATEGORY_COVER_KEYS[category]];
   }
-  if (containsAnyKeyword(recipeName, ["茶", "奶", "饮", "冰粉", "果汁", "豆浆", "咖啡", "酒", "莫吉托"])) {
-    return CATEGORY_FALLBACK_COVERS.drink;
-  }
-  if (containsAnyKeyword(recipeName, ["蛋糕", "蛋挞", "饼干", "布丁", "甜", "酥", "派", "吐司布丁", "松饼", "薯片"])) {
-    return CATEGORY_FALLBACK_COVERS.dessert;
-  }
-  if (containsAnyKeyword(recipeName, ["饭", "面", "粉", "饺", "包", "饼", "馍", "炒河粉", "意面", "炒年糕", "焖饭"])) {
-    return CATEGORY_FALLBACK_COVERS.staple;
-  }
-  if (containsAnyKeyword(titleAndTags, ["川", "辣", "麻", "湘", "红油", "水煮", "干锅"])) {
+  var tags = recipe.flavorTags || [];
+  if (category === "川菜" || /回锅|麻辣|干锅|水煮肉|辣子鸡|宫保/.test(name) || tags.includes("香辣")) {
     return CATEGORY_FALLBACK_COVERS.sichuan;
   }
-  if (containsAnyKeyword(fullContext, ["肉", "排骨", "鸡", "鸭", "牛", "羊", "猪", "五花", "翅", "肠"])) {
+  if (COVER_MEAT.test(main)) {
     return CATEGORY_FALLBACK_COVERS.meat;
   }
-  if (containsAnyKeyword(recipeName, ["蛋", "吐司", "三明治", "薯条", "烤肠", "茄子", "玉米"])) {
+  if (Object.prototype.hasOwnProperty.call(CATEGORY_COVER_KEYS, category)) {
+    return CATEGORY_FALLBACK_COVERS[CATEGORY_COVER_KEYS[category]];
+  }
+  if (/鸡蛋|蛋卷|早餐/.test(name)) {
     return CATEGORY_FALLBACK_COVERS.breakfast;
-  }
-  if (category === "烤箱") {
-    return CATEGORY_FALLBACK_COVERS.dessert;
-  }
-  if (category === "空气炸锅") {
-    return CATEGORY_FALLBACK_COVERS.breakfast;
-  }
-  if (category === "电饭煲") {
-    return CATEGORY_FALLBACK_COVERS.staple;
   }
   return CATEGORY_FALLBACK_COVERS.vegetable;
+}
+
+/* 本机照片或旧链接失效时只换一次插画，不修改用户保存的原图 */
+function useCoverFallback(event, recipe) {
+  var image = event.currentTarget;
+  var replacement = selectCategoryFallbackCover(recipe);
+  if (image.getAttribute("src") !== replacement) {
+    image.setAttribute("src", replacement);
+  }
 }
 
 /*
@@ -195,7 +189,7 @@ function resolveRecipeDisplayImage(recipe) {
     for (var index = 0; index < recipe.photos.length; index = index + 1) {
       var photo = recipe.photos[index];
       var caption = photo.caption || "";
-      if (photo.url && (caption.includes("成品") || caption.includes(recipe.name))) {
+      if (photo.url && (caption === recipe.name || caption === recipe.name + "成品")) {
         return photo.url;
       }
     }

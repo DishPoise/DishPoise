@@ -391,6 +391,29 @@ async function checkSeasoningPlan(page) {
   await page.waitForFunction(loaded);
 }
 
+/* 在隔离手机页面核对新菜入口、调料跳转和手动换份量 */
+async function checkModernRecipes(page) {
+  const tabs = page.locator(".home-library-tabs-wrap");
+  assert.equal(await tabs.getByRole("tab").count(), 2);
+  assert.equal(await page.getByText("古籍档案").count(), 0);
+  await page.locator(".quick-tabs").getByText("新菜", { exact: true }).click();
+  await page.locator("#home-recipe-search").fill("西芹炒虾仁");
+  await page.locator(".daily-content h2").filter({ hasText: "西芹炒虾仁" }).waitFor();
+  await page.locator(".start-dish").click();
+  const seasoning = page.locator(".seasoning-plan button").filter({ hasText: "食盐" });
+  assert.equal(await seasoning.count(), 2);
+  await page.locator(".serving-actions .van-stepper__plus").click();
+  await page.locator(".serving-actions .van-stepper__plus").click();
+  assert.match(await seasoning.first().innerText(), /食盐\s*1.2 克/);
+  assert.match(await seasoning.last().innerText(), /食盐\s*2 克/);
+  await seasoning.last().click();
+  await page.locator(".cook-action").filter({ hasText: "食盐 2 克" }).waitFor();
+  await page.getByText("专注跟做", { exact: true }).click();
+  await page.locator(".focus-copy").filter({ hasText: "食盐 2 克" }).waitFor();
+  await page.reload();
+  await page.waitForFunction(loaded);
+}
+
 /* 模拟从冰箱反查到加入菜单，验证日常操作入口 */
 async function checkKitchen(page) {
   await page.getByText("我的冰箱", { exact: true }).click();
@@ -627,6 +650,7 @@ async function verifyMobile() {
     await checkProfileSettings(page);
     await checkTasteControls(page);
     await checkSeasoningPlan(page);
+    await checkModernRecipes(page);
     await checkKitchen(page);
     await checkRecipeBook(page);
     assert.equal(await page.evaluate(startCooking), 2);
