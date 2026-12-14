@@ -47,9 +47,18 @@ async function checkCloud(page) {
   await page.route("**/functions/v1/register-username", alreadyRegistered);
   await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
   await page.getByText("登录 / 注册", { exact: true }).click();
-  await page.getByText("账号与本机数据", { exact: true }).waitFor();
+  await page.getByText("账号与设置", { exact: true }).waitFor();
   assert.equal(await page.getByText(/测试连接|已连上登录服务/).count(), 0);
   await page.getByText("新用户注册", { exact: true }).click();
+  // 注册页保留找回密码的限制，统计范围按需展开
+  const settings = page.locator(".profile-settings-view");
+  assert.doesNotMatch(await settings.innerText(), /东京|Supabase|行政区划代码|字节/);
+  await settings.getByText(/暂不支持找回密码/).waitFor();
+  const scope = settings.locator(".profile-stats-preview-bar");
+  assert.equal(await scope.locator("p").isVisible(), false);
+  await scope.locator("summary").click();
+  assert.equal(await scope.locator("p").isVisible(), true);
+  await scope.locator("summary").click();
   var password = page.locator(".login-fields input[type=password]");
   var submit = page.locator(".login-actions button");
   var message = page.locator(".login-actions [role=status]");
@@ -66,7 +75,7 @@ async function checkCloud(page) {
   assert.match(await message.innerText(), /至少需要 6 个字符/);
   await password.fill("甲".repeat(25));
   await submit.click();
-  assert.match(await message.innerText(), /72 字节/);
+  assert.match(await message.innerText(), /密码太长/);
   await password.fill("六个测试字符");
   await page.context().setOffline(true);
   await submit.click();

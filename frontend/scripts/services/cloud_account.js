@@ -31,7 +31,7 @@ function accountId(name) {
 function publicAccount(user) {
   var address = user.email || "";
   if (!/^u([0-9a-f]{4}){3,15}@dishpoise\.invalid$/.test(address)) {
-    throw new Error("请使用饭事有谱内测账号");
+    throw new Error("请用饭事有谱账号登录");
   }
   var encoded = address.split("@")[0];
   var username = "";
@@ -129,7 +129,7 @@ function accountError(error) {
     expired.status = 401;
     return expired;
   }
-  return new Error("暂时连不上账号服务，换个网络再试，离线菜谱仍可使用");
+  return new Error("连接失败，请检查网络");
 }
 
 /* 只在用户点注册时调用云函数，网络中断时不自动重发 */
@@ -143,13 +143,13 @@ async function registerUsername(body) {
     throw new Error("未收到注册结果，请先尝试登录");
   }
   if (response.status === 409) {
-    throw new Error("用户名已被使用，请直接登录或换一个名字");
+    throw new Error("用户名已被使用，请换一个");
   }
   if (response.status === 429) {
     throw new Error("注册请求较多，请稍后再试");
   }
   if (response.status !== 201) {
-    throw new Error("注册暂未完成，请检查输入或稍后再试");
+    throw new Error("注册失败，请稍后重试");
   }
 }
 

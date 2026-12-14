@@ -268,10 +268,10 @@ async function checkPhone(browser, serveLocal, loaded) {
   assert.equal(checks, 1);
   assert.equal(calls, 0);
   await generate.click();
-  await target.getByText(/内测名额已用完/).waitFor();
+  await target.getByText(/今天的名额已用完/).waitFor();
   assert.equal(calls, 1);
   await generate.click();
-  await target.getByText(/未扣成功次数/).waitFor();
+  await target.getByText(/这次不扣次数/).waitFor();
   assert.equal(calls, 2);
   assert.equal((await page.evaluate(tutorialIds)).length, 0);
 
@@ -279,13 +279,13 @@ async function checkPhone(browser, serveLocal, loaded) {
   unlimited = true;
   await page.locator(".van-tabbar-item").first().click();
   await page.locator(".van-tabbar-item").nth(1).click();
-  await target.getByText("管理员 · 创作次数不限").waitFor();
+  await target.getByText("创作次数不限").waitFor();
   await generate.click();
   await page.locator(".dish-headline h1").filter({ hasText: "家常香菇炒蛋" }).waitFor();
   var ids = await page.evaluate(tutorialIds);
   assert.equal(ids.length, 1);
   await page.getByLabel("返回上一页").click();
-  await target.getByText("管理员 · 创作次数不限").waitFor();
+  await target.getByText("创作次数不限").waitFor();
   await generate.click();
   await page.locator(".recipe-book").waitFor();
   assert.equal(calls, 3);

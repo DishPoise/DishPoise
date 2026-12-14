@@ -171,7 +171,7 @@ function searchCatalogOrKnowledgeBase(cleanName, existingRecipes) {
   var existingMatch = matchExistingRecipeByNameOrAlias(cleanName, existingRecipes);
   if (existingMatch) {
     return {
-      sourceLabel: "本地菜谱匹配",
+      sourceLabel: "相似菜谱",
       recipe: existingMatch
     };
   }
@@ -182,7 +182,7 @@ function searchCatalogOrKnowledgeBase(cleanName, existingRecipes) {
       var kbItem = AI_EXTENDED_RECIPE_KB[idx];
       if (cleanName.indexOf(kbItem.name) >= 0) {
         return {
-          sourceLabel: "本地菜谱匹配",
+          sourceLabel: "相似菜谱",
           recipe: kbItem
         };
       }
@@ -190,7 +190,7 @@ function searchCatalogOrKnowledgeBase(cleanName, existingRecipes) {
       for (aIdx = 0; aIdx < kbItem.aliases.length; aIdx = aIdx + 1) {
         if (cleanName.indexOf(kbItem.aliases[aIdx]) >= 0) {
           return {
-            sourceLabel: "按别名本地匹配",
+            sourceLabel: "相似菜名",
             recipe: kbItem
           };
         }
@@ -198,13 +198,13 @@ function searchCatalogOrKnowledgeBase(cleanName, existingRecipes) {
     }
 
     if (typeof RECIPE_CURATED_LIBRARY !== "undefined") {
-      var tier1Hit = searchLibraryListByName(RECIPE_CURATED_LIBRARY, cleanName, "精选开源菜谱匹配");
+      var tier1Hit = searchLibraryListByName(RECIPE_CURATED_LIBRARY, cleanName, "精选做法");
       if (tier1Hit) {
         return tier1Hit;
       }
     }
     if (typeof RECIPE_SEARCH_POOL !== "undefined") {
-      var tier2Hit = searchLibraryListByName(RECIPE_SEARCH_POOL, cleanName, "扩展菜谱库匹配");
+      var tier2Hit = searchLibraryListByName(RECIPE_SEARCH_POOL, cleanName, "相似做法");
       if (tier2Hit) {
         return tier2Hit;
       }
@@ -436,7 +436,7 @@ function resolveRecipeWithAiPipeline(customName, customMaterialsText, existingRe
       matchSource: "",
       sourceLabel: "",
       recognizedName: "",
-      message: "请至少输入一个自定义菜名或几样手头材料",
+      message: "请填写菜名或食材",
       recipeDraft: null
     };
   }
@@ -448,7 +448,7 @@ function resolveRecipeWithAiPipeline(customName, customMaterialsText, existingRe
 
   var similarRecipe = findSimilarCatalogRecipe(cleanName, materialsList);
   if (similarRecipe) {
-    return buildRecipeSearchResult(similarRecipe, cleanName, materialsList, "catalog_search", "按主料本地匹配");
+    return buildRecipeSearchResult(similarRecipe, cleanName, materialsList, "catalog_search", "相似食材");
   }
 
   var fallbackDraft = synthesizeFallbackRecipeDraft(cleanName, materialsList);
@@ -457,7 +457,7 @@ function resolveRecipeWithAiPipeline(customName, customMaterialsText, existingRe
     matchSource: "ai_fallback_synthesis",
     sourceLabel: "做法草稿",
     recognizedName: fallbackDraft.name,
-    message: "已整理食材和步骤标题，填上具体做法和调味时机再保存",
+    message: "请补上做法和调味时机",
     recipeDraft: fallbackDraft
   };
 }
@@ -490,9 +490,9 @@ function buildRecipeSearchResult(recipe, cleanName, materialsList, matchSource, 
       isMain: false
     });
   }
-  var message = recipe.reviewReason || "参考「" + recipe.name + "」的做法，保存前可调整食材和步骤";
+  var message = recipe.reviewReason || "参考「" + recipe.name + "」的做法";
   if (additions.length) {
-    message = message + "。请补上" + additions.join("、") + "的用量和加入步骤";
+    message = message + "，请补上" + additions.join("、") + "的用量和加入步骤";
   }
   return {
     ok: true,
@@ -547,7 +547,7 @@ function requestSimilarRecipe(customName, customMaterialsText, existingRecipes, 
       useLocalResult();
       return;
     }
-    var result = buildRecipeSearchResult(recipe, cleanName, materialsList, "model_ranked", "AI 相似度匹配");
+    var result = buildRecipeSearchResult(recipe, cleanName, materialsList, "model_ranked", "AI 推荐");
     onResult(result);
   }
 

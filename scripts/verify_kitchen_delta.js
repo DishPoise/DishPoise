@@ -103,6 +103,22 @@ function verifyLimit(app, old) {
   }
 }
 
+/* 概览不展示空分类，但尚未同步的删除操作必须可见 */
+function verifyCapacityDisplay(app) {
+  var local = app.emptyKitchen();
+  var base = app.emptyKitchen();
+  var empty = app.kitchenCapacity({ local: local, base: base, revision: 1, cloudBytes: 512 });
+  assert.equal(empty.label, "已用不到 1%");
+  assert.equal(empty.rows.length, 1);
+  assert.equal(empty.rows[0].field, "taste");
+  base.saved.push("tomato_egg");
+  var limit = app.KITCHEN_SYNC.maxBytes;
+  var pending = app.kitchenCapacity({ local: local, base: base, revision: 2, cloudBytes: limit });
+  assert.equal(pending.label, "已用 100%");
+  assert.equal(pending.rows[0].field, "saved");
+  assert.equal(pending.rows[0].pending, true);
+}
+
 /* Node 和安卓端使用相同的字节编解码方法 */
 function verifyKitchenDelta(app) {
   app.fflate = compression;
@@ -112,6 +128,7 @@ function verifyKitchenDelta(app) {
   var old = makeOldKitchen(app);
   verifyDelta(app, old);
   verifyLimit(app, old);
+  verifyCapacityDisplay(app);
 }
 
 module.exports = verifyKitchenDelta;

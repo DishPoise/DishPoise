@@ -864,12 +864,6 @@ body {
   color: var(--zw-ink);
 }
 
-.profile-region-code {
-  font-size: 11px;
-  color: var(--zw-ink-muted);
-  margin-top: 2px;
-}
-
 .profile-action-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -939,18 +933,11 @@ body {
   justify-content: space-between;
 }
 
-.profile-stats-preview-bar {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background-color: var(--zw-warm-tint);
-  border: 1px dashed var(--zw-terra-border);
-}
-
-.profile-stats-preview-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--zw-terra-text);
+.profile-stats-preview-bar summary {
+  padding: 8px 0;
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+  cursor: pointer;
 }
 
 .profile-stats-tags {
@@ -1537,12 +1524,6 @@ body {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.cover-status-hint {
-  font-size: 11px;
-  color: var(--zw-ink-muted);
-  line-height: 1.4;
 }
 
 .btn-grid-4 {

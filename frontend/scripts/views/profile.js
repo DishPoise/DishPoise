@@ -236,7 +236,7 @@ function createProfileView() {
       saveUserAccountState(fresh);
       vant.showToast("个人设置已恢复默认");
     }
-    confirmChange("重置个人设置", "将昵称、地区和统计偏好恢复为默认设置，是否继续？", "确认重置", confirmResetProfile);
+    confirmChange("重置个人设置", "昵称、地区和偏好将恢复默认值", "确认重置", confirmResetProfile);
   }
 
   /*

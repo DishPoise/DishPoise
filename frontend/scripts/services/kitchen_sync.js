@@ -101,9 +101,9 @@ async function syncKitchenSession(session, choice) {
     if (decision.needsChoice) {
       session.conflictRevision = cloud.revision;
       if (decision.extraConflict) {
-        return "两端同时修改了" + decision.extraConflict + "，请选择保留哪一端的改动";
+        return "其他设备也改了" + decision.extraConflict + "，保留哪一份？";
       }
-      return "两端修改了同一项口味，请选择保留哪一端的改动";
+      return "口味设置有冲突，保留哪一份？";
     }
     session.conflictRevision = null;
     var confirmed = await saveKitchenChanges(session, cloud, merged);
@@ -114,7 +114,7 @@ async function syncKitchenSession(session, choice) {
       return commitKitchenSync(session, cache, merged, confirmed, decision);
     }
   }
-  return "另一台设备也在保存，请稍后再同步";
+  return "其他设备正在保存，请稍后重试";
 }
 
 /* 首次转换先验证旧云端内容可以完整还原，其他情况只发送有变动的块 */
@@ -173,7 +173,7 @@ function commitKitchenSync(session, sent, merged, confirmed, decision) {
     return "空间不足，" + confirmed.pending.join("、") + "的改动仅存本机";
   }
   if (decision.copied) {
-    return "两端都改过同一道菜，已另存本机副本";
+    return "两份做法都已保留";
   }
   return "已同步 · " + new Date().toTimeString().slice(0, 5);
 }

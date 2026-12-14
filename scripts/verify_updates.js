@@ -161,13 +161,13 @@ async function resumeTwice() {
 
 /* 检查关闭后重启的状态、手动检查和恢复默认启动检查 */
 async function verifyStartupSwitch(page, sheet) {
-  var automatic = sheet.getByLabel("自动更新提示");
+  var automatic = sheet.getByLabel("启动时检查更新");
   assert.equal(await automatic.getAttribute("aria-checked"), "true");
   var before = await page.evaluate(resumeTwice);
   assert.equal(before.checks, 1);
   assert.equal(before.reminder, true);
   await automatic.click();
-  await sheet.getByText(/已停止启动和后台检查/).waitFor();
+  await sheet.getByText(/仅手动检查/).waitFor();
   var disabled = await page.evaluate(updateActions);
   assert.equal(disabled.reminder, false);
   assert.equal(disabled.automatic, false);
@@ -229,8 +229,8 @@ async function verifyRecovery(page, sheet) {
   await page.evaluate(loseUpdateAccess);
   await sheet.getByText("重新检查").click();
   await sheet.getByText("暂时无法检查更新，请联网后重试").waitFor();
-  await sheet.getByLabel("自动更新提示").click();
-  await sheet.getByText(/已停止启动和后台检查/).waitFor();
+  await sheet.getByLabel("启动时检查更新").click();
+  await sheet.getByText(/仅手动检查/).waitFor();
   await page.evaluate(reconnectUpdates);
   assert.equal((await page.evaluate(updateActions)).checks, 4);
 }

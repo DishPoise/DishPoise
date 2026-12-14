@@ -52,7 +52,7 @@ function createAccountView() {
       window.addEventListener("online", this.reconnectAccount);
       this.restoreAccount();
     } catch (error) {
-      this.authMessage = "账号组件未能启动，请重新打开应用";
+      this.authMessage = "暂时无法登录，请重新打开应用";
     }
   }
 
@@ -106,7 +106,7 @@ function createAccountView() {
       return;
     }
     if (size > CLOUD_ACCOUNT.maxPasswordBytes) {
-      this.authMessage = "密码过长，请缩短到 " + CLOUD_ACCOUNT.maxPasswordBytes + " 字节以内";
+      this.authMessage = "密码太长，请缩短后重试";
       return;
     }
     if (this.authTabMode === "register" && !name) {
@@ -131,7 +131,7 @@ function createAccountView() {
       this.handleCloseProfileSettings();
       vant.showToast("欢迎，" + info.nickname);
     } catch (error) {
-      this.authMessage = error.message || "暂时连不上账号服务，请稍后重试";
+      this.authMessage = error.message || "登录失败，请稍后重试";
       if (registered) {
         this.authTabMode = "login";
         this.authMessage = "注册成功，请输入密码登录";

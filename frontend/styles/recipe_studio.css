@@ -10,15 +10,9 @@
   min-height: 42px;
 }
 
-.recipe-workbench header,
 .workbench-body,
 .recipe-workbench footer {
   padding: 0 var(--gutter);
-}
-
-.recipe-workbench header {
-  padding-top: 20px;
-  padding-right: 48px;
 }
 
 .recipe-workbench h2,

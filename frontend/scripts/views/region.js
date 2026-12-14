@@ -139,7 +139,6 @@ function createRegionView() {
     this.locatingRegion = false;
     this.showInlineRegionPicker = true;
     this.regionLocateMessage = message;
-    vant.showToast("请从下方手动选择所在省市");
   }
 
   /* 浏览器和手机都返回经纬度，用同一套逻辑填入最近的城市 */
@@ -169,7 +168,7 @@ function createRegionView() {
     this.selectedRegionProvinceName = matched.province;
     this.locatingRegion = false;
     this.showInlineRegionPicker = false;
-    this.regionLocateMessage = "已根据定位匹配到：" + matched.city;
+    this.regionLocateMessage = "";
     saveUserAccountState(this.accountState);
     vant.showToast("已定位到 " + matched.city);
   }
@@ -187,7 +186,7 @@ function createRegionView() {
       if (error.code === "DENIED") {
         await vant.showConfirmDialog({
           title: "使用大致位置",
-          message: "允许定位后可以自动选中附近城市，也可以自己选",
+          message: "允许使用大致位置来匹配城市？",
           confirmButtonText: "重新申请",
           cancelButtonText: "手动选择"
         });
@@ -202,7 +201,7 @@ function createRegionView() {
       }
       var message = "定位需要手机的位置服务，是否现在打开？";
       if (error.code === "APP_SETTINGS") {
-        message = "请在应用权限中允许使用大致位置，以便匹配当前城市";
+        message = "请在设置中允许使用大致位置";
       }
       await vant.showConfirmDialog({
         title: "开启定位",
@@ -236,7 +235,7 @@ function createRegionView() {
     function endWait() {
       if (request === locationRevision) {
         page.stopLocating();
-        page.showLocationFailure("暂时没收到位置，可打开 Wi-Fi 后重试或手动选择城市");
+        page.showLocationFailure("暂时没收到位置，请重试或手选城市");
       }
     }
   }
@@ -247,7 +246,7 @@ function createRegionView() {
       return;
     }
     this.locatingRegion = true;
-    this.regionLocateMessage = "正在获取大致位置，也可以直接手动选择省市";
+    this.regionLocateMessage = "正在定位…";
     locationRevision = locationRevision + 1;
     var request = locationRevision;
     watchLocation(this, request);

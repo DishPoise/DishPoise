@@ -11,9 +11,12 @@
 .update-line,
 .update-banner {
   margin: 8px var(--gutter);
-  border-bottom: 1px solid var(--zw-border);
   min-height: 48px;
   font-size: 14px;
+}
+
+.update-banner {
+  border-bottom: 1px solid var(--zw-border);
 }
 
 .update-line .van-icon,
@@ -112,7 +115,7 @@
   height: 7px;
 }
 
-.update-sheet small + .reminder-row {
+.reminder-row + .reminder-row {
   margin-top: 14px;
 }
 

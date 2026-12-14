@@ -92,7 +92,7 @@ function createKitchenSyncView() {
       this.openSyncedKitchen();
     } catch (error) {
       this.kitchenBlocked = true;
-      this.kitchenMessage = "未能读取账号缓存，已保留原文件";
+      this.kitchenMessage = "暂时无法打开厨房，请重试";
     }
   }
 
@@ -113,7 +113,7 @@ function createKitchenSyncView() {
     }
     var cache = startKitchenCache(this, includeGuest);
     if (!storeKitchen(session, cache)) {
-      this.kitchenMessage = "本机空间不足，未开启同步";
+      this.kitchenMessage = "设备空间不足，无法开启同步";
       return;
     }
     this.openSyncedKitchen();
@@ -122,7 +122,7 @@ function createKitchenSyncView() {
   /* 写入失败时保留上一次成功保存的内容 */
   function kitchenSaveFailed() {
     window.clearTimeout(timer);
-    this.kitchenMessage = "本机空间不足，本次修改未保存";
+    this.kitchenMessage = "设备空间不足，修改未保存";
     this.renderKitchen();
     vant.showToast(this.kitchenMessage);
   }
@@ -137,7 +137,7 @@ function createKitchenSyncView() {
       return;
     }
     window.clearTimeout(timer);
-    this.kitchenMessage = "已存到本机，等待同步";
+    this.kitchenMessage = "等待同步";
     timer = window.setTimeout(this.syncKitchenNow, KITCHEN_SYNC.delay);
   }
 
@@ -167,18 +167,15 @@ function createKitchenSyncView() {
   /* 网络或容量问题不清空本地记录 */
   function kitchenError(error) {
     if (error.code === "23514" || error.message === "size") {
-      return "已达到 256 KiB 同步上限，完整内容保留在本机";
+      return "云端空间已满，请先备份";
     }
     if (error.message === "space") {
-      return "本机空间不足，已保留上次缓存";
-    }
-    if (error.code === "PGRST202") {
-      return "服务端尚未启用分块同步，已保留本机内容";
+      return "设备空间不足，请清理后重试";
     }
     if (error.message === "format") {
-      return "云端数据格式有变化，已保留本机内容";
+      return "无法同步，请检查应用更新";
     }
-    return "同步未完成，已存到本机，请稍后重试";
+    return "同步未完成，请稍后重试";
   }
 
   /* 同时只允许一次读写，旧账号返回的结果不能更新新账号 */
@@ -187,7 +184,7 @@ function createKitchenSyncView() {
       return;
     }
     if (this.kitchenPaused) {
-      this.kitchenMessage = "已暂停，修改只存到本机";
+      this.kitchenMessage = "同步已暂停";
       return;
     }
     if (this.kitchenBusy) {
@@ -196,7 +193,7 @@ function createKitchenSyncView() {
     }
     this.capacity = kitchenCapacity(session.cache);
     if (navigator.onLine === false) {
-      this.kitchenMessage = "当前离线，联网后自动同步";
+      this.kitchenMessage = "联网后自动同步";
       return;
     }
     window.clearTimeout(timer);

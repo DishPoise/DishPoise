@@ -153,8 +153,22 @@ function testExtraSettings() {
   }
 }
 
+/* 用隔离页面展示刚登录时的同步入口，不连接真实账号 */
+function showSyncEntry(loggedIn) {
+  var page = document.querySelector("#app")._vnode.component.proxy;
+  page.activeTab = "profile";
+  page.profileSubPage = "main";
+  page.accountState.isLoggedIn = loggedIn;
+}
+
 /* 测试使用临时浏览器的最后一页，避免影响其他交互测试 */
 async function verifyKitchenSync(page) {
+  await page.evaluate(showSyncEntry, true);
+  var entry = page.locator(".kitchen-sync");
+  await entry.getByRole("button", { name: "合并本机内容" }).waitFor();
+  await entry.getByRole("button", { name: "只用云端内容" }).waitFor();
+  assert.doesNotMatch(await entry.innerText(), /东京|访客数据|压缩|KiB/);
+  await page.evaluate(showSyncEntry, false);
   var comparison = await page.evaluate(compareKitchenVersions);
   assert.deepEqual(comparison, [true, 2, 2, [1, 2], 2, true, true, true]);
   var sync = await page.evaluate(simulateKitchenSync);

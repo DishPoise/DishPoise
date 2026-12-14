@@ -182,28 +182,15 @@ function createTimerView() {
    */
   function computeActiveStepTimerStatusTitle() {
     if (this.isCurrentStepTimerRunning) {
-      return "灶台计时进行中";
+      return "计时中";
     }
     if (this.isCurrentStepTimerFinished) {
-      return "本步倒计时已到";
+      return "时间到";
     }
     if (this.currentStepTimerStatus === "paused") {
       return "计时已暂停";
     }
-    return "准备好再开始计时";
-  }
-
-  /*
-   * 计算计时区副提示
-   */
-  function computeActiveStepTimerStatusSub() {
-    if (this.isCurrentStepTimerRunning) {
-      return "可先去查看备料，到点会有柔和提示音";
-    }
-    if (this.isCurrentStepTimerFinished) {
-      return "确认状态后即可进入下一步";
-    }
-    return "点击下方主按钮即刻开始倒计时";
+    return "待计时";
   }
 
   /*
@@ -416,7 +403,6 @@ function createTimerView() {
       cookStepRingPercent: computeCookStepRingPercent,
       activeStepClockText: computeActiveStepClockText,
       activeStepTimerStatusTitle: computeActiveStepTimerStatusTitle,
-      activeStepTimerStatusSub: computeActiveStepTimerStatusSub,
       primaryStepButtonText: computePrimaryStepButtonText,
       currentStepTimerStatus: computeCurrentStepTimerStatus
     },

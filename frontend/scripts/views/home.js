@@ -214,7 +214,7 @@ function createHomeView() {
         return;
       }
       page.aiWaiting = false;
-      page.aiMessage = "已切换到本地推荐";
+      page.aiMessage = "暂时无法帮选，请从下方挑一道";
       if (!response || !response.candidate_id) {
         return;
       }
@@ -420,14 +420,14 @@ function createHomeView() {
   function computeHomeEmptyDescription() {
     if (this.homeSearchQuery.trim()) {
       if (this.homeLibraryMode === "recommended" && this.homeQuickFilter === "all") {
-        return "精选里没找到，试试「全部菜谱」里的其他做法和视频";
+        return "试试在「全部菜谱」里找";
       }
-      return "没有找到符合搜索条件的菜谱";
+      return "没找到相关菜谱";
     }
     if (this.isEmptyBecauseOfAvoid) {
       return "已按忌口隐藏相关菜谱，可在「我的」调整";
     }
-    return "当前分类下暂无菜谱，可以新建一道私房菜或查看全部";
+    return "这个分类还没有菜谱";
   }
 
   /*
@@ -439,7 +439,7 @@ function createHomeView() {
       return;
     }
     if (window.location.protocol === "file:") {
-      app.historicalError = "当前为本地文件协议，请通过本地预览服务打开以按需查看古籍档案";
+      app.historicalError = "暂时打不开古籍档案";
       return;
     }
     app.historicalLoading = true;

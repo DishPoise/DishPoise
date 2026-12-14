@@ -59,17 +59,17 @@ function createExtraSyncView() {
     var cache = session.cache;
     var page = this;
     var title = "关闭扩展同步？";
-    var message = "恢复显示本机原来的设置、库存和笔记。账号里的数据会保留";
+    var message = "切回本机资料，云端内容会保留";
     var action = "关闭扩展同步";
     if (enabled) {
       title = "开启扩展同步？";
       action = "确认开启";
-      message = "从当前账号读取扩展资料。此后对这些资料的修改会同步到东京，本机原件保留";
+      message = "改用云端资料，保留本机原件";
       if (includeDevice) {
-        message = "将本机设置、地区、家庭资料、库存、菜单、采购勾选、个人菜价和笔记合并到当前账号并同步到东京。同项优先保留云端值，本机原件保留";
+        message = "合并地区、家庭资料和厨房记录。内容冲突时以云端为准";
       }
       if (cache.pendingExtras) {
-        message = message + "。上次关闭前还有未上传的修改，重新开启会恢复这些修改，同一项以未上传的修改为准";
+        message = message + "。上次未同步的改动优先保留";
       }
     }
     confirmChange(title, message, action, confirmExtraSync);
@@ -77,7 +77,7 @@ function createExtraSyncView() {
     /* 先写入账号缓存，成功后再切换界面和启动同步 */
     function confirmExtraSync() {
       if (session !== activeKitchen || session.cache !== cache || page.kitchenBusy) {
-        vant.showToast("厨房数据已变化，请重新确认");
+        vant.showToast("内容有变，请重新确认");
         return;
       }
       var next;
@@ -87,7 +87,7 @@ function createExtraSyncView() {
         next = detachExtras(cache);
       }
       if (!next || !validKitchen(next.local) || !storeKitchen(session, next)) {
-        vant.showToast("无法保存同步设置，本机数据已保留");
+        vant.showToast("同步设置未保存，请重试");
         return;
       }
       page.extrasEnabled = enabled;

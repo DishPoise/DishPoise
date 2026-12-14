@@ -17,7 +17,6 @@ function createEditorView() {
       showEditorPopup: false,
       editorMode: "create",
       editorForm: createBlankEditorForm(),
-      coverStatusText: "",
       aiAssist: createRecipeSearchState(""),
       recipeSearchLimit: AI_RESOLVER_CONFIG.maxInputLength,
       difficultyOptions: DIFFICULTY_CHOICES
@@ -85,7 +84,6 @@ function createEditorView() {
   function methodOpenCreateRecipe() {
     this.editorMode = "create";
     this.editorForm = createBlankEditorForm();
-    this.coverStatusText = "";
     this.aiAssist = createRecipeSearchState("");
     this.showEditorPopup = true;
   }
@@ -97,7 +95,6 @@ function createEditorView() {
   function methodOpenEditRecipe(recipe) {
     this.editorMode = "edit";
     this.editorForm = createEditorFormFromRecipe(recipe);
-    this.coverStatusText = "";
     this.aiAssist = createRecipeSearchState(recipe.name);
     this.showEditorPopup = true;
   }
@@ -203,15 +200,12 @@ function createEditorView() {
       var ctx2d = canvas.getContext("2d");
       ctx2d.drawImage(img, 0, 0, targetWidth, targetHeight);
       page.editorForm.image = canvas.toDataURL("image/jpeg", coverQuality);
-      page.coverStatusText = "已上传本地实拍图";
-      vant.showToast("已上传菜品实拍图");
     }
 
     /* 无法压缩时保留原图 */
     function onCoverImageError() {
       if (page.editorForm === form) {
         page.editorForm.image = rawDataUrl;
-        page.coverStatusText = "已上传本地图片";
       }
     }
 
@@ -255,7 +249,7 @@ function createEditorView() {
       targetName = markdownText(this.aiAssist.dishName);
     }
     if (targetName.length === 0) {
-      vant.showToast("请先输入菜品名称，方便匹配封面");
+      vant.showToast("请先填菜名");
       return;
     }
     this.editorForm.image = selectCoverImageForDraft(
@@ -263,8 +257,6 @@ function createEditorView() {
       this.editorForm.flavorTagsText,
       this.editorForm.ingredients
     );
-    this.coverStatusText = "已按菜名与风味匹配水彩封面";
-    vant.showToast("已为「" + targetName + "」匹配水彩封面");
   }
 
   /*
@@ -421,9 +413,9 @@ function createEditorView() {
     var session = activeKitchen;
     var page = this;
     var targetId = recipe.id;
-    var message = "确认要从菜谱库中移除「" + recipe.name + "」吗？";
+    var message = "删除「" + recipe.name + "」吗？";
     if (activeKitchen && recipe.isCustom) {
-      message = "删除「" + recipe.name + "」也会同步到其他设备，是否继续？";
+      message = "删除「" + recipe.name + "」？其他设备也会删除";
     }
     confirmChange("删除菜谱", message, "确认删除", confirmDeleteCurrentRecipe);
 
@@ -448,9 +440,9 @@ function createEditorView() {
   /* 恢复操作会覆盖个人菜谱，因此先询问用户 */
   function methodRestoreDefaultRecipes() {
     var page = this;
-    var message = "将重置菜谱列表为初始 " + RECIPES_DATA.length + " 道精选菜，是否继续？";
+    var message = "恢复后会删除私房菜和对内置菜谱的修改，继续吗？";
     if (activeKitchen) {
-      message = "恢复后会移除账号中的私房菜，同步到其他设备。访客数据保留，是否继续？";
+      message = "恢复后会删除此账号所有设备上的私房菜，继续吗？";
     }
     confirmChange("恢复内置菜谱", message, "确认恢复", confirmRestoreBuiltin);
 

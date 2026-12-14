@@ -51,10 +51,11 @@
   color: var(--zw-ink);
 }
 
-.field-hint {
-  font-size: 11px;
-  color: var(--zw-ink-muted);
-  margin-top: 2px;
+.profile-stats-preview-bar .field-hint {
+  font-size: 13px;
+  color: var(--zw-ink-sub);
+  margin: 0;
+  line-height: 1.6;
 }
 
 .control-row {
@@ -84,12 +85,6 @@
 
 .grow-content {
   flex: 1;
-}
-
-.timer-hint {
-  font-size: 12px;
-  color: var(--zw-ink-sub);
-  margin-top: 2px;
 }
 
 .timer-actions {
@@ -247,13 +242,13 @@
   border-top: 1px solid var(--zw-border);
 }
 
+.kitchen-sync .account-heading strong,
 .recommendation-setting strong,
 .history-heading h2 {
   margin: 0;
   font: 760 18px/1.5 var(--book);
 }
 
-.recommendation-setting p,
 .history-empty {
   font-size: 13px;
   line-height: 1.6;
@@ -359,10 +354,6 @@
   padding-right: 10px;
 }
 
-.privacy-note {
-  margin-top: 4px;
-}
-
 .account-card {
   margin-bottom: 18px;
 }
@@ -410,14 +401,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.kitchen-sync > .sync-choices,
 .sync-capacity .sync-choices {
   margin-top: 12px;
 }
 
 .kitchen-sync {
-  margin: 0 var(--gutter) 12px;
-  padding: 8px 0 14px;
-  border-bottom: 1px solid var(--zw-border);
+  margin: 18px var(--gutter) 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--zw-border);
   font-size: 15px;
 }
 
@@ -435,8 +427,9 @@
 }
 
 .sync-choices button {
+  flex: 1 1 120px;
   min-height: 42px;
-  padding: 0 12px;
+  padding: 0 6px;
   color: var(--zw-terra-text);
   background: transparent;
   border: 1px solid currentColor;

@@ -278,14 +278,9 @@
   font-size: 14px;
 }
 
-.studio-page .recipe-workbench header,
 .studio-page .recipe-workbench footer,
 .studio-page .workbench-body {
   padding-inline: 0;
-}
-
-.studio-page .recipe-workbench header {
-  padding-top: 0;
 }
 
 .studio-page .recipe-workbench footer {

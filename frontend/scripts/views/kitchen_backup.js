@@ -66,9 +66,9 @@ function createKitchenBackupView() {
       if (data.dishpoise !== KITCHEN_FORMAT || !validKitchen(data.kitchen)) {
         throw new Error("format");
       }
-      var message = "合并到 @" + this.accountState.username + " 的厨房，开启同步时会上传文字内容。确定继续吗？";
+      var message = "合并到 @" + this.accountState.username + " 的厨房？";
       if (!this.extrasEnabled && Object.keys(copyExtraSections(data.kitchen)).length) {
-        message = message + " 扩展同步尚未开启，本次只合并基础数据";
+        message = message + " 本次不合并扩展资料";
       }
       try {
         await vant.showConfirmDialog({ title: "合并备份", message: message, confirmButtonText: "确认合并" });
@@ -76,7 +76,7 @@ function createKitchenBackupView() {
         return;
       }
       if (activeKitchen !== session || session.cache !== current || this.kitchenBusy) {
-        vant.showToast("厨房内容有变化，请重新选择备份");
+        vant.showToast("内容有变，请重新选择备份");
         return;
       }
       var next = Object.assign({}, current);
@@ -98,7 +98,7 @@ function createKitchenBackupView() {
         vant.showToast("备份已合并");
       }
     } catch (error) {
-      vant.showToast("无法读取备份，请选择饭事有谱导出的文件");
+      vant.showToast("请选择饭事有谱的备份文件");
     } finally {
       this.backupBusy = false;
     }

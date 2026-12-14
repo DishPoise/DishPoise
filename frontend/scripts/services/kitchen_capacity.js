@@ -1,6 +1,8 @@
 /* 分类统计采用数据库 JSON 文本的空格和分隔符，每个块都带写入版本号 */
 // 已用空间占总额度的比例达到这个值时，提前提醒用户备份
 var KITCHEN_WARNING_RATIO = 0.8;
+// 手机界面按十进制 KB 显示大小，实际能否同步仍按字节核算
+var KITCHEN_BYTES_PER_KB = 1000;
 /* 每次成功保存都会生成新的缓存对象，旧对象释放时对应的统计也随之释放 */
 var capacityByCache = new WeakMap();
 
@@ -102,7 +104,36 @@ function planKitchenWrite(cloud, desired) {
   return plan;
 }
 
-/* 同步页同时展示云端实占和本机最新内容，未上传的内容单独标出 */
+/* 概览只显示已用百分比，未占满时向下取整，避免误报已满 */
+function usedSpaceLabel(ratio) {
+  var percent = Math.floor(ratio * 100);
+  if (ratio > 0 && percent === 0) {
+    return "已用不到 1%";
+  }
+  return "已用 " + percent + "%";
+}
+
+/* 空分类不占一行。刚清空的内容仍显示待同步，方便换机前核对 */
+function visibleCapacityRows(rows, local, base) {
+  var visible = [];
+  for (var row of rows) {
+    var value = local[row.field];
+    row.pending = !sameKitchenValue(value, base[row.field]);
+    var isEmpty = !value || Object.keys(value).length === 0;
+    if (isEmpty && !row.pending) {
+      continue;
+    }
+    if (row.bytes < KITCHEN_BYTES_PER_KB) {
+      row.size = "不到 1 KB";
+    } else {
+      row.size = (row.bytes / KITCHEN_BYTES_PER_KB).toFixed(1) + " KB";
+    }
+    visible.push(row);
+  }
+  return visible;
+}
+
+/* 展开后再看各项大小和待同步状态，概览沿用上次确认的用量 */
 function kitchenCapacity(cache) {
   if (capacityByCache.has(cache)) {
     return capacityByCache.get(cache);
@@ -112,23 +143,18 @@ function kitchenCapacity(cache) {
   var estimate = measureKitchenBlocks(blocks, cache.revision + 1);
   var used = cache.cloudBytes;
   var limit = KITCHEN_SYNC.maxBytes;
-  var label = "待联网核对";
+  var label = "";
   var ratio = 0;
   if (Number.isFinite(used)) {
-    label = (used / 1024).toFixed(1) + " / " + limit / 1024 + " KiB";
     ratio = used / limit;
-  }
-  for (var row of estimate.rows) {
-    row.size = (row.bytes / 1024).toFixed(1) + " KiB";
-    row.pending = !sameKitchenValue(local[row.field], cache.base[row.field]);
+    label = usedSpaceLabel(ratio);
   }
   var summary = {
     label: label,
     percent: Math.min(100, ratio * 100),
     warning: ratio >= KITCHEN_WARNING_RATIO,
-    needed: (estimate.bytes / 1024).toFixed(1),
     overflow: estimate.bytes > limit,
-    rows: estimate.rows
+    rows: visibleCapacityRows(estimate.rows, local, cache.base)
   };
   capacityByCache.set(cache, summary);
   return summary;

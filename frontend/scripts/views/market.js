@@ -173,7 +173,7 @@ function createMarketView() {
     if (!this.scanBusy) {
       this.releasePricePreview();
       this.scanText = "";
-      this.scanMessage = "可拍照或手动填写，下方设有三组示例";
+      this.scanMessage = "";
       this.scanForm = { activeSampleId: "", ingredientId: "", priceYuan: "", weightGrams: "", previewUrl: "" };
     }
     this.showScanPopup = true;
@@ -185,7 +185,7 @@ function createMarketView() {
    */
   function methodPickScanSample(sample) {
     this.releasePricePreview();
-    this.scanMessage = "示例数据，可修改后保存为个人报价";
+    this.scanMessage = "示例价签";
     this.scanText = "";
     this.scanBusy = false;
     this.scanForm.activeSampleId = sample.id;
@@ -225,7 +225,7 @@ function createMarketView() {
     this.scanForm.ingredientId = "";
     this.scanBusy = true;
     this.scanText = "";
-    this.scanMessage = "正在本机读取价签…";
+    this.scanMessage = "正在识别价签…";
     var page = this;
 
     /* 慢设备上允许用户切换手动录入，迟到的识别结果不再覆盖表单 */
@@ -247,7 +247,7 @@ function createMarketView() {
       this.scanForm.priceYuan = result.price;
       this.scanForm.weightGrams = result.grams;
       this.scanForm.ingredientId = result.ingredientId;
-      this.scanMessage = "请核对食材、标价和克重，补齐未识别的项目";
+      this.scanMessage = "请核对食材、价格和重量";
     } catch (error) {
       if (this.scanForm.previewUrl === url) {
         this.scanMessage = "无法读取照片，请手动填写";
