@@ -42,6 +42,7 @@ DishPoise/
 │   └── local_model.py                按需启动本机 Qwen
 ├── supabase/
 │   ├── functions/register-username/   用户名注册服务
+│   ├── functions/android-publisher/   只管理更新桶的发布接口
 │   ├── functions/create-recipe/       手机端云创作
 │   └── migrations/                   厨房同步、访问规则和创作额度
 ├── scripts/
@@ -57,6 +58,13 @@ DishPoise/
 │   ├── verify_recipe_quota.mjs        管理员和普通账号配额测试
 │   ├── verify_cloud_creation.mjs      云创作接口离线测试
 │   ├── verify_mobile.js              手机尺寸下的页面交互测试入口
+│   ├── publish_android.py            构建、校验、正式发布和续跑
+│   ├── android_github.py             同步组织 Fork，管理正式发布
+│   ├── android_mirror.py             核对两个下载地址和更新清单
+│   ├── android_publisher.ps1         用签名电脑的加密凭据调用发布接口
+│   ├── android_versions.py           版本保留规则和本机清理
+│   ├── verify_android_release.py     离线检查发布和清理顺序
+│   ├── verify_android_publisher.mjs   用模拟数据验证发布接口
 │   └── build_android.bat             在 Windows 上构建 APK
 ├── docs/                             使用说明、开发文档和界面截图
 ├── ml_cluster/                       数据处理和模型训练计划

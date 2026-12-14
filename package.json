@@ -16,6 +16,8 @@
     "android:sync": "cap sync android",
     "android:preview": "scripts\\build_android.bat preview",
     "android:publish": "python -B scripts/publish_android.py",
+    "android:finish": "python -B scripts/publish_android.py --finish",
+    "test:publish": "python -B scripts/verify_android_release.py",
     "prices": "python -B scripts/sync_prices.py",
     "android:debug": "scripts\\build_android.bat",
     "render:icon": "node scripts/render_launcher.js",

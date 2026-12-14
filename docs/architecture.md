@@ -176,8 +176,19 @@ Android 的在线搜谱还需在 [api_client.js](../frontend/scripts/services/ap
 - 修改家用配方后，运行 `python -B scripts/refresh_guides.py`，一并更新应用里的菜谱和[家用菜谱手册](beginner_recipes.md)。
 - 更新菜价周报用 `npm run prices`，生成桌面图标用 `npm run render:icon`。重绘动作短片需要 FFmpeg 和 libx264。只改了炒蛋和慢炖时，运行 `npm run render:motions -- egg simmer` 即可。
 - 小改动递增补丁版本（如 `1.0.0 → 1.0.1`），新增功能递增次版本（如 `1.0.0 → 1.1.0`）。同步更新 [package.json](../package.json)、[package-lock.json](../package-lock.json)，并将 [Android 版本编号](../android/app/build.gradle) `versionCode` 加 1。
-- 日常构建和推送代码都不会公开发布 APK。仅在维护者明确要求发布时，填写[发布说明](android_release.md)，在签名电脑上配置 `JAVA_HOME`、`ANDROID_HOME` 并登录 GitHub CLI。检查通过后运行 `npm run android:publish`。
+### 正式发布
 
-[发布脚本](../scripts/publish_android.py)会先检查安装包能否放入备用桶，随后创建 GitHub 草稿，核对远端文件摘要，再转为正式发布。普通提交和组织 Fork 同步都不会触发发布。
+日常提交和预览构建不会发布 APK。准备正式更新时，先同步版本号、安装编号、README 备用下载地址和[发布说明](android_release.md)，将代码推送到个人主仓库的 `main`，再在签名电脑上运行 `npm run android:publish`。脚本读取 `ANDROID_HOME` 或项目的 `android/local.properties`，还需要 JDK 21 和已登录的 GitHub CLI。
 
-[备用源同步脚本](../scripts/android_mirror.py)根据正式发布记录生成 `latest.json`。如果签名电脑的发布进程已配置项目的 `DISHPOISE_STORAGE_SECRET`，脚本会依次上传并回读验证 APK 和清单。该参数只在本机发布时使用。也可在 Supabase 控制台按脚本输出的路径先上传带版本号的 APK，核对下载内容后再替换清单。撤回版本时应同步恢复上一份清单，或在没有可用版本时移除清单。
+1. [发布脚本](../scripts/publish_android.py)核对主分支、版本号和发布凭据。打包后检查包名、签名、文件大小和前端资源。GitHub 草稿里的文件摘要与本机一致后才转为正式版。
+2. [组织 Fork](https://github.com/DishPoise/DishPoise)随发布同步。如果组织分支有独立提交，脚本只检查它是否已包含本次发布，遇到合并冲突就停下。
+3. [更新服务](../supabase/functions/android-publisher/index.ts)从个人主仓库下载最新正式包，校验后写入 `dishpoise-updates`。签名电脑从两个公开地址分别下载核对，再切换 `latest.json`。
+4. 手机实际读取的清单与正式版一致后，清理旧的正式 APK、GitHub Release 及对应的远端标签。远端只留最新正式版。本机保留当前标签和已有的 `x.y.0` 标签，删除旧补丁标签和项目内饭事有谱的构建包，包括最新的 APK。分支、提交历史和其他应用不受影响。
+
+正式版已经公开后，如果同步或校验中断，运行 `npm run android:finish` 继续。脚本会重新确认版本，避免旧任务清掉新包。预览构建、草稿、预发布和无关附件不参加远端清理。
+
+### 发布凭据与测试
+
+[签名电脑](../scripts/android_publisher.ps1)只保存当前 Windows 账号加密的随机口令。发布接口只接受固定操作和版本标签，不接受用户提供的下载地址或删除路径。更换签名电脑时，在新电脑运行 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/android_publisher.ps1 -Action init`，用输出的摘要替换函数中的 `publisherHash` 后重新部署。只对 `android-publisher` 关闭旧版 JWT 检查，保留函数自身的口令校验。不要把本机凭据文件提交到仓库。
+
+`npm run test:publish` 用临时目录验证清理范围和失败保护。运行 `deno run --no-lock --node-modules-dir=none --allow-env=SUPABASE_URL,SUPABASE_SECRET_KEYS,SUPABASE_SERVICE_ROLE_KEY --allow-read=supabase/functions/android-publisher/index.ts scripts/verify_android_publisher.mjs` 可离线模拟发布接口请求。
