@@ -9,6 +9,7 @@ function createProfileView() {
     return {
       profileLimits: PROFILE_LIMITS,
       profileSubPage: "main",
+      profileContent: "main",
       profileAvatarThemes: PROFILE_AVATAR_THEMES,
       profileGenderOptions: PROFILE_GENDER_OPTIONS,
       profileAgeGroupOptions: PROFILE_AGE_GROUP_OPTIONS,
@@ -162,6 +163,7 @@ function createProfileView() {
   /* 进入不同功能时从弹窗顶部显示，保留主页面的阅读位置 */
   function openProfilePanel(name) {
     this.activeTab = "profile";
+    this.profileContent = name;
     this.profileSubPage = name;
     this.$nextTick(this.scrollPanelTop);
   }
@@ -175,12 +177,12 @@ function createProfileView() {
 
   /* 标题跟随当前弹窗的内容 */
   function panelHeading() {
-    return headings[this.profileSubPage] || "";
+    return headings[this.profileContent] || "";
   }
 
   /* 记录和设置主页可以直接关闭，其他页面支持返回上一层 */
   function showSettingsBack() {
-    return ["settings", "account", "sync"].includes(this.profileSubPage);
+    return ["settings", "account", "sync"].includes(this.profileContent);
   }
 
   /* 手机返回键与弹窗返回键采用相同的层级 */
@@ -210,9 +212,16 @@ function createProfileView() {
     this.openProfilePanel("settings");
   }
 
-  /* 保存个人资料或登录成功时，直接回到个人名片 */
+  /* 立即结束定位、清空密码，保留当前表单的布局供抽屉滑出 */
   function methodCloseProfileSettings() {
     this.profileSubPage = "main";
+  }
+
+  /* 滑出屏幕后再移除表单，快速重开时保留新页面 */
+  function releaseProfileContent() {
+    if (this.profileSubPage === "main") {
+      this.profileContent = "main";
+    }
   }
 
   /*
@@ -321,6 +330,7 @@ function createProfileView() {
       openUpdatesFromSettings: openUpdatesFromSettings,
       handleOpenProfileSettings: methodOpenProfileSettings,
       handleCloseProfileSettings: methodCloseProfileSettings,
+      releaseProfileContent: releaseProfileContent,
       handleSelectProfileOption: methodSelectProfileOption,
       handleSaveProfileSettings: methodSaveProfileSettings,
       handleResetProfileSettings: methodResetProfileSettings,

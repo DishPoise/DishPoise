@@ -1,12 +1,18 @@
 /* 频繁点击只用短促的缩放和明暗变化，松手时顺滑恢复 */
 :root {
-  --press-duration: 120ms;
+  --press-duration: 155ms;
+  --press-in: 85ms;
   --press-easing: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .is-pressed {
-  scale: 0.97;
-  opacity: 0.84;
+  scale: 0.982;
+  opacity: 0.88;
+}
+
+/* 大图和整行内容只改变明暗，手指开始滚动时画面不会缩一下 */
+:is(.daily-photo, [data-press-feedback], .settings-item).is-pressed {
+  scale: none;
 }
 
 /* 减少动态效果时用明暗提示，保持按钮位置不动 */
@@ -22,6 +28,6 @@
     transition: scale var(--press-duration) var(--press-easing), opacity var(--press-duration) var(--press-easing);
   }
   .is-pressed.is-pressed {
-    transition-duration: 0ms;
+    transition-duration: var(--press-in);
   }
 }

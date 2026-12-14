@@ -240,11 +240,11 @@ async function checkPhone(browser, serveLocal, loaded) {
     assert.equal(body.messages, undefined);
     assert.equal(body.key, undefined);
     calls = calls + 1;
-    if (calls === 1) {
+    if (calls === 2) {
       await route.fulfill({ status: 429, json: { error: "project_limit", remaining: 0 } });
       return;
     }
-    if (calls === 2) {
+    if (calls === 1) {
       await route.fulfill({ status: 502, json: { error: "invalid" } });
       return;
     }
@@ -268,10 +268,10 @@ async function checkPhone(browser, serveLocal, loaded) {
   assert.equal(checks, 1);
   assert.equal(calls, 0);
   await generate.click();
-  await target.getByText(/今天的名额已用完/).waitFor();
+  await target.getByText(/这次不扣次数/).waitFor();
   assert.equal(calls, 1);
   await generate.click();
-  await target.getByText(/这次不扣次数/).waitFor();
+  await target.getByText(/今天的名额已用完/).waitFor();
   assert.equal(calls, 2);
   assert.equal((await page.evaluate(tutorialIds)).length, 0);
 
@@ -280,6 +280,7 @@ async function checkPhone(browser, serveLocal, loaded) {
   await page.locator(".van-tabbar-item").first().click();
   await page.locator(".van-tabbar-item").nth(1).click();
   await target.getByText("创作次数不限").waitFor();
+  assert.equal(await target.getByText(/今天的名额已用完/).count(), 0);
   await generate.click();
   await page.locator(".dish-headline h1").filter({ hasText: "家常香菇炒蛋" }).waitFor();
   var ids = await page.evaluate(tutorialIds);

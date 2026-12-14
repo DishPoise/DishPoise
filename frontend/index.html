@@ -25,7 +25,8 @@
   <link rel="stylesheet" href="styles/creation.css?v=1.16.2">
   <link rel="stylesheet" href="styles/food_picker.css?v=1.12.0">
   <link rel="stylesheet" href="styles/markdown.css?v=1.14.0">
-  <link rel="stylesheet" href="styles/press_feedback.css?v=20261130j">
+  <link rel="stylesheet" href="styles/press_feedback.css?v=1.22.2">
+  <link rel="stylesheet" href="styles/motion.css?v=1.22.2">
 </head>
 
 <body>
@@ -294,10 +295,11 @@
             <button @click="nextFeature" aria-label="换一道推荐"><van-icon name="exchange"></van-icon> 换一道</button>
           </div>
           <button class="daily-photo" @click="handleOpenRecipe(featuredEntry.recipe.id)">
-            <img :src="getRecipeCoverImage(featuredEntry.recipe)" @error="useCoverFallback($event, featuredEntry.recipe)" :alt="featuredEntry.recipe.name" fetchpriority="high">
+            <img :key="featuredEntry.recipe.id" :src="getRecipeCoverImage(featuredEntry.recipe)"
+              @error="useCoverFallback($event, featuredEntry.recipe)" :alt="featuredEntry.recipe.name" fetchpriority="high">
           </button>
           <div class="daily-content">
-            <div>
+            <div :key="featuredEntry.recipe.id">
               <h2><md-text inline :text="featuredEntry.recipe.nameMarkdown || featuredEntry.recipe.name"></md-text></h2>
               <p>{{ getRecipeMinutesLabel(featuredEntry.recipe) }} · {{ currentServings }} 人份<span
                   v-if="featuredEntry.hasPriceEstimate"> · 约 {{ getRecipeCostLabel(featuredEntry) }}</span></p>
@@ -305,7 +307,7 @@
             <button class="start-dish" @click="handleOpenRecipe(featuredEntry.recipe.id)">看做法 <van-icon
                 name="arrow"></van-icon></button>
           </div>
-          <div class="daily-reasons">
+          <div class="daily-reasons" :key="featuredEntry.recipe.id">
             <span v-if="featuredEntry.tasteMatch !== null" class="pencil-score">{{ featuredEntry.tasteMatch }}%
               合口味</span>
             <span class="daily-caption"><md-text inline :text="dailyCaption"></md-text></span>
@@ -894,7 +896,7 @@
             </van-button>
           </div>
 
-          <div>
+          <div class="step-copy" :key="currentStepIndex">
             <div class="cook-step-active-title"><md-text inline
                 :text="activeStep.titleMarkdown || activeStep.title"></md-text></div>
             <div class="cook-action">
@@ -909,7 +911,7 @@
                 :picture="foodPictures[food.pictureId]"></seasoning-dose>
             </div>
           </div>
-          <cooking-film v-if="!focusCooking"
+          <cooking-film v-if="!focusCooking && !focusContentVisible"
             :unknown-base="Boolean(activeRecipe.sourceType && !activeRecipe.baseServings)"
             :key="activeRecipe.id + ':' + currentStepIndex" :step="activeStep" :additions="stepAdditions"
             :items="measuredIngredients" :servings="currentServings" :pictures="foodPictures"></cooking-film>
@@ -999,7 +1001,7 @@
       <!-- 个人名片、口味偏好和设置 -->
       <section v-show="activeTab === 'profile'" class="profile-page-section">
         <!-- 主视图：个人厨房名片 + 口味画像雷达与忌口自评 -->
-        <div class="profile-main-view" :inert="profileSubPage !== 'main'">
+        <div class="profile-main-view" :inert="profileContent !== 'main'">
           <div class="profile-hero-card">
             <div class="profile-hero-top">
               <div class="account-avatar" :style="accountAvatarStyle">{{ accountAvatarChar }}</div>
@@ -1115,18 +1117,19 @@
 
     <!-- 齿轮和记录共用底部弹窗，主页面只保留名片和口味 -->
     <van-popup :show="profileSubPage !== 'main'" position="bottom" round :lazy-render="false"
-      class="profile-sheet" :aria-label="panelHeading" @update:show="handleCloseProfileSettings">
+      class="profile-sheet" :aria-label="panelHeading" :inert="profileSubPage === 'main'"
+      @update:show="handleCloseProfileSettings" @closed="releaseProfileContent">
       <div class="profile-sheet-nav">
         <button type="button" v-if="showSettingsBack" class="nav-back-trigger" aria-label="返回设置"
           @click="backProfilePanel"><van-icon name="arrow-left"></van-icon></button>
         <h2>{{ panelHeading }}</h2>
-        <button v-if="profileSubPage === 'settings'" class="nav-save-pill" :disabled="savingProfile || authBusy"
+        <button v-if="profileContent === 'settings'" class="nav-save-pill" :disabled="savingProfile || authBusy"
           @click="handleSaveProfileSettings">保存</button>
         <button class="sheet-exit" type="button" aria-label="关闭个人弹窗"
           @click="handleCloseProfileSettings"><van-icon name="cross"></van-icon></button>
       </div>
-      <div class="profile-sheet-body" ref="profilePanelBody">
-        <div v-show="profileSubPage === 'menu'" class="settings-menu">
+      <div class="profile-sheet-body" ref="profilePanelBody" v-sheet-motion="profileSubPage !== 'main' && profileSubPage">
+        <div v-show="profileContent === 'menu'" class="settings-menu">
           <button type="button" class="settings-item" @click="openAccountSettings">
             <van-icon name="user-o"></van-icon>
             <span v-if="accountState.isLoggedIn">我的账号</span><span v-else>登录 / 注册</span>
@@ -1159,7 +1162,7 @@
             <p v-else>根据做过的菜和评价，推荐主料或做法相近的菜</p>
           </div>
         </div>
-        <div v-if="profileSubPage === 'settings'" class="profile-settings-view">
+        <div v-if="profileContent === 'settings'" class="profile-settings-view">
           <!-- 卡片 1：个人资料 -->
           <div class="profile-section-card">
             <div class="profile-section-header">
@@ -1364,7 +1367,7 @@
           </div>
 
         </div>
-        <div v-if="profileSubPage === 'account'" class="profile-settings-view">
+        <div v-if="profileContent === 'account'" class="profile-settings-view">
           <!-- 卡片 5：账号登录与本机数据管理 -->
           <div class="profile-section-card account-card">
             <p v-if="!accountConfigured" class="profile-section-sub">暂时无法登录，请重新打开应用</p>
@@ -1418,7 +1421,7 @@
             </details>
           </div>
         </div>
-        <div v-if="profileSubPage === 'sync'">
+        <div v-if="profileContent === 'sync'">
           <section v-if="accountState.isLoggedIn" class="kitchen-sync" aria-label="厨房云同步">
             <div class="account-heading">
               <strong>同步状态</strong>
@@ -1472,7 +1475,7 @@
           </section>
 
         </div>
-        <div v-if="profileSubPage === 'journal'">
+        <div v-if="profileContent === 'journal'">
           <div ref="mealJournal" class="meal-journal">
             <button v-if="finishedMealSaved && daySummary.pending" type="button" class="row-action"
               @click="openKitchen('schedule')">菜单里还有 {{ daySummary.pending }} 道，继续做菜 ›</button>
@@ -1808,7 +1811,7 @@
         <van-tab title="买菜清单" name="shop"></van-tab>
         <van-tab title="开饭时间" name="schedule"></van-tab>
       </van-tabs>
-      <div class="panel-content">
+      <div class="panel-content" v-sheet-motion="kitchenOpen && kitchenTab">
         <template v-if="kitchenTab === 'stock'">
           <h3>冰箱里有什么？</h3>
           <div class="stock-fields">
@@ -2018,8 +2021,9 @@
     </van-popup>
 
     <!-- 专注跟做只展示当前步骤和相应的操作 -->
-    <van-popup v-model:show="focusCooking" position="bottom" class="focus-screen" :overlay="false">
-      <div v-if="focusCooking && activeRecipe && activeStep" class="focus-body">
+    <van-popup v-model:show="focusCooking" position="bottom" class="focus-screen" :overlay="false"
+      @open="focusContentVisible = true" @closed="focusContentVisible = focusCooking">
+      <div v-if="focusContentVisible && activeRecipe && activeStep" class="focus-body" :inert="!focusCooking">
         <div class="kitchen-row">
           <button class="row-action" @click="setCookingFocus(false)">‹ 返回菜谱</button>
           <button class="row-action" @click="showTimers">计时任务 · {{ timers.length }}</button>
@@ -2028,10 +2032,10 @@
           {{ currentStepIndex + 1 }} / {{ activeRecipe.steps.length }} 步</p>
         <van-progress :percentage="Math.round((currentStepIndex + 1) * 100 / activeRecipe.steps.length)"
           :show-pivot="false" color="var(--leaf)"></van-progress>
-        <h2><md-text inline :text="activeStep.titleMarkdown || activeStep.title"></md-text></h2>
+        <h2 :key="'title-' + currentStepIndex"><md-text inline :text="activeStep.titleMarkdown || activeStep.title"></md-text></h2>
         <strong v-if="activeStep.heat" class="focus-heat"><md-text inline
             :text="activeStep.heatMarkdown || activeStep.heat"></md-text></strong>
-        <div class="focus-copy"><md-text :text="stepInstructions"></md-text></div>
+        <div class="focus-copy" :key="currentStepIndex"><md-text :text="stepInstructions"></md-text></div>
         <button v-if="tomatoGuideId" class="row-action" type="button" @click="handleOpenRecipe(tomatoGuideId)">
           看番茄炒蛋分步调味 ›
         </button>
@@ -2192,7 +2196,7 @@
   <script src="scripts/services/creation_input.js?v=1.15.0"></script>
   <script src="scripts/services/creation_recipe.js?v=1.15.0"></script>
   <script src="scripts/services/tutorial_import.js?v=1.11.0"></script>
-  <script src="scripts/services/creation_client.js?v=1.16.2"></script>
+  <script src="scripts/services/creation_client.js?v=1.22.2"></script>
   <script src="scripts/services/market_service.js?v=1.22.1"></script>
   <script src="scripts/services/api_client.js?v=1.22.1"></script>
   <script src="scripts/services/cloud_account.js?v=1.16.2"></script>
@@ -2223,13 +2227,13 @@
   <script src="scripts/views/home.js?v=1.22.1"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.19.0"></script>
-  <script src="scripts/views/creation.js?v=1.22.1"></script>
+  <script src="scripts/views/creation.js?v=1.22.2"></script>
   <script src="scripts/views/food_picker.js?v=1.19.0"></script>
   <script src="scripts/views/market.js?v=1.22.1"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
   <script src="scripts/views/cooking.js?v=1.21.0"></script>
-  <script src="scripts/views/timer.js?v=1.22.0"></script>
+  <script src="scripts/views/timer.js?v=1.22.2"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_radar.js?v=1.22.1"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
@@ -2240,10 +2244,11 @@
   <script src="scripts/views/kitchen_extras.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.16.2"></script>
   <script src="scripts/views/account.js?v=1.22.0"></script>
-  <script src="scripts/views/profile.js?v=1.22.0"></script>
+  <script src="scripts/views/profile.js?v=1.22.2"></script>
   <script src="scripts/views/region.js?v=1.19.0"></script>
   <script src="scripts/views/editor.js?v=1.22.1"></script>
-  <script src="scripts/app.js?v=1.22.1"></script>
+  <script src="scripts/views/sheet_motion.js?v=1.22.2"></script>
+  <script src="scripts/app.js?v=1.22.2"></script>
 </body>
 
 </html>

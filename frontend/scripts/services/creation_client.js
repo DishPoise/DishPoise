@@ -54,7 +54,9 @@ async function requestCloudRecipe(auth, username, body, controller) {
   }
   if (!response.ok || result.error) {
     var message = CREATION_ERRORS[result.error] || "暂时无法创作，请稍后再试";
-    throw new Error(message);
+    var failure = new Error(message);
+    failure.quotaExceeded = result.error === "account_limit" || result.error === "project_limit";
+    throw failure;
   }
   if (!Number.isInteger(result.remaining) || result.remaining < 0) {
     throw new Error("未收到完整的创作结果");

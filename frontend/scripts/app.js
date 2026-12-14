@@ -73,6 +73,7 @@ var zaoweiAppConfig = {
 
 var zaoweiVueApp = Vue.createApp(zaoweiAppConfig);
 zaoweiVueApp.use(vant);
+zaoweiVueApp.directive("sheet-motion", sheetMotion);
 vant.setToastDefaultOptions(TOAST_OPTIONS);
 zaoweiVueApp.component("meal-rating", createRatingControl());
 zaoweiVueApp.component("md-text", createMarkdownText());

@@ -400,7 +400,8 @@ function checkProfile(app, indexHtml) {
   assertTrue(indexHtml.indexOf('name="profile"') >= 0, "底部导航栏应保留「我的」入口");
   assertTrue(indexHtml.indexOf('name="taste"') < 0, "口味设置应位于「我的」页");
   assertTrue(indexHtml.indexOf("profile-main-view") >= 0, "我的页面应包含主视图容器");
-  assertTrue(indexHtml.indexOf("profileSubPage === 'settings'") >= 0, "我的页面应包含设置子页容器");
+  assertTrue(indexHtml.includes("profileContent === 'settings'"), "设置表单要跟随抽屉内容显示");
+  assertTrue(indexHtml.includes('@closed="releaseProfileContent"'), "设置抽屉收起后再清除内容");
   assertTrue(indexHtml.indexOf("setting-o") >= 0, "应提供设置齿轮图标入口");
   assertTrue(indexHtml.includes("profile-sheet") && indexHtml.includes("settings-menu"), "齿轮应打开设置弹窗");
 

@@ -1,0 +1,64 @@
+/* 主栏目轻轻淡入，局部换内容时只移动几像素 */
+:root {
+  --content-duration: 185ms;
+  --content-ease: cubic-bezier(0.2, 0.7, 0.25, 1);
+  --sheet-enter: 290ms;
+  --sheet-exit: 230ms;
+}
+
+@keyframes pageAppear {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@keyframes contentAppear {
+  from { opacity: 0.5; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 栏目只改变透明度，保持滚动位置和吸顶操作栏的定位 */
+  .page-scroll-area > section,
+  .daily-photo img,
+  .creation-form,
+  .studio-local,
+  .profile-sheet-body > div {
+    animation: pageAppear var(--content-duration) var(--content-ease);
+  }
+
+  .daily-content > div,
+  .daily-reasons,
+  .step-copy,
+  .focus-body h2,
+  .focus-copy,
+  .panel-content > :is(.plan-view, .shopping-view, .schedule-view, .stock-fields) {
+    animation: contentAppear var(--content-duration) var(--content-ease);
+  }
+
+  .van-popup.van-popup-slide-bottom-enter-active {
+    transition: transform var(--sheet-enter) var(--content-ease);
+  }
+
+  .van-popup.van-popup-slide-bottom-leave-active {
+    transition: transform var(--sheet-exit) cubic-bezier(0.4, 0, 0.8, 0.5);
+  }
+
+  .van-overlay.van-fade-enter-active {
+    animation-duration: var(--sheet-enter);
+  }
+
+  .van-overlay.van-fade-leave-active {
+    animation-duration: var(--sheet-exit);
+  }
+}
+
+/* 减少动态效果时跳过位移动画，弹窗关闭回调仍由组件触发 */
+@media (prefers-reduced-motion: reduce) {
+  .van-popup.van-popup--bottom,
+  .van-overlay,
+  .van-tabbar-item,
+  .van-tabs__line {
+    transition: none !important;
+    animation: none !important;
+  }
+}

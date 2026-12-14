@@ -9,6 +9,7 @@ function createTimerView() {
       timers: restoreTimers(),
       currentMinute: Math.floor(Date.now() / MINUTE_MS),
       focusCooking: false,
+      focusContentVisible: false,
       timerListOpen: false,
       supportsReminders: Boolean(notificationPlugin()),
       checkingReminders: false,

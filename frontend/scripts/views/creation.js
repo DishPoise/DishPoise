@@ -291,6 +291,11 @@ function createCreationView() {
             this.creationQuota = null;
             this.quotaMessage = "";
           }
+          // 次数提示跟随下次云端查询刷新，避免开通不限次后仍显示旧的限制
+          if (error.quotaExceeded) {
+            this.quotaMessage = error.message;
+            break;
+          }
           failures.push(label + " · " + (error.message || "未能完成生成"));
           if (this.creationPhone || error.serviceUnavailable || request.signal.aborted) {
             break;
