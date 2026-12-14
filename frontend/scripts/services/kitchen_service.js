@@ -9,17 +9,26 @@ var KITCHEN_KEYS = {
   dinner: "recipe_dinner_v1"
 };
 
-var unknownFoodNames = new Map();
-// 菜单覆盖的天数，以及重复主料和缺少用时各扣多少分
+// 菜单展示天数和每日默认晚饭时间，时间输入使用 24 小时制
 var WEEK_LENGTH = 7;
 var DEFAULT_DINNER_TIME = "18:30";
 var MINUTES_IN_DAY = 1440;
 var DINNER_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+// 自动排菜时，主料重复和未标用时分别扣多少分
 var MENU_REPEAT_PENALTY = 13;
 var MENU_MISSING_TIME_PENALTY = 9;
 var DAY_NAMES = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 // 盐、油等常备调料不用于判断主料重复或冰箱匹配
 var STAPLE_IDS = ["salt", "cooking_oil", "sugar", "soy_sauce", "vinegar", "water", "starch", "msg", "cooking_wine"];
+
+/* 库存换算保留两位小数，避免多次扣减产生浮点尾差 */
+var STOCK_PRECISION = 100;
+var unknownFoodNames = new Map();
+
+/* 库存和缺口都按同一精度四舍五入 */
+function roundStockGrams(grams) {
+  return Math.round(grams * STOCK_PRECISION) / STOCK_PRECISION;
+}
 
 /* 按手机本地日期生成接下来七天的菜单标签 */
 function buildMealDays() {
@@ -118,7 +127,7 @@ function buildShoppingList(meals, stock) {
   for (var position = 0; position < ids.length; position = position + 1) {
     var row = totals[ids[position]];
     var available = stock[row.id] || 0;
-    var gap = Math.round((row.grams - available) * 100) / 100;
+    var gap = roundStockGrams(row.grams - available);
     var missing = Math.ceil(gap);
     if (missing <= 0 && row.notes.length === 0) {
       continue;

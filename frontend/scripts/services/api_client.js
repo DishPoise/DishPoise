@@ -1,9 +1,8 @@
 /* 网页使用当前服务地址，Android 安装包可填写自己的 HTTPS 服务地址 */
 var API_CONFIG = {
   androidBaseUrl: "",
-  timeoutMs: 12000,
-  marketPath: "/api/v1/market/today",
-  recipeSearchPath: "/api/v1/ai/resolve-recipe"
+  // 菜价和在线搜谱的等待上限，单位为毫秒
+  timeoutMs: 12000
 };
 
 /* 在 Android 安装包中返回 Capacitor 对象，浏览器中返回空值 */

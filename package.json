@@ -1,15 +1,16 @@
 {
   "name": "zaowei-recipe",
-  "version": "1.22.0",
+  "version": "1.22.1",
   "private": true,
   "scripts": {
-    "dev": "python scripts/dev_server.py",
+    "dev": "python -B scripts/dev_server.py",
     "db:start": "python -B scripts/start_account_db.py",
     "autostart:install": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 install",
     "autostart:uninstall": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 uninstall",
     "autostart:start": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 start",
     "autostart:stop": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 stop",
     "autostart:status": "powershell -ExecutionPolicy Bypass -File scripts/manage_autostart.ps1 status",
+    "check:style": "python -B scripts/check_code_style.py",
     "test": "node scripts/verify_logic.js",
     "test:backend": "python -B scripts/verify_backend.py",
     "test:mobile": "node scripts/verify_mobile.js",

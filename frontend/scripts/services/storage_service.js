@@ -29,6 +29,7 @@ var PROFILE_LIMITS = {
   // 人数和每日预算的上下限同时用于设置表单、读取旧数据和推荐计算，预算单位为元
   minServings: 1,
   maxServings: 12,
+  budgetStep: 5,
   minBudget: 10,
   maxBudget: 200
 };

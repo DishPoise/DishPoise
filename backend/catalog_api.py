@@ -1,44 +1,28 @@
 """提供内置菜谱、双层扩展菜谱、参考做法与示例菜价的只读接口"""
 
-import json
 import re
-from pathlib import Path
 from time import monotonic
 from urllib.parse import parse_qs, unquote, urlsplit
 
 import regex
 
-MODULE_PATH = Path(__file__).resolve()
-PROJECT_FOLDER = MODULE_PATH.parents[1]
-DATA_FOLDER = PROJECT_FOLDER / "frontend" / "data"
-CATALOG_PATH = "/api/v1/recipes"
-MARKET_PATH = "/api/v1/market/today"
-HEALTH_PATH = "/api/v1/health"
-# 列表从第一页开始。页码和每页条数分别设上限，过大的请求在读取菜谱前就能发现
-DEFAULT_PAGE = 1
-DEFAULT_PAGE_SIZE = 10
-MAX_PAGE_SIZE = 50
-MAX_PAGE = 10000
-# 搜索长度按字符计，正则查询共用一次时间限制，单位为秒
-MAX_SEARCH_LENGTH = 80
-MAX_QUERY_FIELDS = 12
-REGEX_SEARCH_SECONDS = 0.1
-REGEX_SEARCH_SYMBOLS = ".^$*+?()[]{}|\\"
+from backend.public_data import API_CONTRACT, CATALOG_RULES, DATA_FOLDER, PAGE_RULES, REQUEST_RULES, read_data_value
 
+# 接口路径和页码沿用前端使用的公开配置
+CATALOG_PATH = REQUEST_RULES["recipes"]
+MARKET_PATH = REQUEST_RULES["market"]
+HEALTH_PATH = API_CONTRACT["endpoints"]["health"]["path"]
+DEFAULT_PAGE = PAGE_RULES["firstPage"]
+DEFAULT_PAGE_SIZE = PAGE_RULES["defaultSize"]
+MAX_PAGE_SIZE = PAGE_RULES["maxSize"]
+MAX_PAGE = PAGE_RULES["maxPage"]
+
+# 正则库接受秒，配置文件使用毫秒
+MAX_SEARCH_LENGTH = CATALOG_RULES["maxKeyword"]
+MAX_QUERY_FIELDS = CATALOG_RULES["maxFields"]
+REGEX_SEARCH_SECONDS = CATALOG_RULES["serverTimeoutMs"] / 1000
+REGEX_SEARCH_SYMBOLS = CATALOG_RULES["regexSymbols"]
 CATALOG_CACHE = {"signature": "", "recipes": []}
-
-
-# 前端离线启动时直接加载这些数据，后端读取同一份 JSON 内容并带文件修改时间缓存
-def read_data_value(filename, variable_name):
-    """读取 data 目录中指定 JS 变量声明后面的 JSON 值"""
-    file_path = DATA_FOLDER / filename
-    source = file_path.read_text(encoding="utf-8")
-    declaration = "var " + variable_name + " = "
-    declaration_start = source.index(declaration)
-    value_start = declaration_start + len(declaration)
-    decoder = json.JSONDecoder()
-    decoded = decoder.raw_decode(source, value_start)
-    return decoded[0]
 
 
 def build_catalog_signature():

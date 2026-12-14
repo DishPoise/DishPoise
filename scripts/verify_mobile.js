@@ -1,19 +1,20 @@
 /* 用本机浏览器在隔离环境中检查移动端交互和离线中文识别 */
 const playwright = require("playwright-core");
-const checkUpdatePage = require("./verify_updates");
-const checkCloud = require("./verify_cloud");
-const verifyPermissions = require("./verify_permissions");
-const verifyStudioMobile = require("./verify_studio_mobile");
-const verifyCreation = require("./verify_creation");
-const verifyJournal = require("./verify_journal");
-const verifyMarkdown = require("./verify_markdown");
-const verifyKitchenSync = require("./verify_kitchen_sync");
-const verifyKitchenFlow = require("./verify_kitchen_flow");
-const verifyIndependent = require("./verify_independent");
+const checkUpdatePage = require("./tests/mobile/verify_updates");
+const checkCloud = require("./tests/mobile/verify_cloud");
+const verifyPermissions = require("./tests/mobile/verify_permissions");
+const verifyStudioMobile = require("./tests/mobile/verify_studio_mobile");
+const verifyCreation = require("./tests/mobile/verify_creation");
+const verifyJournal = require("./tests/mobile/verify_journal");
+const verifyMarkdown = require("./tests/mobile/verify_markdown");
+const verifyKitchenSync = require("./tests/mobile/verify_kitchen_sync");
+const verifyKitchenFlow = require("./tests/mobile/verify_kitchen_flow");
+const verifyIndependent = require("./tests/mobile/verify_independent");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const folder = path.resolve(__dirname, "../frontend");
 const browserChannel = process.env.RECIPE_BROWSER || "msedge";
+// 普通页面交互最多等待的毫秒数，定位等长任务单独设定
 const timeoutMs = 15000;
 const errors = [];
 

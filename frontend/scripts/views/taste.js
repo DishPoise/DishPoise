@@ -1,10 +1,6 @@
 /* 组装口味、忌口和下厨反馈的 Vue 配置，供主页面组合使用 */
 function createTasteView() {
-  var radar = {
-    radarCenterX: 106,
-    radarCenterY: 98,
-    radarMaxRadius: 64
-  };
+  var radar = TASTE_RADAR;
 
   /* 初次打开时创建口味、忌口和下厨反馈的页面状态 */
   function createTasteState() {
@@ -18,13 +14,13 @@ function createTasteView() {
       tastePresets: TASTE_STYLE_PRESETS,
       avoidOptions: AVOID_INGREDIENT_OPTIONS,
       radarAxisLines: buildRadarAxisLines(
-        radar.radarCenterX,
-        radar.radarCenterY,
-        radar.radarMaxRadius
+        radar.centerX,
+        radar.centerY,
+        radar.radius
       ),
-      radarOuterGrid: buildRadarGridPoints(1, radar.radarCenterX, radar.radarCenterY, radar.radarMaxRadius),
-      radarMidGrid: buildRadarGridPoints(0.63, radar.radarCenterX, radar.radarCenterY, radar.radarMaxRadius),
-      radarInnerGrid: buildRadarGridPoints(0.25, radar.radarCenterX, radar.radarCenterY, radar.radarMaxRadius)
+      radarOuterGrid: buildRadarGridPoints(1, radar.centerX, radar.centerY, radar.radius),
+      radarMidGrid: buildRadarGridPoints(radar.midScale, radar.centerX, radar.centerY, radar.radius),
+      radarInnerGrid: buildRadarGridPoints(radar.innerScale, radar.centerX, radar.centerY, radar.radius)
     };
   }
 
@@ -149,9 +145,9 @@ function createTasteView() {
   function computeRadarPolygonPoints() {
     return buildRadarPolygonPoints(
       this.shownTasteProfile,
-      radar.radarCenterX,
-      radar.radarCenterY,
-      radar.radarMaxRadius
+      radar.centerX,
+      radar.centerY,
+      radar.radius
     );
   }
 
@@ -162,9 +158,9 @@ function createTasteView() {
   function computeRadarDataPoints() {
     return buildRadarDataPoints(
       this.shownTasteProfile,
-      radar.radarCenterX,
-      radar.radarCenterY,
-      radar.radarMaxRadius
+      radar.centerX,
+      radar.centerY,
+      radar.radius
     );
   }
 

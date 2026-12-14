@@ -1,24 +1,17 @@
 /* 组装首页搜索、推荐和收藏的 Vue 配置，供主页面组合使用 */
 function createHomeView() {
-  // 搜索长度按字符计，加载超时按毫秒计。每页只渲染当前要看的菜谱
-  var settings = {
-    recipeRegexWorkerUrl: "scripts/services/recipe_regex_worker.js?v=20261201a",
-    recipeRegexSymbols: ".^$*+?()[]{}|\\",
-    recipeRegexMaxLength: 80,
-    recipeRegexTimeoutMs: 1200,
-    homeRecipePageSize: 24
-  };
   // 均衡家常从前多少道里挑有照片的菜，最近做过的多少道暂时往后排
   var featureRange = 48;
   var recentCount = 5;
+  // 首页主图和列表留给风味标签的位置不同
+  var featuredTagLimit = 2;
+  var listTagLimit = 3;
   var dishTips = {
     tomato_egg: "番茄炒出汁再放鸡蛋，留点汤拌饭",
     steamed_bass: "水开了再上锅，葱丝留到最后放",
     garlic_broccoli: "西蓝花先焯一下，出锅还是翠绿的",
     spicy_pork: "青椒边上煸出一点虎皮，吃着更香"
   };
-  var homeRegexWorker = null;
-  var homeRegexTimerId = null;
 
   var HOME_MODERN_CATEGORIES = [
     "全部",
@@ -64,10 +57,7 @@ function createHomeView() {
       homeRecipeCategory: "全部",
       homeCategoryOptions: HOME_MODERN_CATEGORIES,
       categoryOpen: false,
-      homeRecipeLimit: settings.homeRecipePageSize,
-      homeRegexPending: false,
-      homeRegexError: "",
-      homeRegexMatches: [],
+      homeRecipeLimit: PAGE_RULES.homeSize,
       homeQuickFilter: "all",
       matchRingGradient: MATCH_RING_GRADIENT
     };
@@ -157,15 +147,6 @@ function createHomeView() {
     return card;
   }
 
-  /* 正则表达式交给后台线程，普通句子提取预算、时长和食材 */
-  function computeRequest() {
-    var query = markdownText(this.homeSearchQuery);
-    if (containsRecipeRegexSymbol(query)) {
-      return parseMealRequest("");
-    }
-    return parseMealRequest(query);
-  }
-
   /* 统一检索所有做法，保留同名的不同版本。个人清单与做菜条件可以叠加 */
   function searchModern(page, keyword) {
     var request = page.mealRequest;
@@ -253,7 +234,7 @@ function createHomeView() {
     var revision = this.searchRevision;
     this.aiWaiting = true;
     var body = buildMealRequest(query, ready);
-    requestApiJson("POST", API_CONFIG.recipeSearchPath, body, receivePick);
+    requestApiJson("POST", REQUEST_RULES.search, body, receivePick);
 
     /* 旧请求、未知编号及网络错误不改变当前搜索 */
     function receivePick(response) {
@@ -328,37 +309,6 @@ function createHomeView() {
     return result;
   }
 
-  /* 检查输入是否含有正则符号，普通关键词可以直接查找 */
-  function containsRecipeRegexSymbol(query) {
-    if (/^.*\d+\.\d+\s*(元|块)/.test(query)) {
-      query = query.replace(/(\d+)\.(\d+)/g, "$1$2");
-    }
-    var symbols = settings.recipeRegexSymbols;
-    for (var index = 0; index < query.length; index = index + 1) {
-      if (symbols.indexOf(query[index]) >= 0) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /* 返回需要交给正则线程的表达式和候选菜谱 */
-  function computeHomeRegexSearch() {
-    var query = markdownText(this.homeSearchQuery);
-    if (!containsRecipeRegexSymbol(query)) {
-      return null;
-    }
-    return { query: query, entries: this.homeSearchCandidates };
-  }
-
-  /* 返回正则匹配后的条目，普通搜索直接显示筛选好的候选 */
-  function computeFilteredHomeEntries() {
-    if (this.homeRegexSearch) {
-      return this.homeRegexMatches;
-    }
-    return this.homeSearchCandidates;
-  }
-
   /* 将长菜单分批显示，并为当前可见条目的卡片按需补全契合度、估价与热量 */
   function computeVisibleHomeEntries() {
     var sliced = this.filteredHomeEntries.slice(0, this.homeRecipeLimit);
@@ -381,7 +331,7 @@ function createHomeView() {
   function marketEntries() {
     var result = [];
     for (var entry of this.rankedEntries) {
-      if (result.length >= settings.homeRecipePageSize) {
+      if (result.length >= PAGE_RULES.homeSize) {
         break;
       }
       if (!canRecommendRecipe(entry.recipe)) {
@@ -432,7 +382,7 @@ function createHomeView() {
       return dishTips[dish.id];
     }
     if (dish.flavorTags && dish.flavorTags.length) {
-      return dish.flavorTags.slice(0, 2).join(" · ");
+      return dish.flavorTags.slice(0, featuredTagLimit).join(" · ");
     }
     var reasons = buildMatchHighlightTags(this.featuredEntry);
     return reasons.join(" · ");
@@ -452,7 +402,7 @@ function createHomeView() {
     this.searchRevision = this.searchRevision + 1;
     this.aiPick = "";
     this.aiWaiting = false;
-    this.homeRecipeLimit = settings.homeRecipePageSize;
+    this.homeRecipeLimit = PAGE_RULES.homeSize;
   }
 
   /* 获取公开来源与类型角标文案 */
@@ -495,7 +445,7 @@ function createHomeView() {
     }
     if (!recipe.tagsMarkdown) {
       for (var tag of recipe.flavorTags || []) {
-        if (labels.size >= 3) {
+        if (labels.size >= listTagLimit) {
           break;
         }
         if (tag) {
@@ -508,7 +458,7 @@ function createHomeView() {
 
   /* 追加下一页菜谱展示条数 */
   function methodLoadMoreHomeRecipes() {
-    this.homeRecipeLimit = this.homeRecipeLimit + settings.homeRecipePageSize;
+    this.homeRecipeLimit = this.homeRecipeLimit + PAGE_RULES.homeSize;
   }
 
   /*
@@ -580,106 +530,9 @@ function createHomeView() {
     this.selectedMarketIngredientId = "";
   }
 
-  /* 停止过期或超时的匹配，避免旧结果覆盖最新输入 */
-  function stopHomeRegexSearch() {
-    if (homeRegexWorker) {
-      homeRegexWorker.terminate();
-      homeRegexWorker = null;
-    }
-    if (homeRegexTimerId !== null) {
-      window.clearTimeout(homeRegexTimerId);
-      homeRegexTimerId = null;
-    }
-  }
-
-  /* 提取可搜索字段，线程只需接收纯文本 */
-  function collectHomeRegexFields(entries) {
-    var recipeFields = [];
-    for (var index = 0; index < entries.length; index = index + 1) {
-      var recipe = entries[index].recipe;
-      var fields = [recipe.name].concat(recipe.aliases || []);
-      fields = fields.concat(recipe.flavorTags);
-      for (var ingredientIndex = 0; ingredientIndex < recipe.ingredients.length; ingredientIndex = ingredientIndex + 1) {
-        fields.push(recipe.ingredients[ingredientIndex].name);
-      }
-      recipeFields.push(fields);
-    }
-    return recipeFields;
-  }
-
-  /* 输入或快捷筛选变化时搜索，格式错误和超时显示在输入框下方 */
-  function updateHomeRegexSearch(search) {
-    stopHomeRegexSearch();
-    this.homeRegexMatches = [];
-    this.homeRegexError = "";
-    this.homeRegexPending = false;
-    if (!search) {
-      return;
-    }
-    var characters = Array.from(search.query);
-    if (characters.length > settings.recipeRegexMaxLength) {
-      this.homeRegexError = "正则表达式最多 " + settings.recipeRegexMaxLength + " 个字符";
-      return;
-    }
-
-    var worker = null;
-    try {
-      worker = new Worker(settings.recipeRegexWorkerUrl);
-    } catch (error) {
-      this.homeRegexError = "当前页面无法运行正则搜索";
-      return;
-    }
-    var app = this;
-    var fields = collectHomeRegexFields(search.entries);
-    this.homeRegexPending = true;
-    homeRegexWorker = worker;
-    worker.onmessage = receiveHomeRegexMatches;
-    worker.onerror = handleHomeRegexError;
-    homeRegexTimerId = window.setTimeout(handleHomeRegexTimeout, settings.recipeRegexTimeoutMs);
-    var request = { query: search.query, fields: fields };
-    worker.postMessage(request);
-
-    /* 按原顺序取回匹配条目，保留已有推荐排序 */
-    function receiveHomeRegexMatches(event) {
-      if (homeRegexWorker !== worker) {
-        return;
-      }
-      var result = event.data;
-      var matches = [];
-      for (var index = 0; index < result.indexes.length; index = index + 1) {
-        var entryIndex = result.indexes[index];
-        matches.push(search.entries[entryIndex]);
-      }
-      app.homeRegexMatches = matches;
-      finishHomeRegexSearch(result.error);
-    }
-
-    /* 线程加载失败时提示用户 */
-    function handleHomeRegexError() {
-      finishHomeRegexSearch("当前页面无法运行正则搜索");
-    }
-
-    /* 匹配超时后结束线程，让用户可以简化表达式 */
-    function handleHomeRegexTimeout() {
-      finishHomeRegexSearch("正则匹配超时，请简化表达式");
-    }
-
-    /* 仅结束本次搜索，保留后来启动的搜索 */
-    function finishHomeRegexSearch(message) {
-      if (homeRegexWorker !== worker) {
-        return;
-      }
-      stopHomeRegexSearch();
-      app.homeRegexError = message;
-      app.homeRegexPending = false;
-    }
-  }
-
   return {
     data: createHomeState,
-    beforeUnmount: stopHomeRegexSearch,
     watch: {
-      homeRegexSearch: updateHomeRegexSearch,
       "accountState.dietaryGoal": resetHomeRecipeLimit,
       "accountState.cookingSkillLevel": resetHomeRecipeLimit,
       personalized: resetHomeRecipeLimit,
@@ -697,10 +550,7 @@ function createHomeView() {
       rankedEntries: computeRankedEntries,
       requestedFoods: requestedFoods,
       marketEntries: marketEntries,
-      mealRequest: computeRequest,
       homeSearchCandidates: computeHomeSearchCandidates,
-      homeRegexSearch: computeHomeRegexSearch,
-      filteredHomeEntries: computeFilteredHomeEntries,
       visibleHomeEntries: computeVisibleHomeEntries,
       hasMoreHomeRecipes: computeHasMoreHomeRecipes,
       featuredEntry: computeFeaturedEntry,

@@ -1,6 +1,6 @@
 /* 使用应用自带的压缩库测试旧版转换、增量传输和超限保护 */
 const assert = require("node:assert/strict");
-const compression = require("../frontend/libs/fflate.min.js");
+const compression = require("../../../frontend/libs/fflate.min.js");
 
 /* 按数据库的格式计算各块写入后的实际字节数 */
 function documentSize(blocks, revision) {

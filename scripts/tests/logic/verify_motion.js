@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const motionFolder = path.resolve(__dirname, "../frontend/assets/motions");
+const motionFolder = path.resolve(__dirname, "../../../frontend/assets/motions");
 
 /* 每种动作应有两个不同的视角和对应的静态封面 */
 function checkAssets(context) {

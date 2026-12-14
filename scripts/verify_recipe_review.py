@@ -6,11 +6,45 @@ from pathlib import Path
 
 from beginner_guides import GUIDES, MODERN
 from modern_catalog import SOURCE_TYPE
+from recipe_sources import quantities, sichuan, xiachufang
 from recipe_review import review_recipes, select_home_recipes, validate_instructions
 
 
 DATA_FOLDER = Path(__file__).resolve().parents[1] / "frontend" / "data"
 LIBRARIES = ["recipe_curated_library.js", "recipe_search_pool.js"]
+
+
+def check_sources():
+    """用短样例核对原料解析、跨行步骤、时间范围和单份公式，不需要下载来源库"""
+    lines = [
+        r"\begin{recipe}[1]{测试小炒}",
+        r"\ingredient{青椒}{2个}",
+        r"\preparation", "切成小块",
+        r"\step 中火炒 2 分钟", "翻动防粘",
+        r"\step 再炒 1 至 2 分钟", r"\end{recipe}"
+    ]
+    text = "\n".join(lines)
+    assert sichuan.read_name(text) == "测试小炒"
+    assert sichuan.read_ingredients(text)[0]["amountText"] == "2个"
+    steps = sichuan.structure_steps(sichuan.read_actions(text))
+    assert steps[1]["timerSeconds"] == 120 and steps[1]["heat"] == "中火"
+    assert steps[1]["action"].endswith("翻动防粘")
+    assert steps[2]["timerSeconds"] == 0
+
+    ingredients = xiachufang.read_ingredients(["300g五花肉", "鸡蛋 2个", "少许盐"])
+    assert ingredients[0]["name"] == "五花肉" and ingredients[0]["amountText"] == "300g"
+    assert ingredients[1]["amountText"] == "2个"
+    assert ingredients[2]["name"] == "盐" and not ingredients[2]["isMain"]
+    actions = xiachufang.read_actions(["洗净切丝", "摆盘拍照", "大火炒 30 秒，盛出"])
+    assert len(actions) == 2
+    assert xiachufang.structure_steps(actions)[1]["timerSeconds"] == 30
+
+    fixed = {"op": "literal", "lower": 0.2, "unit": "kg"}
+    scaled = {"op": "multiply", "args": [fixed, {"op": "servings"}]}
+    assert quantities.read_amount(fixed) == [200, "g", False]
+    assert quantities.read_amount(scaled) == [200, "g", True]
+    assert quantities.read_servings([{"text": "2 至 3 人份"}]) is None
+    assert quantities.read_amount({"op": "multiply", "args": []}) is None
 
 
 def check_seasoning():
@@ -101,6 +135,7 @@ def check_library(filename, reviewed):
 
 
 if __name__ == "__main__":
+    check_sources()
     check_seasoning()
     check_featured()
     reviewed_ids = {}

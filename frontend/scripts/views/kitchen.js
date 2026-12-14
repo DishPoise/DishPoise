@@ -1,6 +1,6 @@
 /* 管理冰箱、一周菜单和购物清单，共用同一份食材和菜谱编号 */
 function createKitchenView() {
-  // 新食材的起始克重、搜索建议条数和未设置时的开饭时间
+  // 新增食材时先填入的克重，以及搜索框下面显示的建议条数
   var defaultGrams = 500;
   var suggestionLimit = 8;
 

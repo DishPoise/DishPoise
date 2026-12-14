@@ -9,9 +9,12 @@ const latestUrl = "https://api.github.com/repos/" + repository + "/releases/late
 const downloadRoot = "https://github.com/" + repository + "/releases/download/";
 // 单文件上限以字节计。每页列出一百个对象，先列完再删除，避免翻页漏掉文件
 const fileLimit = 50000000;
+// 每页列出的文件数量，清单缓存时间按秒计，下载超时按毫秒计
 const pageSize = 100;
 const manifestCacheSeconds = "60";
 const timeoutMs = 90000;
+// 专用发布凭据按编码后的字符数检查，再核对摘要
+const credentialLength = 44;
 const tagFormat = /^v[0-9]+\.[0-9]+\.[0-9]+$/;
 const apkFormat = /^DishPoise-(v[0-9]+\.[0-9]+\.[0-9]+)-([1-9][0-9]{0,8})\.apk$/;
 
@@ -37,7 +40,7 @@ async function sha256(bytes: ArrayBuffer) {
 // 对照签名电脑保存的随机口令，只开放发布所需的操作
 async function authorized(request: Request) {
   const token = request.headers.get("X-DishPoise-Publisher");
-  if (!token || token.length !== 44) {
+  if (!token || token.length !== credentialLength) {
     return false;
   }
   const bytes = new TextEncoder().encode(token);

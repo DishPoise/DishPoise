@@ -13,6 +13,9 @@ from zipfile import ZipFile
 import import_howtocook
 import recipe_vocab_data
 from recipe_quality import clean_food_rows
+from recipe_sources import sichuan, xiachufang
+from recipe_sources.quantities import read_quantities
+from recipe_sources.steps import MAIN_FOOD_COUNT, ingredient_text
 from recipe_flavor import create_taste_vector
 from recipe_review import check_guide_ids, select_home_recipes
 from modern_catalog import rebuild_modern_pool, review_photo, source_notice
@@ -36,6 +39,7 @@ LEGACY_FILES_TO_REMOVE = [
     DATA_DIR / "sichuan-cookbook-license.txt"
 ]
 
+# 锁定来源版本，避免上游改名导致本地收藏和菜单找不到对应菜谱
 SICHUAN_COMMIT = "f6eab2d05369d81b16cad816cdcfe37084baa0a4"
 SANDWICH_COMMIT = "65c3cf98028b9b2c119b8851f143d74416695d59"
 YUNYOUJUN_COMMIT = "c3f47baf914e6cbcf4f668b67a160828b542da43"
@@ -48,7 +52,6 @@ FOOD_COMP_CSV = TEMP_DIR / "zaowei-food-composition.csv"
 COOK_RECIPE_CSV = TEMP_DIR / "zaowei-cook-recipe.csv"
 COOK_AMOUNTS_JSON = TEMP_DIR / "zaowei-cook-amounts.json"
 COOK_ALIASES_JSON = TEMP_DIR / "zaowei-cook-aliases.json"
-COOK_FOOD_JSON = TEMP_DIR / "zaowei-cook-food.json"
 COOK_LICENSE_TXT = TEMP_DIR / "zaowei-cook-license.txt"
 XCF_CACHE_JSONL = TEMP_DIR / "zaowei-xcf-1500.jsonl"
 SICHUAN_LICENSE_CACHE = TEMP_DIR / "zaowei-sichuan-license.txt"
@@ -60,42 +63,27 @@ FOOD_COMP_URL = "https://raw.githubusercontent.com/Sanotsu/china-food-compositio
 COOK_RECIPE_URL = "https://raw.githubusercontent.com/YunYouJun/cook/" + YUNYOUJUN_COMMIT + "/packages/data/recipe.csv"
 COOK_AMOUNTS_URL = "https://raw.githubusercontent.com/YunYouJun/cook/" + YUNYOUJUN_COMMIT + "/packages/data/recipe-amounts.json"
 COOK_ALIASES_URL = "https://raw.githubusercontent.com/YunYouJun/cook/" + YUNYOUJUN_COMMIT + "/packages/data/aliases.json"
-COOK_FOOD_URL = "https://raw.githubusercontent.com/YunYouJun/cook/" + YUNYOUJUN_COMMIT + "/packages/data/food.json"
 COOK_LICENSE_URL = "https://raw.githubusercontent.com/YunYouJun/cook/" + YUNYOUJUN_COMMIT + "/LICENSE"
 XCF_STREAM_URL = "https://huggingface.co/datasets/xzm1999/XiaChuFang_Recipe_Corpus/resolve/" + XCF_COMMIT + "/recipe_corpus_full.json"
 
+# 网络超时以秒计，数量是原始来源导入后的预期值，打包前还要逐条核对
 DOWNLOAD_TIMEOUT_SECONDS = 45
 TARGET_XCF_COUNT = 1500
 EXPECTED_HOWTOCOOK_COUNT = 374
 EXPECTED_SICHUAN_COUNT = 312
 EXPECTED_SANDWICH_COUNT = 9
-EXPECTED_CURATED_COUNT = 695
+EXPECTED_CURATED_COUNT = EXPECTED_HOWTOCOOK_COUNT + EXPECTED_SICHUAN_COUNT + EXPECTED_SANDWICH_COUNT
 
 SICHUAN_COPYRIGHT = "Copyright (c) 2023--2025 Quux System and Technology. All rights reserved."
 SANDWICH_LICENSE_MARKER = "CC0 1.0 Universal"
-TEX_SLASH = chr(92)
-TEX_STEP_PREFIX = TEX_SLASH + "step"
-TEX_INGREDIENT_PREFIX = TEX_SLASH + "ingredient{"
-TEX_RECIPE_PREFIX = TEX_SLASH + "begin{recipe"
 
 SANDWICH_TITLE_PATTERN = re.compile(r"^#\s+(.+)$", re.M)
 SANDWICH_STEP_PATTERN = re.compile(r"^\d+[.]\s*(.+)$")
 EXACT_WEIGHT_PATTERN = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*(kg|g|克|千克|公斤|斤|两|ml|毫升)\b", re.I)
-LEAD_AMOUNT_PATTERN = re.compile(r"^([0-9一二两三四五六七八九十半./~～-]+(?:\s*(?:个|只|根|片|瓣|把|勺|汤匙|茶匙|碗|杯|盒|袋|块|条|颗|kg|g|克|千克|公斤|斤|两|ml|毫升)))\s*(.+)$", re.I)
-TAIL_AMOUNT_PATTERN = re.compile(r"^(.+?)\s+([0-9一二两三四五六七八九十半适量少许许些./~～-]+.*)$")
-SINGLE_MINUTE_PATTERN = re.compile(r"(\d+)\s*分钟")
-SECOND_PATTERN = re.compile(r"(\d+)\s*秒")
-FIRE_PATTERN = re.compile(r"中大火|中小火|大火|中火|小火|微火")
-SINGLE_SERVING_PATTERN = re.compile(r"(?:每份|一份)?[^0-9]*?([1-9])\s*(?:人食用|个人食用|个人吃|人份)")
-VALID_DISH_NAME_PATTERN = re.compile(r"^[\u4e00-\u9fff0-9A-Za-z·（）()]+$")
-
-XCF_BAD_NAME_WORDS = [
-    "微信", "淘宝", "公众号", "微博", "打卡", "作业", "交作业",
-    "测试", "凑数", "合集", "选购", "怎么挑", "如何保存", "教程贴"
-]
-XCF_TRIVIAL_STEP_WORDS = [
-    "完成", "开动", "拍照", "成品", "开吃", "交作业", "摆盘", "美美哒", "享用"
-]
+# 油按每毫升的估算克数折算，其他液体沿用对应的食材规则
+OIL_GRAMS_PER_ML = 0.92
+# 视频摘要保留前几个不同的标签，避免重复显示技法
+VIDEO_TAG_LIMIT = 4
 WATER_LIKE_LIQUIDS = {
     "soy_sauce", "dark_soy", "vinegar", "cooking_wine", "milk", "beer", "cola"
 }
@@ -164,12 +152,12 @@ def load_food_composition_by_code():
 def build_nutrition_table():
     """合并基础 16 项与从成分表精确核验的 140+ 项家常食材营养数据"""
     table = {}
-    for ing_id, row in recipe_vocab_data.BASE_NUTRITION_TABLE.items():
-        table[ing_id] = dict(row)
+    for ingredient_id, row in recipe_vocab_data.BASE_NUTRITION_TABLE.items():
+        table[ingredient_id] = dict(row)
 
     by_code = load_food_composition_by_code()
     for entry in recipe_vocab_data.EXTRA_CSV_ITEM_LIST:
-        ing_id = entry[0]
+        ingredient_id = entry[0]
         display_name = entry[1]
         food_code = entry[2]
         csv_row = by_code.get(food_code)
@@ -179,7 +167,7 @@ def build_nutrition_table():
         protein = parse_nutrition_number(csv_row.get("protein"))
         carbs = parse_nutrition_number(csv_row.get("CHO"))
         fat = parse_nutrition_number(csv_row.get("fat"))
-        table[ing_id] = {
+        table[ingredient_id] = {
             "name": display_name,
             "kcal": kcal,
             "protein": protein,
@@ -193,17 +181,16 @@ def build_nutrition_table():
 def build_kitchen_units_table():
     """合并基础量具与扩展常见食材实物换算规则"""
     units = {}
-    for ing_id, rule in recipe_vocab_data.BASE_KITCHEN_UNITS.items():
-        units[ing_id] = dict(rule)
-    for ing_id, rule in recipe_vocab_data.EXTRA_KITCHEN_UNITS.items():
-        units[ing_id] = dict(rule)
+    for ingredient_id, rule in recipe_vocab_data.BASE_KITCHEN_UNITS.items():
+        units[ingredient_id] = dict(rule)
+    for ingredient_id, rule in recipe_vocab_data.EXTRA_KITCHEN_UNITS.items():
+        units[ingredient_id] = dict(rule)
     return units
 
 
 def build_ingredient_vocab(nutrition_table):
     """结合食用手册别名表生成标准食材目录、别名映射、反查表与忌口大类"""
     ensure_source_file(COOK_ALIASES_URL, COOK_ALIASES_JSON)
-    ensure_source_file(COOK_FOOD_URL, COOK_FOOD_JSON)
     raw_aliases = json.loads(COOK_ALIASES_JSON.read_text(encoding="utf-8"))
 
     alias_map = {
@@ -225,31 +212,31 @@ def build_ingredient_vocab(nutrition_table):
 
     name_to_id = {}
     id_to_name = {}
-    for ing_id, row in nutrition_table.items():
-        id_to_name[ing_id] = row["name"]
-        name_to_id[row["name"]] = ing_id
+    for ingredient_id, row in nutrition_table.items():
+        id_to_name[ingredient_id] = row["name"]
+        name_to_id[row["name"]] = ingredient_id
     for item in recipe_vocab_data.EXTRA_CULINARY_INGREDIENTS:
-        ing_id = item[0]
-        ing_name = item[1]
-        id_to_name[ing_id] = ing_name
-        if ing_name not in name_to_id:
-            name_to_id[ing_name] = ing_id
+        ingredient_id = item[0]
+        ingredient_name = item[1]
+        id_to_name[ingredient_id] = ingredient_name
+        if ingredient_name not in name_to_id:
+            name_to_id[ingredient_name] = ingredient_id
     for keyword_pair in recipe_vocab_data.INGREDIENT_MATCH_KEYWORDS:
-        kw = keyword_pair[0]
-        ing_id = keyword_pair[1]
-        if kw not in name_to_id:
-            name_to_id[kw] = ing_id
+        keyword = keyword_pair[0]
+        ingredient_id = keyword_pair[1]
+        if keyword not in name_to_id:
+            name_to_id[keyword] = ingredient_id
 
     catalog = []
     seen_ids = set()
-    for ing_id, ing_name in id_to_name.items():
-        if ing_id in seen_ids:
+    for ingredient_id, ingredient_name in id_to_name.items():
+        if ingredient_id in seen_ids:
             continue
-        seen_ids.add(ing_id)
-        avoid_group = recipe_vocab_data.INGREDIENT_AVOID_GROUPS.get(ing_id, "")
+        seen_ids.add(ingredient_id)
+        avoid_group = recipe_vocab_data.INGREDIENT_AVOID_GROUPS.get(ingredient_id, "")
         catalog.append({
-            "id": ing_id,
-            "name": ing_name,
+            "id": ingredient_id,
+            "name": ingredient_name,
             "avoidGroup": avoid_group
         })
 
@@ -270,10 +257,10 @@ def resolve_canonical_ingredient_id(raw_name, vocab):
         return name_to_id[clean_name]
 
     for keyword_pair in recipe_vocab_data.INGREDIENT_MATCH_KEYWORDS:
-        kw = keyword_pair[0]
-        ing_id = keyword_pair[1]
-        if kw in clean_name:
-            return ing_id
+        keyword = keyword_pair[0]
+        ingredient_id = keyword_pair[1]
+        if keyword in clean_name:
+            return ingredient_id
 
     alias_map = vocab["aliasMap"]
     if clean_name in alias_map:
@@ -328,7 +315,7 @@ def parse_exact_grams(amount_text, canonical_id):
         return [round(value * 50.0, 1), "g"]
     if unit == "ml" or unit == "毫升":
         if canonical_id in ("cooking_oil", "rapeseed_oil", "olive_oil", "sesame_oil", "chili_oil"):
-            return [round(value * 0.92, 1), "g"]
+            return [round(value * OIL_GRAMS_PER_ML, 1), "g"]
         if canonical_id in WATER_LIKE_LIQUIDS:
             return [round(value * 1.0, 1), "g"]
     return [None, "source"]
@@ -356,8 +343,8 @@ def evaluate_has_nutrition_data(ingredients, base_servings, serving_verified, nu
     for item in ingredients:
         is_main = bool(item.get("isMain"))
         grams = item.get("grams")
-        ing_id = item.get("id")
-        nutrient = nutrition_table.get(ing_id)
+        ingredient_id = item.get("id")
+        nutrient = nutrition_table.get(ingredient_id)
         if is_main:
             main_count = main_count + 1
             if grams is None or grams <= 0 or nutrient is None:
@@ -435,11 +422,11 @@ def normalize_unified_recipe(raw_recipe, vocab, nutrition_table):
     serving_verified = bool(raw_recipe.get("servingAmountsVerified", False))
 
     ingredients = []
-    raw_ings = raw_recipe.get("ingredients", [])
-    for idx in range(len(raw_ings)):
-        item = dict(raw_ings[idx])
+    raw_ingredients = raw_recipe.get("ingredients", [])
+    for index in range(len(raw_ingredients)):
+        item = dict(raw_ingredients[index])
         if "isMain" not in item:
-            item["isMain"] = idx < 2
+            item["isMain"] = index < MAIN_FOOD_COUNT
         ingredients.append(normalize_ingredient(item, vocab))
 
     steps = []
@@ -449,11 +436,11 @@ def normalize_unified_recipe(raw_recipe, vocab, nutrition_table):
 
     variants = []
     raw_variants = raw_recipe.get("variants", [])
-    for raw_v in raw_variants:
-        v_steps = []
-        for raw_v_step in raw_v.get("steps", []):
-            v_steps.append(normalize_step(raw_v_step))
-        variants.append({"id": raw_v["id"], "name": raw_v["name"], "steps": v_steps})
+    for variant in raw_variants:
+        variant_steps = []
+        for variant_step in variant.get("steps", []):
+            variant_steps.append(normalize_step(variant_step))
+        variants.append({"id": variant["id"], "name": variant["name"], "steps": variant_steps})
 
     tags = list(raw_recipe.get("flavorTags") or [])
     taste_vec = raw_recipe.get("tasteVector")
@@ -543,68 +530,6 @@ def load_yunyoujun_reference():
     }
 
 
-def extract_serving_and_quantities_from_yunyoujun(amounts_entry):
-    """从食用手册的公式中读取标明的克重和份数"""
-    if not amounts_entry:
-        return [None, False, {}]
-
-    base_servings = None
-    evidences = amounts_entry.get("servingEvidence", [])
-    for ev in evidences:
-        ev_text = str(ev.get("text") or "")
-        if re.search(r"\d\s*[-~～至到]\s*\d", ev_text):
-            base_servings = None
-            break
-        hit = SINGLE_SERVING_PATTERN.search(ev_text)
-        if hit is not None:
-            base_servings = int(hit.group(1))
-            break
-
-    per_serving_quantities = {}
-    uses_servings_multiplier = False
-    for q in amounts_entry.get("quantities", []):
-        q_name = str(q.get("name") or "").strip()
-        formula = q.get("formula")
-        if not q_name or not isinstance(formula, dict):
-            continue
-        op = formula.get("op")
-        if op == "literal":
-            unit = str(formula.get("unit") or "").lower()
-            lower = formula.get("lower")
-            upper = formula.get("upper")
-            if lower is not None and upper is None and unit in ("g", "克", "kg", "千克", "ml", "毫升"):
-                val = float(lower)
-                if unit in ("kg", "千克"):
-                    val = val * 1000.0
-                parsed_unit = "g"
-                if unit in ("ml", "毫升"):
-                    parsed_unit = unit
-                per_serving_quantities[q_name] = [val, parsed_unit, False]
-        elif op == "multiply":
-            args = formula.get("args", [])
-            if len(args) == 2 and isinstance(args[0], dict) and isinstance(args[1], dict):
-                if args[1].get("op") == "servings" and args[0].get("op") == "literal":
-                    lit = args[0]
-                    unit = str(lit.get("unit") or "").lower()
-                    lower = lit.get("lower")
-                    upper = lit.get("upper")
-                    if lower is not None and upper is None and unit in ("g", "克", "kg", "千克", "ml", "毫升"):
-                        val = float(lower)
-                        if unit in ("kg", "千克"):
-                            val = val * 1000.0
-                        parsed_unit = "g"
-                        if unit in ("ml", "毫升"):
-                            parsed_unit = unit
-                        per_serving_quantities[q_name] = [val, parsed_unit, True]
-                        uses_servings_multiplier = True
-
-    if uses_servings_multiplier:
-        return [1, True, per_serving_quantities]
-    if base_servings is not None and len(per_serving_quantities) > 0:
-        return [base_servings, True, per_serving_quantities]
-    return [base_servings, False, per_serving_quantities]
-
-
 def enrich_howtocook_recipes(yunyoujun_ref, vocab, nutrition_table):
     """读取 HowToCook 374 道菜谱，融合精确克重与同名视频编号"""
     if not import_howtocook.PARSED_CACHE_PATH.is_file():
@@ -647,34 +572,31 @@ def enrich_howtocook_recipes(yunyoujun_ref, vocab, nutrition_table):
             if meta.get("methods"):
                 methods = meta["methods"].split("、")
             amounts_entry = yunyoujun_ref["amountsById"].get(meta.get("id", ""))
-            extracted = extract_serving_and_quantities_from_yunyoujun(amounts_entry)
-            base_servings = extracted[0]
-            serving_verified = extracted[1]
-            parsed_quantities = extracted[2]
+            base_servings, serving_verified, parsed_quantities = read_quantities(amounts_entry)
 
         if not video_id:
             video_id = yunyoujun_ref["byExactName"].get(normalize_dish_key(raw["name"]), "")
 
         # 补充对应食材精确用量与主副料标记
-        ing_list = raw.get("ingredients", [])
-        for idx in range(len(ing_list)):
-            ing_item = ing_list[idx]
-            ing_name = ing_item.get("name", "")
-            clean_ing_name = re.sub(r"[（(][^）)]*[）)]", "", ing_name).strip()
-            ing_item["isMain"] = idx < 2
-            matched_q = parsed_quantities.get(ing_name)
-            if matched_q is None:
-                matched_q = parsed_quantities.get(clean_ing_name)
-            if matched_q is not None and serving_verified:
-                canonical_id = resolve_canonical_ingredient_id(ing_name, vocab)
-                if matched_q[1] in ("ml", "毫升"):
+        ingredient_list = raw.get("ingredients", [])
+        for index in range(len(ingredient_list)):
+            ingredient = ingredient_list[index]
+            ingredient_name = ingredient.get("name", "")
+            short_name = re.sub(r"[（(][^）)]*[）)]", "", ingredient_name).strip()
+            ingredient["isMain"] = index < MAIN_FOOD_COUNT
+            quantity = parsed_quantities.get(ingredient_name)
+            if quantity is None:
+                quantity = parsed_quantities.get(short_name)
+            if quantity is not None and serving_verified:
+                canonical_id = resolve_canonical_ingredient_id(ingredient_name, vocab)
+                if quantity[1] in ("ml", "毫升"):
                     if canonical_id in ("cooking_oil", "rapeseed_oil", "olive_oil", "sesame_oil", "chili_oil"):
-                        ing_item["grams"] = round(matched_q[0] * 0.92, 1)
+                        ingredient["grams"] = round(quantity[0] * OIL_GRAMS_PER_ML, 1)
                     elif canonical_id in WATER_LIKE_LIQUIDS:
-                        ing_item["grams"] = round(matched_q[0], 1)
+                        ingredient["grams"] = round(quantity[0], 1)
                 else:
-                    ing_item["grams"] = round(matched_q[0], 1)
-                ing_item["amountText"] = str(matched_q[0]) + matched_q[1]
+                    ingredient["grams"] = round(quantity[0], 1)
+                ingredient["amountText"] = str(quantity[0]) + quantity[1]
 
         raw["videoId"] = video_id
         raw["tools"] = tools
@@ -778,101 +700,14 @@ def import_sandwich_catalog(vocab, nutrition_table):
 
 def parse_sichuan_recipe(raw_text, relative_path, yunyoujun_ref, vocab, nutrition_table):
     """解析四川菜谱复原版 LaTeX 原文并统一输出格式"""
-    recipe_start = raw_text.find(TEX_RECIPE_PREFIX)
-    if recipe_start < 0:
+    name = sichuan.read_name(raw_text)
+    if not name:
         return None
-    name_start = recipe_start + len(TEX_RECIPE_PREFIX)
-    if raw_text[name_start:name_start + 1] == "[":
-        option_end = raw_text.find("]", name_start)
-        if option_end >= 0:
-            name_start = option_end + 1
-    name_start = raw_text.find("{", name_start) + 1
-    name_end = raw_text.find("}", name_start)
-    if name_end < 0:
-        return None
-    name = raw_text[name_start:name_end].strip()
-
-    ingredients = []
-    for line in raw_text.splitlines():
-        stripped_line = line.strip()
-        if not stripped_line.startswith(TEX_INGREDIENT_PREFIX):
-            continue
-        amount_start = stripped_line.find("}{", len(TEX_INGREDIENT_PREFIX))
-        ingredient_end = stripped_line.find("}", len(TEX_INGREDIENT_PREFIX))
-        amount_end = stripped_line.find("}", amount_start + 2)
-        if amount_start < 0 or ingredient_end < 0 or amount_end < 0:
-            continue
-        ing_name = stripped_line[len(TEX_INGREDIENT_PREFIX):ingredient_end].strip()
-        amt_text = stripped_line[amount_start + 2:amount_end].strip()
-        ingredients.append({
-            "name": ing_name,
-            "amountText": amt_text,
-            "isMain": len(ingredients) < 2
-        })
-
-    original_steps = []
-    current_step = ""
-    in_preparation = False
-    for line in raw_text.splitlines():
-        stripped_line = line.strip()
-        if stripped_line.startswith(TEX_SLASH + "preparation"):
-            in_preparation = True
-            continue
-        if stripped_line.startswith(TEX_SLASH + "features") or stripped_line.startswith(TEX_SLASH + "end{recipe"):
-            if current_step:
-                original_steps.append(current_step.strip())
-                current_step = ""
-            break
-        if in_preparation and not stripped_line.startswith(TEX_STEP_PREFIX) and stripped_line:
-            if current_step:
-                current_step = current_step + " " + stripped_line
-            else:
-                current_step = stripped_line
-            continue
-        if stripped_line.startswith(TEX_STEP_PREFIX):
-            if current_step:
-                original_steps.append(current_step.strip())
-            current_step = stripped_line[len(TEX_STEP_PREFIX):].strip()
-        elif current_step:
-            current_step = current_step + " " + line.strip()
-    if current_step:
-        original_steps.append(current_step.strip())
+    ingredients = sichuan.read_ingredients(raw_text)
+    original_steps = sichuan.read_actions(raw_text)
     if not ingredients or not original_steps:
         return None
-
-    structured_steps = []
-    for step_index in range(len(original_steps)):
-        action = original_steps[step_index]
-        title = "步骤 " + str(step_index + 1)
-        for marker in ["洗净", "切", "腌", "煮", "蒸", "炒", "焖", "烧", "炸", "拌", "出锅", "装盘"]:
-            if marker in action:
-                title = marker + "处理"
-                break
-        timer_seconds = 0
-        if not re.search(r"\d\s*[-~～至到]\s*\d", action):
-            time_match = SINGLE_MINUTE_PATTERN.search(action)
-            if time_match:
-                mins = int(time_match.group(1))
-                if 1 <= mins <= 180:
-                    timer_seconds = mins * 60
-        heat_match = FIRE_PATTERN.search(action)
-        heat = ""
-        if heat_match:
-            heat = heat_match.group()
-        structured_steps.append({
-            "title": title,
-            "action": action,
-            "phase": "复原川菜做法",
-            "heat": heat,
-            "timerSeconds": timer_seconds
-        })
-
-    orig_ing_parts = []
-    for item in ingredients:
-        if item["amountText"]:
-            orig_ing_parts.append(item["name"] + " " + item["amountText"])
-        else:
-            orig_ing_parts.append(item["name"])
+    structured_steps = sichuan.structure_steps(original_steps)
 
     video_id = yunyoujun_ref["byExactName"].get(normalize_dish_key(name), "")
     tags = create_taste_tags(name, raw_text)
@@ -900,7 +735,7 @@ def parse_sichuan_recipe(raw_text, relative_path, yunyoujun_ref, vocab, nutritio
         "ingredients": ingredients,
         "steps": structured_steps,
         "notes": ["用料沿用原书写法，按自家炉灶调节火力。"],
-        "originalIngredients": "、".join(orig_ing_parts),
+        "originalIngredients": ingredient_text(ingredients),
         "originalMethod": "\n".join(original_steps)
     }, vocab, nutrition_table)
 
@@ -928,95 +763,6 @@ def import_sichuan_catalog(yunyoujun_ref, vocab, nutrition_table):
     return recipes
 
 
-def split_xcf_ingredient(raw_line):
-    """把下厨房“1kg羊肉 / 西红柿 2个 / 适量盐”拆分为食材名称和用量说明"""
-    cleaned = re.sub(r"\s+", " ", str(raw_line or "")).strip()
-    if not cleaned:
-        return None
-
-    # 匹配如 "适量盐"、"少许胡椒粉"
-    prefix_word = re.match(r"^(适量|少许|许些|一点|若干)\s*(.+)$", cleaned)
-    if prefix_word is not None:
-        return {"name": prefix_word.group(2).strip(), "amountText": prefix_word.group(1).strip()}
-
-    # 匹配前面带数量单位："300g五花肉"、"2个鸡蛋"
-    lead_match = LEAD_AMOUNT_PATTERN.match(cleaned)
-    if lead_match is not None:
-        return {"name": lead_match.group(2).strip(), "amountText": lead_match.group(1).strip()}
-
-    # 匹配末尾带用量："鸡蛋 2个"、"盐 3克"
-    tail_match = TAIL_AMOUNT_PATTERN.match(cleaned)
-    if tail_match is not None:
-        return {"name": tail_match.group(1).strip(), "amountText": tail_match.group(2).strip()}
-
-    return {"name": cleaned, "amountText": ""}
-
-
-def classify_xcf_category(name, ingredients):
-    """根据菜名和主料将下厨房菜谱归入简洁统一的家常分类"""
-    if "汤" in name or "粥" in name or "羹" in name:
-        return "汤羹"
-    if any_keyword_in(name, ("蛋糕", "饼干", "曲奇", "布丁", "吐司", "慕斯", "蛋挞", "甜点", "芝士焗")):
-        return "甜点"
-    if any_keyword_in(name, ("面", "饭", "饺", "饼", "馒头", "包子", "吐司")):
-        return "主食"
-    main_names = []
-    for item in ingredients[:3]:
-        main_names.append(item["name"])
-    ing_text = " ".join(main_names)
-    aquatic_words = ("鱼", "虾", "蟹", "蛤", "鱿鱼", "贝", "海鲜", "花甲", "生蚝")
-    meat_words = ("猪肉", "五花肉", "排骨", "里脊", "牛肉", "牛腩", "肥牛", "羊肉", "鸡肉", "鸡翅", "鸡腿", "鸭肉", "培根", "腊肠", "火腿")
-    if any_keyword_in(name, aquatic_words) or any_keyword_in(ing_text, aquatic_words):
-        return "水产"
-    if any_keyword_in(name, meat_words) or any_keyword_in(ing_text, meat_words):
-        return "荤菜"
-    return "素菜"
-
-
-def any_keyword_in(text, keywords):
-    """判断文本中是否包含词表内的任意词语"""
-    for word in keywords:
-        if word in text:
-            return True
-    return False
-
-
-def is_valid_xcf_record(raw_obj):
-    """按食材、步骤和广告关键词筛选下厨房菜谱"""
-    raw_name = str(raw_obj.get("name") or "").strip()
-    clean_name = re.sub(r"的做法$", "", raw_name).strip()
-    if len(clean_name) < 2 or len(clean_name) > 14:
-        return ""
-    if VALID_DISH_NAME_PATTERN.fullmatch(clean_name) is None:
-        return ""
-    for bad_word in XCF_BAD_NAME_WORDS:
-        if bad_word in clean_name:
-            return ""
-
-    ings = raw_obj.get("recipeIngredient")
-    steps = raw_obj.get("recipeInstructions")
-    if not isinstance(ings, list) or not isinstance(steps, list):
-        return ""
-    if len(ings) < 3 or len(ings) > 16:
-        return ""
-
-    valid_steps = []
-    for raw_step in steps:
-        st_text = str(raw_step or "").strip()
-        if len(st_text) < 4:
-            continue
-        is_trivial = False
-        for trivial in XCF_TRIVIAL_STEP_WORDS:
-            if st_text == trivial or (len(st_text) <= 8 and trivial in st_text):
-                is_trivial = True
-                break
-        if not is_trivial:
-            valid_steps.append(st_text)
-    if len(valid_steps) < 3 or len(valid_steps) > 12:
-        return ""
-    return clean_name
-
-
 def fetch_or_load_xcf_raw(existing_name_keys):
     """流式读取下厨房 MIT 语料并本地缓存 1,500 道去重后的高质量条目"""
     if XCF_CACHE_JSONL.is_file():
@@ -1040,7 +786,7 @@ def fetch_or_load_xcf_raw(existing_name_keys):
                 obj = json.loads(line)
             except ValueError:
                 continue
-            clean_name = is_valid_xcf_record(obj)
+            clean_name = xiachufang.candidate_name(obj)
             if not clean_name:
                 continue
             dish_key = normalize_dish_key(clean_name)
@@ -1064,87 +810,29 @@ def fetch_or_load_xcf_raw(existing_name_keys):
 def convert_xcf_to_unified(xcf_raw_list, yunyoujun_ref, vocab, nutrition_table):
     """将下厨房菜谱转为统一格式，保留原文克重，缺失的份数留空"""
     recipes = []
-    for idx in range(len(xcf_raw_list)):
-        obj = xcf_raw_list[idx]
-        clean_name = re.sub(r"的做法$", "", str(obj.get("name") or "").strip()).strip()
-        ingredients = []
-        raw_ings = obj.get("recipeIngredient", [])
-        for ing_idx in range(len(raw_ings)):
-            parsed_ing = split_xcf_ingredient(raw_ings[ing_idx])
-            if parsed_ing and parsed_ing["name"]:
-                parsed_ing["isMain"] = ing_idx < 2
-                ingredients.append(parsed_ing)
-        if len(ingredients) < 2:
+    for index, source in enumerate(xcf_raw_list):
+        clean_name = xiachufang.recipe_name(source)
+        ingredients = xiachufang.read_ingredients(source.get("recipeIngredient", []))
+        if len(ingredients) < xiachufang.MIN_PARSED_FOODS:
             continue
-
-        clean_steps = []
-        raw_steps = obj.get("recipeInstructions", [])
-        for st_text in raw_steps:
-            st_clean = str(st_text or "").strip()
-            if len(st_clean) < 4:
-                continue
-            is_trivial = False
-            for trivial in XCF_TRIVIAL_STEP_WORDS:
-                if st_clean == trivial or (len(st_clean) <= 8 and trivial in st_clean):
-                    is_trivial = True
-                    break
-            if is_trivial:
-                continue
-            parts = re.split(r"[，。；：、！?？\n]", st_clean, maxsplit=1)
-            title = parts[0].strip()
-            if not title:
-                title = "制作步骤"
-            timer_seconds = 0
-            if not re.search(r"\d\s*[-~～至到]\s*\d", st_clean):
-                min_match = SINGLE_MINUTE_PATTERN.search(st_clean)
-                if min_match:
-                    mins = int(min_match.group(1))
-                    if 1 <= mins <= 180:
-                        timer_seconds = mins * 60
-                else:
-                    sec_match = SECOND_PATTERN.search(st_clean)
-                    if sec_match:
-                        secs = int(sec_match.group(1))
-                        if 5 <= secs <= 300:
-                            timer_seconds = secs
-            heat_match = FIRE_PATTERN.search(st_clean)
-            heat = ""
-            if heat_match:
-                heat = heat_match.group()
-            clean_steps.append({
-                "title": title,
-                "action": st_clean,
-                "heat": heat,
-                "timerSeconds": timer_seconds
-            })
-
-        if len(clean_steps) < 3:
+        actions = xiachufang.read_actions(source.get("recipeInstructions", []))
+        if len(actions) < xiachufang.MIN_STEPS:
             continue
-
-        category = classify_xcf_category(clean_name, ingredients)
-        action_lines = []
-        for step_obj in clean_steps:
-            action_lines.append(step_obj["action"])
-        all_step_text = "\n".join(action_lines)
+        clean_steps = xiachufang.structure_steps(actions)
+        category = xiachufang.classify_category(clean_name, ingredients)
+        all_step_text = "\n".join(actions)
         tags = create_taste_tags(clean_name, all_step_text)
         if not tags:
             tags.append(category)
 
         difficulty = 1
-        diff_label = "新手"
-        if len(clean_steps) >= 7:
+        difficulty_label = "新手"
+        if len(clean_steps) >= xiachufang.INTERMEDIATE_STEPS:
             difficulty = 2
-            diff_label = "适中"
+            difficulty_label = "适中"
 
         video_id = yunyoujun_ref["byExactName"].get(normalize_dish_key(clean_name), "")
-        orig_ing_parts = []
-        for item in ingredients:
-            if item["amountText"]:
-                orig_ing_parts.append(item["name"] + " " + item["amountText"])
-            else:
-                orig_ing_parts.append(item["name"])
-
-        recipe_id = create_stable_id("xcf", clean_name + "_" + str(idx))
+        recipe_id = create_stable_id("xcf", clean_name + "_" + str(index))
         recipes.append(normalize_unified_recipe({
             "id": recipe_id,
             "name": clean_name,
@@ -1159,14 +847,14 @@ def convert_xcf_to_unified(xcf_raw_list, yunyoujun_ref, vocab, nutrition_table):
             "videoId": video_id,
             "flavorTags": tags,
             "difficulty": difficulty,
-            "difficultyLabel": diff_label,
+            "difficultyLabel": difficulty_label,
             "cookMinutes": None,
             "baseServings": None,
             "servingAmountsVerified": False,
             "ingredients": ingredients,
             "steps": clean_steps,
             "notes": ["原方克重为整锅用量。"],
-            "originalIngredients": "、".join(orig_ing_parts),
+            "originalIngredients": ingredient_text(ingredients),
             "originalMethod": all_step_text
         }, vocab, nutrition_table))
     return recipes
@@ -1188,10 +876,10 @@ def build_yunyoujun_video_pool(yunyoujun_ref, seen_name_keys, vocab, nutrition_t
         stuff_raw = str(row.get("stuff") or "").strip()
         stuff_parts = re.split(r"[、,，\s]+", stuff_raw)
         ingredients = []
-        for p_idx in range(len(stuff_parts)):
-            part = stuff_parts[p_idx].strip()
+        for position in range(len(stuff_parts)):
+            part = stuff_parts[position].strip()
             if part:
-                ingredients.append({"name": part, "amountText": "", "isMain": p_idx < 2})
+                ingredients.append({"name": part, "amountText": "", "isMain": position < MAIN_FOOD_COUNT})
         if not ingredients:
             continue
 
@@ -1206,13 +894,11 @@ def build_yunyoujun_video_pool(yunyoujun_ref, seen_name_keys, vocab, nutrition_t
             tools = tools_raw.split("、")
 
         flavor_tags = []
-        if tags_raw:
-            for t in re.split(r"[、,，\s]+", tags_raw):
-                if t.strip() and t.strip() not in flavor_tags:
-                    flavor_tags.append(t.strip())
-        for m in methods:
-            if m.strip() and m.strip() not in flavor_tags:
-                flavor_tags.append(m.strip())
+        raw_tags = re.split(r"[、,，\s]+", tags_raw)
+        for word in raw_tags + methods:
+            tag = word.strip()
+            if tag and tag not in flavor_tags:
+                flavor_tags.append(tag)
         if not flavor_tags:
             flavor_tags.append("视频教学")
 
@@ -1222,12 +908,12 @@ def build_yunyoujun_video_pool(yunyoujun_ref, seen_name_keys, vocab, nutrition_t
         elif methods:
             category = methods[0]
 
-        diff_text = str(row.get("difficulty") or "").strip()
+        difficulty_text = str(row.get("difficulty") or "").strip()
         difficulty = 1
-        if "难" in diff_text:
+        if "难" in difficulty_text:
             difficulty = 2
-        if not diff_text:
-            diff_text = "视频教学"
+        if not difficulty_text:
+            difficulty_text = "视频教学"
 
         recipe_id = "cook_" + str(row.get("id") or create_stable_id("cook", name))
         recipes.append(normalize_unified_recipe({
@@ -1244,9 +930,9 @@ def build_yunyoujun_video_pool(yunyoujun_ref, seen_name_keys, vocab, nutrition_t
             "videoId": bv,
             "tools": tools,
             "methods": methods,
-            "flavorTags": flavor_tags[:4],
+            "flavorTags": flavor_tags[:VIDEO_TAG_LIMIT],
             "difficulty": difficulty,
-            "difficultyLabel": diff_text,
+            "difficultyLabel": difficulty_text,
             "cookMinutes": None,
             "baseServings": None,
             "servingAmountsVerified": False,

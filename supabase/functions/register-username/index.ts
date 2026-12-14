@@ -1,7 +1,11 @@
 import * as api from "jsr:@supabase/server@^1";
 
+// 登录名与昵称按字符计，密码还要检查编码后的字节数
+const usernamePattern = /^[a-z0-9_一-龥]{3,15}$/;
+const maxNicknameChars = 12;
 const minPasswordLength = 6;
 const maxPasswordBytes = 72;
+// 每个来源在一个计数窗口内允许的注册请求数，窗口时长按毫秒计
 const maxRequests = 12;
 const minute = 60000;
 const visits = new Map<string, number>();
@@ -42,7 +46,7 @@ async function register(request: Request, context: api.SupabaseContext) {
     const name = data.username.trim().normalize("NFKC").toLowerCase();
     const nickname = data.nickname.trim();
     const password = data.password;
-    if (!/^[a-z0-9_一-龥]{3,15}$/.test(name) || !nickname || nickname.length > 12) {
+    if (!usernamePattern.test(name) || !nickname || nickname.length > maxNicknameChars) {
       return Response.json({ error: "name" }, { status: 400 });
     }
     if (typeof password !== "string" || !password.trim()) {

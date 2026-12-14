@@ -1,5 +1,8 @@
 /* 组装菜价和价签折算的 Vue 配置，供主页面组合使用 */
 function createMarketView() {
+  // 价签原文只展示开头这段，单位为字符
+  var previewChars = 200;
+
   /* 初次打开时创建菜价和价签折算的页面状态 */
   function createMarketState() {
     var prices = readStoredJson(KITCHEN_KEYS.prices) || {};
@@ -29,7 +32,7 @@ function createMarketView() {
 
   /* 页面挂载后请求最新零售周报，断网时沿用内置数据 */
   function loadMarketSnapshot() {
-    requestApiJson("GET", API_CONFIG.marketPath, null, this.applyMarketSnapshot);
+    requestApiJson("GET", REQUEST_RULES.market, null, this.applyMarketSnapshot);
   }
 
   /* 替换照片或离开应用时释放浏览器保存的临时图片 */
@@ -239,7 +242,7 @@ function createMarketView() {
         return;
       }
       var result = parsePriceTag(text, this.scanOptions);
-      this.scanText = text.slice(0, 200);
+      this.scanText = text.slice(0, previewChars);
       this.scanForm.priceYuan = result.price;
       this.scanForm.weightGrams = result.grams;
       this.scanForm.ingredientId = result.ingredientId;

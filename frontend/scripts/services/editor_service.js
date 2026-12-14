@@ -1,7 +1,25 @@
 /* 菜谱草稿、表单校验和可编辑字段 */
+// 私房菜时长按分钟计，单步倒计时按秒计，食材用量按克计，火候说明按字符计
 var EDITOR_DEFAULTS = {
   cookMinutes: 15,
-  mainIngredientCount: 2
+  mainIngredientCount: 2,
+  minMinutes: 3,
+  maxMinutes: 1440,
+  minGrams: 1,
+  maxGrams: 3000,
+  maxStepSeconds: 86400,
+  heatChars: 30
+};
+
+// 新建菜谱没有评分记录，先按风味标签估算。明确写出的不辣或微辣最后生效
+var DRAFT_TASTE = {
+  initial: { savory: 76, spicy: 25, sweetSour: 35, light: 66, wokAroma: 64 },
+  spicy: { spicy: 86, light: 34, wokAroma: 88 },
+  sweetSour: 88,
+  light: { light: 90, spicy: 12 },
+  noChili: 0,
+  mildChili: 40,
+  stirFried: 92
 };
 
 var DIFFICULTY_CHOICES = [
@@ -116,32 +134,23 @@ function createEditorFormFromRecipe(recipe) {
  */
 function inferTasteVectorFromTags(tags) {
   var joined = tags.join(" ");
-  var vector = {
-    savory: 76,
-    spicy: 25,
-    sweetSour: 35,
-    light: 66,
-    wokAroma: 64
-  };
+  var vector = Object.assign({}, DRAFT_TASTE.initial);
   if (joined.includes("辣") && !joined.includes("不辣") && !joined.includes("微辣")) {
-    vector.spicy = 86;
-    vector.light = 34;
-    vector.wokAroma = 88;
+    Object.assign(vector, DRAFT_TASTE.spicy);
   }
   if (joined.indexOf("甜") >= 0 || joined.indexOf("酸") >= 0) {
-    vector.sweetSour = 88;
+    vector.sweetSour = DRAFT_TASTE.sweetSour;
   }
   if (joined.indexOf("清淡") >= 0 || joined.indexOf("低卡") >= 0 || joined.indexOf("蒸") >= 0) {
-    vector.light = 90;
-    vector.spicy = 12;
+    Object.assign(vector, DRAFT_TASTE.light);
   }
   if (joined.includes("不辣")) {
-    vector.spicy = 0;
+    vector.spicy = DRAFT_TASTE.noChili;
   } else if (joined.includes("微辣")) {
-    vector.spicy = 40;
+    vector.spicy = DRAFT_TASTE.mildChili;
   }
   if (joined.indexOf("锅气") >= 0 || joined.indexOf("爆炒") >= 0) {
-    vector.wokAroma = 92;
+    vector.wokAroma = DRAFT_TASTE.stirFried;
   }
   return vector;
 }

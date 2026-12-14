@@ -1,144 +1,181 @@
-"""项目代码风格自动检查脚本
-检查 frontend 目录下所有 JavaScript 文件，确认不含匿名函数、语法糖、三目运算符、自增自减与复合赋值
-"""
+"""用标准库检查项目自研源码，浏览器依赖和自动生成的副本不参与检查"""
 
-import os
+import ast
+from collections import Counter
+from pathlib import Path
 import re
 import sys
 
-TARGET_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
+ROOT = Path(__file__).resolve().parents[1]
+# 只从源码入口扫描，避免把依赖、个人配置、构建目录和独立集群研究代码带进来
+SOURCE_FOLDERS = (
+    "frontend/data", "frontend/scripts", "scripts", "backend",
+    "android/app/src/main/java", "android/app/src/test/java",
+    "android/app/src/androidTest/java", "supabase/functions"
+)
+GENERATED_FILES = {"supabase/functions/create-recipe/tutorial.js"}
+SCRIPT_EXTENSIONS = (".js", ".mjs", ".ts")
+OTHER_EXTENSIONS = (".java", ".py", ".ps1")
 
-FORBIDDEN_PATTERNS = [
-    ("箭头函数", re.compile(r"=>")),
-    ("匿名函数", re.compile(r"function\s*\(")),
-    ("空值合并运算符", re.compile(r"\?\?")),
-    ("展开运算符", re.compile(r"\.\.\.")),
-    ("自增或自减运算符", re.compile(r"(\+\+|--)")),
-    ("复合赋值运算符", re.compile(r"(\+=|-=|\*=|/=)")),
-    ("三目运算符", re.compile(r"\?\s*[^:?]+:")),
+# Python 使用语法树识别跨行写法。错误消息直接告诉读者可以换成哪种写法
+PYTHON_RULES = {
+    ast.ListComp: "把列表推导式改为普通循环",
+    ast.SetComp: "把集合推导式改为普通循环",
+    ast.DictComp: "把字典推导式改为普通循环",
+    ast.GeneratorExp: "把生成器表达式改为普通循环",
+    ast.Lambda: "给函数起一个明确的名字",
+    ast.NamedExpr: "先给变量赋值，再写判断",
+    ast.IfExp: "用 if 和 else 分开写",
+    ast.AugAssign: "把复合赋值改为普通赋值",
+    ast.Starred: "逐项传入参数或添加元素"
+}
+PYTHON_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+# 脚本检查只看去掉引号和注释的代码，避免把网址、样式名和插画内容误认成运算符
+COMMON_RULES = [
+    ("自增或自减", re.compile(r"\+\+|--")),
+    ("复合赋值", re.compile(r"\+=|-=|\*=|/=|%=|\|=|&=|\^=")),
+    ("三目运算符", re.compile(r"\?\s*[^:?]+:"))
 ]
+SCRIPT_RULES = COMMON_RULES + [
+    ("箭头函数", re.compile(r"=>")),
+    ("匿名函数", re.compile(r"\bfunction\s*\(")),
+    ("空值合并", re.compile(r"\?\?")),
+    ("展开运算符", re.compile(r"\.\.\.")),
+    ("解构赋值", re.compile(r"\b(?:var|const|let)\s*[\[{]"))
+]
+JAVA_RULES = COMMON_RULES + [
+    ("匿名回调", re.compile(r"->|\bnew\s+\w+(?:<[^>]*>)?\s*\([^)]*\)\s*\{"))
+]
+SCRIPT_DECLARATION = re.compile(r"^(?:export\s+)?(?:async\s+)?(?:function|class)\s+[\w$]+")
+JAVA_DECLARATION = re.compile(
+    r"^(?:(?:public|private|protected|static|final|abstract|synchronized)\s+)+"
+    r"(?:class\s+\w+|interface\s+\w+|[\w<>, \[\].]+\s*\()"
+)
+CHINESE = re.compile(r"[\u4e00-\u9fff]")
 
 
-def strip_line_comments_and_strings(raw_line):
-    """去掉单行里的引号字符串与行内注释，避免把 SVG 文本或 URL 误报为运算符"""
-    result_chars = []
-    in_single = False
-    in_double = False
-    index = 0
-    length = len(raw_line)
-
-    while index < length:
-        ch = raw_line[index]
-        if in_single:
-            if ch == "\\" and index + 1 < length:
-                index = index + 2
+def source_files():
+    """收集指定目录的自研源文件，让本机和持续集成使用同一份清单"""
+    paths = []
+    for folder in SOURCE_FOLDERS:
+        for path in (ROOT / folder).rglob("*"):
+            if not path.is_file() or path.suffix not in SCRIPT_EXTENSIONS + OTHER_EXTENSIONS:
                 continue
-            if ch == "'":
-                in_single = False
-            index = index + 1
-            continue
-
-        if in_double:
-            if ch == "\\" and index + 1 < length:
-                index = index + 2
-                continue
-            if ch == '"':
-                in_double = False
-            index = index + 1
-            continue
-
-        if ch == "/" and index + 1 < length and raw_line[index + 1] == "/":
-            break
-        if ch == "'":
-            in_single = True
-            index = index + 1
-            continue
-        if ch == '"':
-            in_double = True
-            index = index + 1
-            continue
-
-        result_chars.append(ch)
-        index = index + 1
-
-    return "".join(result_chars)
+            if path.relative_to(ROOT).as_posix() not in GENERATED_FILES:
+                paths.append(path)
+    return sorted(paths)
 
 
-def check_js_file(file_path):
-    """逐行扫描单个 JS 文件并返回违规记录列表"""
+def valid_note(note):
+    """函数说明可分多行，结尾不加句号"""
+    return bool(note and CHINESE.search(note) and not note.rstrip().endswith("。"))
+
+
+def check_python(source):
+    """逐个检查类、方法和表达式，返回行号与需要修改的地方"""
     issues = []
-    with open(file_path, "r", encoding="utf-8") as handle:
-        lines = handle.readlines()
-
-    in_block_comment = False
-    line_number = 0
-    for raw_line in lines:
-        line_number = line_number + 1
-        stripped = raw_line.strip()
-
-        if in_block_comment:
-            if "*/" in stripped:
-                in_block_comment = False
-            continue
-
-        if stripped.startswith("/*"):
-            if "*/" not in stripped:
-                in_block_comment = True
-            continue
-
-        cleaned = strip_line_comments_and_strings(raw_line)
-        pattern_index = 0
-        while pattern_index < len(FORBIDDEN_PATTERNS):
-            rule_name = FORBIDDEN_PATTERNS[pattern_index][0]
-            rule_regex = FORBIDDEN_PATTERNS[pattern_index][1]
-            if rule_regex.search(cleaned):
-                issues.append((file_path, line_number, rule_name, stripped))
-            pattern_index = pattern_index + 1
-
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as error:
+        return [(error.lineno, error.msg)]
+    for node in ast.walk(tree):
+        rule = PYTHON_RULES.get(type(node))
+        if rule:
+            issues.append((node.lineno, rule))
+        if isinstance(node, PYTHON_FUNCTIONS) or isinstance(node, ast.ClassDef):
+            if not valid_note(ast.get_docstring(node)):
+                issues.append((node.lineno, "请写中文说明，末尾不加句号"))
+            if node.decorator_list:
+                issues.append((node.lineno, "用普通函数代替装饰器"))
+        if isinstance(node, PYTHON_FUNCTIONS) and (node.args.vararg or node.args.kwarg):
+            issues.append((node.lineno, "逐项声明参数"))
     return issues
 
 
-def collect_js_files(root_dir):
-    """递归收集目录下所有自研 JavaScript 文件路径（跳过第三方压缩库 libs 目录）"""
-    js_files = []
-    for current_dir, dirnames, filenames in os.walk(root_dir):
-        if "libs" in dirnames:
-            dirnames.remove("libs")
-        name_index = 0
-        while name_index < len(filenames):
-            filename = filenames[name_index]
-            if filename.endswith(".js"):
-                full_path = os.path.join(current_dir, filename)
-                js_files.append(full_path)
-            name_index = name_index + 1
-    return js_files
+def code_only(line, comment):
+    """跳过单行字符串和转义字符，遇到行尾注释就停下"""
+    result = []
+    quote = ""
+    index = 0
+    while index < len(line):
+        char = line[index]
+        if quote:
+            if char == "\\":
+                index = index + 2
+                continue
+            if char == quote:
+                quote = ""
+        elif line.startswith(comment, index):
+            break
+        elif char in ("'", '"', chr(96)):
+            quote = char
+        else:
+            result.append(char)
+        index = index + 1
+    return "".join(result)
+
+
+def check_script(source, extension):
+    """检查脚本、Java 和 PowerShell 的常见写法，Java 注解可以位于说明和方法之间"""
+    rules = SCRIPT_RULES
+    declaration = SCRIPT_DECLARATION
+    comment = "//"
+    if extension == ".java":
+        rules = JAVA_RULES
+        declaration = JAVA_DECLARATION
+    elif extension == ".ps1":
+        rules = COMMON_RULES
+        comment = "#"
+
+    issues = []
+    note = ""
+    in_block = False
+    annotation_depth = 0
+    for number, line in enumerate(source.splitlines(), start=1):
+        text = line.strip()
+        if in_block or text.startswith("/*"):
+            if not in_block:
+                note = ""
+            note = note + text
+            in_block = "*/" not in text
+            continue
+        if text.startswith(comment):
+            note = text
+            continue
+        if extension == ".java" and (annotation_depth > 0 or text.startswith("@")):
+            # 一条权限注解里可能嵌套多个子注解，按括号层数找到最后一行
+            arguments = code_only(text, comment)
+            annotation_depth = annotation_depth + arguments.count("(") - arguments.count(")")
+            continue
+        if declaration.match(text) and not valid_note(note.removesuffix("*/")):
+            issues.append((number, "请在函数或类前写中文说明，末尾不加句号"))
+        note = ""
+        cleaned = code_only(text, comment)
+        for label, pattern in rules:
+            if pattern.search(cleaned):
+                issues.append((number, label))
+    return issues
 
 
 def main():
-    """执行全项目前端 JS 代码风格巡检"""
-    js_files = collect_js_files(TARGET_DIR)
-    all_issues = []
-
-    file_index = 0
-    while file_index < len(js_files):
-        file_issues = check_js_file(js_files[file_index])
-        issue_index = 0
-        while issue_index < len(file_issues):
-            all_issues.append(file_issues[issue_index])
-            issue_index = issue_index + 1
-        file_index = file_index + 1
-
-    if len(all_issues) == 0:
-        print("OK: checked " + str(len(js_files)) + " JS files, 0 style violations found.")
-        return 0
-
-    print("FAILED: found " + str(len(all_issues)) + " style violation(s):")
-    idx = 0
-    while idx < len(all_issues):
-        record = all_issues[idx]
-        print("  " + record[0] + ":" + str(record[1]) + " [" + record[2] + "] " + record[3])
-        idx = idx + 1
-    return 1
+    """显示文件名和行号。有问题就返回非零退出码，便于提交前和持续集成检查"""
+    counts = Counter()
+    failures = 0
+    for path in source_files():
+        counts[path.suffix] = counts[path.suffix] + 1
+        source = path.read_text(encoding="utf-8-sig")
+        if path.suffix == ".py":
+            issues = check_python(source)
+        else:
+            issues = check_script(source, path.suffix)
+        for number, message in issues:
+            print(f"{path.relative_to(ROOT)}:{number} {message}")
+        failures = failures + len(issues)
+    print("按扩展名统计", dict(counts))
+    print("共检查", sum(counts.values()), "个文件，发现", failures, "处问题")
+    if failures:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

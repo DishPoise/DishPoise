@@ -1,5 +1,4 @@
-/* 配置本地检索的常用说法和在线比较的候选上限 */
-var REQUEST_CANDIDATE_COUNT = 16;
+/* 常用食材别名只用于检索，保留用户输入的菜名 */
 var SEARCH_ALIASES = {
   "西红柿": "番茄", "马铃薯": "土豆",
   "西兰花": "西蓝花", "青花菜": "西蓝花", "洋芋": "土豆"
@@ -164,16 +163,18 @@ function matchesMealRequest(entry, request) {
 /* 只发送有限的候选摘要，由已有的 DeepSeek 接口返回一个编号 */
 function buildMealRequest(query, entries) {
   var candidates = [];
-  var count = Math.min(REQUEST_CANDIDATE_COUNT, entries.length);
+  var limits = SEARCH_RULES.meal;
+  var count = Math.min(limits.candidates, entries.length);
   for (var index = 0; index < count; index = index + 1) {
     var entry = entries[index];
     var recipe = entry.recipe;
     var names = [];
-    for (var row = 0; row < Math.min(5, recipe.ingredients.length); row = row + 1) {
-      names.push(recipe.ingredients[row].name.slice(0, 14));
+    var foodCount = Math.min(limits.ingredients, recipe.ingredients.length);
+    for (var row = 0; row < foodCount; row = row + 1) {
+      names.push(recipe.ingredients[row].name.slice(0, limits.ingredientChars));
     }
     candidates.push({
-      id: recipe.id, name: recipe.name.slice(0, 40), ingredients: names,
+      id: recipe.id, name: recipe.name.slice(0, limits.titleChars), ingredients: names,
       flavors: recipe.flavorTags || [], minutes: recipe.cookMinutes, cost: entry.estimatedYuan
     });
   }

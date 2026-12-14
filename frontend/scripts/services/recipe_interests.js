@@ -4,6 +4,7 @@ var INTEREST_RULES = {
   ratedMethod: 6,
   cookedFood: 4,
   cookedMethod: 3,
+  // 同一道菜只取最近一次，限制参与排序的菜品数
   historyLimit: 30,
   // 菜名没写做法时才查动作，切配、调味和装盘不代表烹饪技法
   techniques: [
@@ -76,12 +77,12 @@ function collectInterests(profile, recipes, history) {
   var methods = new Map();
   for (var dish of recipes) {
     var meal = latest.get(dish.id);
-    if (!meal || (meal.stars && meal.stars < 4)) {
+    if (!meal || (meal.stars && meal.stars < FEEDBACK_RULES.highStars)) {
       continue;
     }
     var foodBonus = INTEREST_RULES.cookedFood;
     var methodBonus = INTEREST_RULES.cookedMethod;
-    if (meal.stars >= 4) {
+    if (meal.stars >= FEEDBACK_RULES.highStars) {
       foodBonus = INTEREST_RULES.ratedFood;
       methodBonus = INTEREST_RULES.ratedMethod;
     }

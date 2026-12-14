@@ -1,4 +1,8 @@
-/* 价签示例和每斤单价换算 */
+/* 菜价、价签和采购预算共用同一种重量单位 */
+var GRAMS_PER_JIN = 500;
+// 只有配料没有标价时才套用这笔费用，单位为元。主料缺价格就不估总价
+var SEASONING_YUAN = 0.35;
+
 /* 保留原版支持的食材，未出现在周报中的食材仅使用手动录入的价格 */
 var EXTRA_PRICE_ITEMS = [
   { id: "broccoli", name: "西蓝花", category: "veg" },
@@ -45,7 +49,7 @@ function convertTagToPricePerJin(priceYuan, weightGrams) {
   if (!Number.isFinite(weightGrams) || !Number.isFinite(priceYuan) || weightGrams <= 0 || priceYuan < 0) {
     return 0;
   }
-  var perJin = (priceYuan / weightGrams) * 500;
+  var perJin = (priceYuan / weightGrams) * GRAMS_PER_JIN;
   if (!Number.isFinite(perJin * 10)) {
     return 0;
   }
@@ -91,4 +95,94 @@ function mergePersonalPrices(rows, overrides) {
     }
   }
   return list;
+}
+
+/*
+ * 根据当日菜价表查找单个食材每斤价格
+ * 参数 ingredientId 为食材编号，marketList 为当日菜价数组
+ * 返回对应价格对象，未收录调料返回 null
+ */
+function findMarketPriceItem(ingredientId, marketList) {
+  var index = 0;
+  for (index = 0; index < marketList.length; index = index + 1) {
+    var row = marketList[index];
+    if (row.id === ingredientId) {
+      return row;
+    }
+  }
+  return null;
+}
+
+/*
+ * 估算整道菜按当日菜价采购的成本与平均涨跌幅
+ * 参数 recipe 为菜谱对象，marketList 为当日菜价数组，targetServings 为人数
+ * 返回估算总价（元）、是否可估算标识和主料平均涨跌幅
+ */
+function estimateRecipeCost(recipe, marketList, targetServings) {
+  var baseServings = recipe.baseServings;
+  if (!Number.isFinite(baseServings) || baseServings <= 0) {
+    baseServings = BASE_SERVINGS_DEFAULT;
+  }
+  var totalCost = 0;
+  var deltaSum = 0;
+  var pricedMainCount = 0;
+  var pricedWeightedCount = 0;
+  var missingMain = false;
+  var index = 0;
+
+  for (index = 0; index < recipe.ingredients.length; index = index + 1) {
+    var item = recipe.ingredients[index];
+    if (!Number.isFinite(Number(item.grams)) || Number(item.grams) <= 0) {
+      if (item.isMain) {
+        missingMain = true;
+      }
+      continue;
+    }
+    var grams = scaleIngredientGrams(
+      item.grams,
+      baseServings,
+      targetServings
+    );
+    if (item.id === "water") {
+      continue;
+    }
+    var priceRow = findMarketPriceItem(item.id, marketList);
+
+    if (priceRow && Number.isFinite(priceRow.pricePerJin) && priceRow.pricePerJin > 0 && grams > 0) {
+      pricedWeightedCount = pricedWeightedCount + 1;
+      var jinWeight = grams / GRAMS_PER_JIN;
+      totalCost = totalCost + jinWeight * priceRow.pricePerJin;
+      if (item.isMain) {
+        if (Number.isFinite(priceRow.changePercent)) {
+          deltaSum = deltaSum + priceRow.changePercent;
+        }
+        pricedMainCount = pricedMainCount + 1;
+      }
+    } else if (item.isMain) {
+      missingMain = true;
+    } else if (grams > 0) {
+      /* 仅当食材本身有明确克重时才加入基础调味小额摊销 */
+      totalCost = totalCost + SEASONING_YUAN;
+    }
+  }
+
+  if (pricedWeightedCount === 0 || missingMain || !Number.isFinite(totalCost)) {
+    return {
+      estimatedYuan: null,
+      hasPriceEstimate: false,
+      averageDeltaPercent: 0
+    };
+  }
+
+  var averageDelta = 0;
+  if (pricedMainCount > 0) {
+    averageDelta = Math.round(deltaSum / pricedMainCount);
+  }
+
+  var roundedCost = Math.round(totalCost * 10) / 10;
+  return {
+    estimatedYuan: roundedCost,
+    hasPriceEstimate: true,
+    averageDeltaPercent: averageDelta
+  };
 }

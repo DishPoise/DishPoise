@@ -1,5 +1,6 @@
 /* 把已选日期、菜谱份量、菜价和实际库存带到下一步，所有操作都复用已有的厨房数据 */
 function createKitchenFlowView() {
+  // 选菜面板每次显示的候选数，避免把日期和操作按钮挤出屏幕
   var suggestionCount = 4;
   var scopes = [
     { id: "all", text: "全部" }, { id: "saved", text: "想做" },

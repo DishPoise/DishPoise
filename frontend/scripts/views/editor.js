@@ -1,5 +1,6 @@
 /* 组装菜谱编辑和参考做法的 Vue 配置，供主页面组合使用 */
 function createEditorView() {
+  // 封面缩放宽度按像素计，压缩质量取 0 到 1 之间的数
   var coverMaxWidth = 640;
   var coverQuality = 0.82;
   var editLabels = { title: "编辑菜谱", action: "编辑", detail: "编辑菜谱" };
@@ -16,9 +17,10 @@ function createEditorView() {
     return {
       showEditorPopup: false,
       editorMode: "create",
+      editorLimits: EDITOR_DEFAULTS,
       editorForm: createBlankEditorForm(),
       aiAssist: createRecipeSearchState(""),
-      recipeSearchLimit: AI_RESOLVER_CONFIG.maxInputLength,
+      recipeSearchLimit: SEARCH_RULES.editor.inputChars,
       difficultyOptions: DIFFICULTY_CHOICES
     };
   }

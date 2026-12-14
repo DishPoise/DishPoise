@@ -1,6 +1,7 @@
 {
   "version": "1.1.0",
-  "description": "饭事有谱 端侧推理与后端服务统一接口契约",
+  "description": "饭事有谱本机预览和后端接口。设置 DISHPOISE_PORT 可临时更换预览端口",
+  "preview": { "host": "127.0.0.1", "port": 18080 },
   "endpoints": {
     "rank_recipes": {
       "status": "planned",

@@ -1,5 +1,6 @@
 /* 组装导航和开屏的 Vue 配置，供主页面组合使用 */
 function createNavigationView() {
+  // 开屏停留和淡出的时长都按毫秒计算，淡出时长与样式表的过渡时间对应
   var splashAutoHideMs = 850;
   var splashLeaveAnimMs = 360;
   var splashFirstFrame = null;

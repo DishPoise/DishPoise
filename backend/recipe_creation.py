@@ -2,19 +2,16 @@
 
 import json
 import re
-from pathlib import Path
 
 from backend.local_model import MODEL_SERVICE
+from backend.public_data import read_data_value
 
 # 本机模型的随机程度越低，越容易保持格式一致。纠错说明只保留简短的问题描述
 MODEL_TEMPERATURE = 0.55
 MAX_CORRECTION = 100
 
 # 读取网页和云函数使用的同一份规则，食材数量和选项随应用一起更新
-ROOT = Path(__file__).resolve().parents[1]
-RULE_FILE = ROOT / "frontend" / "data" / "creation_rules.js"
-RULE_TEXT = RULE_FILE.read_text(encoding="utf-8")
-RULES = json.loads(RULE_TEXT.split(" = ", 1)[1].strip().rstrip(";"))
+RULES = read_data_value("creation_rules.js", "CREATION_RULES")
 CREATE_PATH = RULES["path"]
 AVOID_PATTERNS = {}
 for option in RULES["avoidOptions"]:

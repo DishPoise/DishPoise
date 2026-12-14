@@ -4,11 +4,12 @@ import json
 import os
 from urllib.request import Request, urlopen
 
-AI_SEARCH_PATH = "/api/v1/ai/resolve-recipe"
-# 请求总大小按字节计，查询长度按菜名和食材名称的总字符数计
-MAX_REQUEST_BYTES = 16 * 1024
-MAX_CANDIDATES = 30
-MAX_QUERY_LENGTH = 500
+from backend.public_data import REQUEST_RULES, SEARCH_RULES
+
+# 查询长度按菜名和食材名称的总字符数计
+AI_SEARCH_PATH = REQUEST_RULES["search"]
+MAX_CANDIDATES = SEARCH_RULES["maxCandidates"]
+MAX_QUERY_LENGTH = SEARCH_RULES["maxQueryChars"]
 # 搜谱只返回一个候选编号，短回复可以减少用户等待的时间
 MODEL_TOKEN_LIMIT = 128
 MODEL_URL = "https://api.deepseek.com/chat/completions"

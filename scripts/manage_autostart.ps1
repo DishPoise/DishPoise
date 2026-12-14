@@ -1,17 +1,32 @@
 ﻿# 饭事有谱 本地预览服务开机自启与启停管理脚本
 param(
     [ValidateSet("install", "uninstall", "start", "stop", "status")]
-    [string]$Action = "status"
+    [string]$Action = "status",
+    [switch]$OpenBrowser
 )
 
 $ErrorActionPreference = "Stop"
 
-# 可配置参数集中在脚本开头
+# 健康检查超时按秒计，重试间隔和进程退出等待时间按毫秒计
+$HealthTimeoutSeconds = 2
+$StartupAttempts = 25
+$StartupIntervalMs = 200
+$ShutdownWaitMs = 300
+
+# 启动器与 Python 服务共用地址，临时换端口只需设置一个环境变量
 $ProjectDir = Split-Path -Parent $PSScriptRoot
 $ServerScript = Join-Path $ProjectDir "scripts\dev_server.py"
-$ServerHost = "127.0.0.1"
-$ServerPort = 18080
-$HealthUrl = "http://" + $ServerHost + ":" + $ServerPort + "/api/v1/health"
+$ContractPath = Join-Path $ProjectDir "backend\api_contract.json"
+$Contract = Get-Content -LiteralPath $ContractPath -Encoding UTF8 -Raw | ConvertFrom-Json
+$ServerHost = $Contract.preview.host
+$ServerPort = $Contract.preview.port
+if ($env:DISHPOISE_PORT) {
+    $ServerPort = [int]$env:DISHPOISE_PORT
+}
+$PreviewUrl = "http://" + $ServerHost + ":" + $ServerPort
+$HealthUrl = $PreviewUrl + $Contract.endpoints.health.path
+# 不向源码目录写入 Python 缓存
+$ServerArguments = '-B "' + $ServerScript + '"'
 $StartupDir = [Environment]::GetFolderPath("Startup")
 $ShortcutPath = Join-Path $StartupDir "ZaoWeiPreviewServer.lnk"
 $LogFilePath = Join-Path $env:TEMP "zaowei_dev_server.log"
@@ -32,20 +47,21 @@ function Get-PythonwPath {
 # 精确查找本项目的 dev_server.py 后台进程列表，避免误伤其他项目进程
 function Get-PreviewProcesses {
     $allPython = Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe' OR Name = 'python.exe'" -ErrorAction SilentlyContinue
-    $matched = New-Object System.Collections.ArrayList
-    foreach ($proc in $allPython) {
-        $cmdLine = [string]$proc.CommandLine
-        if ($cmdLine -like "*dev_server.py*" -and $cmdLine -like "*Recipe*") {
-            [void]$matched.Add($proc)
+    # 按完整脚本路径匹配，避免结束另一份项目的预览服务
+    $escapedPath = [regex]::Escape($ServerScript)
+    $serverPattern = '(?:^|[\s"])' + $escapedPath + '(?=$|[\s"])'
+    foreach ($process in $allPython) {
+        $command = [string]$process.CommandLine
+        if ($command -match $serverPattern) {
+            Write-Output $process
         }
     }
-    return ,$matched.ToArray()
 }
 
 # 检查预览服务的健康接口是否返回 200 状态码
 function Test-HealthEndpoint {
     try {
-        $response = Invoke-WebRequest -Uri $HealthUrl -TimeoutSec 2 -UseBasicParsing
+        $response = Invoke-WebRequest -Uri $HealthUrl -TimeoutSec $HealthTimeoutSeconds -UseBasicParsing
         return ($response.StatusCode -eq 200)
     } catch {
         return $false
@@ -62,29 +78,26 @@ function Stop-PreviewService {
     foreach ($proc in $procs) {
         Stop-Process -Id $proc.ProcessId -Force -ErrorAction SilentlyContinue
     }
-    Start-Sleep -Milliseconds 300
+    Start-Sleep -Milliseconds $ShutdownWaitMs
     Write-Output "已停止后台预览服务"
 }
 
 # 使用 pythonw 在独立后台启动预览服务并等待健康接口就绪
 function Start-PreviewService {
     if (Test-HealthEndpoint) {
-        Write-Output ("预览服务已在运行中：http://" + $ServerHost + ":" + $ServerPort + "/")
+        Write-Output ("预览服务已在运行中：" + $PreviewUrl + "/")
         return
     }
     $pythonw = Get-PythonwPath
-    $quotedScript = '"' + $ServerScript + '"'
-    Start-Process -FilePath $pythonw -ArgumentList $quotedScript -WorkingDirectory $ProjectDir -WindowStyle Hidden
+    Start-Process -FilePath $pythonw -ArgumentList $ServerArguments -WorkingDirectory $ProjectDir -WindowStyle Hidden
 
-    # 最长等待 5 秒确认服务完成启动
-    $maxTries = 25
     $tryIndex = 0
-    while ($tryIndex -lt $maxTries) {
+    while ($tryIndex -lt $StartupAttempts) {
         if (Test-HealthEndpoint) {
-            Write-Output ("预览服务启动成功：http://" + $ServerHost + ":" + $ServerPort + "/")
+            Write-Output ("预览服务启动成功：" + $PreviewUrl + "/")
             return
         }
-        Start-Sleep -Milliseconds 200
+        Start-Sleep -Milliseconds $StartupIntervalMs
         $tryIndex = $tryIndex + 1
     }
     throw ("启动超时，请查看日志：" + $LogFilePath)
@@ -96,7 +109,7 @@ function Install-Autostart {
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($ShortcutPath)
     $shortcut.TargetPath = $pythonw
-    $shortcut.Arguments = '"' + $ServerScript + '"'
+    $shortcut.Arguments = $ServerArguments
     $shortcut.WorkingDirectory = $ProjectDir
     $shortcut.WindowStyle = 7
     $shortcut.Description = "饭事有谱本地预览服务"
@@ -148,7 +161,12 @@ function Show-Status {
 switch ($Action) {
     "install"   { Install-Autostart }
     "uninstall" { Uninstall-Autostart }
-    "start"     { Start-PreviewService }
+    "start" {
+        Start-PreviewService
+        if ($OpenBrowser) {
+            Start-Process -FilePath $PreviewUrl
+        }
+    }
     "stop"      { Stop-PreviewService }
     "status"    { Show-Status }
 }

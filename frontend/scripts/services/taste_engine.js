@@ -1,8 +1,25 @@
 /* 口味选项、忌口分组和下厨评价共用的参数 */
-// 一次评价对口味分的调整幅度
-var FEEDBACK_STEP_SIZE = 10;
-// 有克重但没有标价的辅料，每种按这笔金额估算，单位为元
-var SEASONING_YUAN = 0.35;
+// 好评让口味分向这道菜靠近，低分让它远离。权重表示每次调整差距的比例
+var FEEDBACK_RULES = {
+  highStars: 4,
+  lowStars: 2,
+  positiveWeight: 0.22,
+  negativeWeight: -0.18,
+  // 手选评价标签时，直接相关的维度走大步，间接相关的维度只稍作调整
+  directStep: 10,
+  relatedStep: 6,
+  minScore: 25,
+  maxScore: 100
+};
+
+// 首页理由只用于说明推荐结果，不参与排序。降价按百分比计，蛋白质按整道菜的克数计
+var HIGHLIGHT_RULES = {
+  excellent: 88,
+  good: 78,
+  priceDrop: -8,
+  proteinGrams: 35,
+  quickMinutes: 12
+};
 
 var TASTE_DIMENSIONS = [
   { key: "savory", label: "咸鲜" },
@@ -118,96 +135,6 @@ var FEEDBACK_TAG_OPTIONS = [
 ];
 
 /*
- * 根据当日菜价表查找单个食材每斤价格
- * 参数 ingredientId 为食材编号，marketList 为当日菜价数组
- * 返回对应价格对象，未收录调料返回 null
- */
-function findMarketPriceItem(ingredientId, marketList) {
-  var index = 0;
-  for (index = 0; index < marketList.length; index = index + 1) {
-    var row = marketList[index];
-    if (row.id === ingredientId) {
-      return row;
-    }
-  }
-  return null;
-}
-
-/*
- * 估算整道菜按当日菜价采购的成本与平均涨跌幅
- * 参数 recipe 为菜谱对象，marketList 为当日菜价数组，targetServings 为人数
- * 返回估算总价（元）、是否可估算标识和主料平均涨跌幅
- */
-function estimateRecipeCost(recipe, marketList, targetServings) {
-  var baseServings = recipe.baseServings;
-  if (!Number.isFinite(baseServings) || baseServings <= 0) {
-    baseServings = BASE_SERVINGS_DEFAULT;
-  }
-  var totalCost = 0;
-  var deltaSum = 0;
-  var pricedMainCount = 0;
-  var pricedWeightedCount = 0;
-  var missingMain = false;
-  var index = 0;
-
-  for (index = 0; index < recipe.ingredients.length; index = index + 1) {
-    var item = recipe.ingredients[index];
-    if (!Number.isFinite(Number(item.grams)) || Number(item.grams) <= 0) {
-      if (item.isMain) {
-        missingMain = true;
-      }
-      continue;
-    }
-    var grams = scaleIngredientGrams(
-      item.grams,
-      baseServings,
-      targetServings
-    );
-    if (item.id === "water") {
-      continue;
-    }
-    var priceRow = findMarketPriceItem(item.id, marketList);
-
-    if (priceRow && Number.isFinite(priceRow.pricePerJin) && priceRow.pricePerJin > 0 && grams > 0) {
-      pricedWeightedCount = pricedWeightedCount + 1;
-      var jinWeight = grams / 500;
-      totalCost = totalCost + jinWeight * priceRow.pricePerJin;
-      if (item.isMain) {
-        if (Number.isFinite(priceRow.changePercent)) {
-          deltaSum = deltaSum + priceRow.changePercent;
-        }
-        pricedMainCount = pricedMainCount + 1;
-      }
-    } else if (item.isMain) {
-      missingMain = true;
-    } else if (grams > 0) {
-      /* 仅当食材本身有明确克重时才加入基础调味小额摊销 */
-      totalCost = totalCost + SEASONING_YUAN;
-    }
-  }
-
-  if (pricedWeightedCount === 0 || missingMain || !Number.isFinite(totalCost)) {
-    return {
-      estimatedYuan: null,
-      hasPriceEstimate: false,
-      averageDeltaPercent: 0
-    };
-  }
-
-  var averageDelta = 0;
-  if (pricedMainCount > 0) {
-    averageDelta = Math.round(deltaSum / pricedMainCount);
-  }
-
-  var roundedCost = Math.round(totalCost * 10) / 10;
-  return {
-    estimatedYuan: roundedCost,
-    hasPriceEstimate: true,
-    averageDeltaPercent: averageDelta
-  };
-}
-
-/*
  * 获取单条食材的忌口大类编号，优先使用自带 avoidGroup，其次查统一词典
  * 参数 item 为食材对象
  * 返回忌口大类编号或空字符串
@@ -283,17 +210,18 @@ function buildMatchHighlightTags(rankedEntry) {
   if (rankedEntry.stockMatch && rankedEntry.stockMatch.found > 0) {
     tags.push("冰箱已有 " + rankedEntry.stockMatch.found + " 种食材");
   }
-  if (rankedEntry.tasteMatch >= 88) {
+  if (rankedEntry.tasteMatch >= HIGHLIGHT_RULES.excellent) {
     tags.push("非常合你胃口");
-  } else if (rankedEntry.tasteMatch >= 78) {
+  } else if (rankedEntry.tasteMatch >= HIGHLIGHT_RULES.good) {
     tags.push("口味契合");
   }
-  if (rankedEntry.averageDeltaPercent <= -8) {
+  if (rankedEntry.averageDeltaPercent <= HIGHLIGHT_RULES.priceDrop) {
     tags.push("主料参考降幅 " + Math.abs(rankedEntry.averageDeltaPercent) + "%");
   }
-  if (rankedEntry.hasNutritionData && rankedEntry.proteinGrams >= 35) {
+  var minutes = rankedEntry.recipe.cookMinutes;
+  if (rankedEntry.hasNutritionData && rankedEntry.proteinGrams >= HIGHLIGHT_RULES.proteinGrams) {
     tags.push("高蛋白");
-  } else if (rankedEntry.recipe.cookMinutes !== null && rankedEntry.recipe.cookMinutes > 0 && rankedEntry.recipe.cookMinutes <= 12) {
+  } else if (minutes > 0 && minutes <= HIGHLIGHT_RULES.quickMinutes) {
     tags.push("快手菜");
   }
   if (tags.length === 0) {
@@ -302,20 +230,10 @@ function buildMatchHighlightTags(rankedEntry) {
   return tags;
 }
 
-/*
- * 将数值安全限制在指定区间内
- * 参数 value 为原值，minVal 为最小值，maxVal 为最大值
- * 返回钳位后的整数值
- */
-function clampTasteValue(value, minVal, maxVal) {
+/* 新增和撤销评价都按相同范围取整，避免累计误差改变口味档位 */
+function clampTasteValue(value) {
   var rounded = Math.round(value);
-  if (rounded < minVal) {
-    return minVal;
-  }
-  if (rounded > maxVal) {
-    return maxVal;
-  }
-  return rounded;
+  return Math.max(FEEDBACK_RULES.minScore, Math.min(FEEDBACK_RULES.maxScore, rounded));
 }
 
 /* 将自评保存到独立的学习分值，手动选择的区间和忌口保留原样 */
@@ -327,10 +245,10 @@ function applyCookingFeedbackToProfile(currentProfile, recipe, ratingStars, feed
     tags = [feedbackTags];
   }
   var direction = 0;
-  if (ratingStars >= 4) {
-    direction = 0.22;
-  } else if (ratingStars > 0 && ratingStars <= 2) {
-    direction = -0.18;
+  if (ratingStars >= FEEDBACK_RULES.highStars) {
+    direction = FEEDBACK_RULES.positiveWeight;
+  } else if (ratingStars > 0 && ratingStars <= FEEDBACK_RULES.lowStars) {
+    direction = FEEDBACK_RULES.negativeWeight;
   }
 
   if (direction !== 0 && recipe.tasteVector) {
@@ -342,118 +260,26 @@ function applyCookingFeedbackToProfile(currentProfile, recipe, ratingStars, feed
       }
       var diff = recipe.tasteVector[dimKey] - nextProfile[dimKey];
       var shifted = nextProfile[dimKey] + diff * direction;
-      nextProfile[dimKey] = clampTasteValue(shifted, 25, 100);
+      nextProfile[dimKey] = clampTasteValue(shifted);
     }
   }
 
-  var step = FEEDBACK_STEP_SIZE;
+  var step = FEEDBACK_RULES.directStep;
   if (tags.includes("too_salty")) {
-    nextProfile.savory = clampTasteValue(nextProfile.savory - step, 25, 100);
-    nextProfile.light = clampTasteValue(nextProfile.light + step, 25, 100);
+    nextProfile.savory = clampTasteValue(nextProfile.savory - step);
+    nextProfile.light = clampTasteValue(nextProfile.light + step);
   } else if (tags.includes("too_bland")) {
-    nextProfile.savory = clampTasteValue(nextProfile.savory + step, 25, 100);
-    nextProfile.wokAroma = clampTasteValue(nextProfile.wokAroma + 6, 25, 100);
+    nextProfile.savory = clampTasteValue(nextProfile.savory + step);
+    nextProfile.wokAroma = clampTasteValue(nextProfile.wokAroma + FEEDBACK_RULES.relatedStep);
   }
   if (tags.includes("too_spicy")) {
-    nextProfile.spicy = clampTasteValue(nextProfile.spicy - step, 25, 100);
-    nextProfile.light = clampTasteValue(nextProfile.light + 6, 25, 100);
+    nextProfile.spicy = clampTasteValue(nextProfile.spicy - step);
+    nextProfile.light = clampTasteValue(nextProfile.light + FEEDBACK_RULES.relatedStep);
   } else if (tags.includes("want_spicier")) {
-    nextProfile.spicy = clampTasteValue(nextProfile.spicy + step, 25, 100);
+    nextProfile.spicy = clampTasteValue(nextProfile.spicy + step);
   }
 
   return nextProfile;
-}
-
-/* 雷达图沿每条轴显示用户选中的各档，未设置的轴留空 */
-function buildRadarDataPoints(profile, centerX, centerY, maxRadius) {
-  var ranges = activeTasteRanges(profile);
-  var points = [];
-  for (var index = 0; index < TASTE_LEVEL_GROUPS.length; index = index + 1) {
-    var group = TASTE_LEVEL_GROUPS[index];
-    var range = ranges[group.key];
-    if (!range) {
-      continue;
-    }
-    var angle = (Math.PI * 2 * index) / TASTE_LEVEL_GROUPS.length - Math.PI / 2;
-    for (var level = range[0]; level <= range[1]; level = level + 1) {
-      var radius = maxRadius * group.options[level].value / TASTE_SCORE_MAX;
-      var horizontal = centerX + Math.cos(angle) * radius;
-      var vertical = centerY + Math.sin(angle) * radius;
-      points.push({
-        key: group.key + "_" + level,
-        cx: horizontal.toFixed(1),
-        cy: vertical.toFixed(1)
-      });
-    }
-  }
-  return points;
-}
-
-/*
- * 计算五维风味雷达多边形顶点坐标字符串
- * 参数 profile 为口味对象，centerX 和 centerY 为圆心，maxRadius 为半径
- * 返回 SVG points 字符串
- */
-function buildRadarPolygonPoints(profile, centerX, centerY, maxRadius) {
-  /* 五项各选一档时把五个点连成面，其他情况逐档标点 */
-  for (var group of TASTE_LEVEL_GROUPS) {
-    if (resolveTasteLevelIndex(group.key, profile) < 0) {
-      return "";
-    }
-  }
-  var dataPoints = buildRadarDataPoints(profile, centerX, centerY, maxRadius);
-  var coords = [];
-  var idx = 0;
-  for (idx = 0; idx < dataPoints.length; idx = idx + 1) {
-    coords.push(dataPoints[idx].cx + "," + dataPoints[idx].cy);
-  }
-  return coords.join(" ");
-}
-
-/*
- * 计算雷达图同心背景五边形顶点坐标字符串
- * 参数 ratio 为缩放比例，centerX 和 centerY 为圆心，maxRadius 为半径
- * 返回 SVG points 字符串
- */
-function buildRadarGridPoints(ratio, centerX, centerY, maxRadius) {
-  var coords = [];
-  var total = TASTE_DIMENSIONS.length;
-  var idx = 0;
-  for (idx = 0; idx < total; idx = idx + 1) {
-    var angle = (Math.PI * 2 * idx) / total - Math.PI / 2;
-    var px = centerX + Math.cos(angle) * maxRadius * ratio;
-    var py = centerY + Math.sin(angle) * maxRadius * ratio;
-    coords.push(px.toFixed(1) + "," + py.toFixed(1));
-  }
-  return coords.join(" ");
-}
-
-/*
- * 计算五维风味雷达的坐标轴终点与文字标签位置
- * 参数 centerX 和 centerY 为圆心，maxRadius 为半径
- * 返回包含轴线终点与标签坐标的对象数组
- */
-function buildRadarAxisLines(centerX, centerY, maxRadius) {
-  var list = [];
-  var total = TASTE_DIMENSIONS.length;
-  var idx = 0;
-  for (idx = 0; idx < total; idx = idx + 1) {
-    var dim = TASTE_DIMENSIONS[idx];
-    var angle = (Math.PI * 2 * idx) / total - Math.PI / 2;
-    var endX = centerX + Math.cos(angle) * maxRadius;
-    var endY = centerY + Math.sin(angle) * maxRadius;
-    var labelX = centerX + Math.cos(angle) * (maxRadius + 18);
-    var labelY = centerY + Math.sin(angle) * (maxRadius + 16);
-    list.push({
-      key: dim.key,
-      label: dim.label,
-      x: endX.toFixed(1),
-      y: endY.toFixed(1),
-      labelX: labelX.toFixed(1),
-      labelY: labelY.toFixed(1)
-    });
-  }
-  return list;
 }
 
 /*

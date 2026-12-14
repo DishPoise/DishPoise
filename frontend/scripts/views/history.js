@@ -1,5 +1,6 @@
 /* 每次下厨都有自己的心得，按菜谱保存的长期笔记仍在做法页 */
 function createHistoryView() {
+  // 每次多展示多少次下厨，以及新心得可以输入多少个字符
   var pageSize = 5;
   var reflectionLimit = 500;
 

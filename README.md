@@ -54,7 +54,7 @@
 
 ## 近期更新
 
-- **1.22.0**　清单可以随手记，开饭时间也能直接选菜。开启个性化推荐后，应用会考虑你已安排的菜、想买的食材和剩余时间。账号和设置收进了「我的」右上角齿轮。
+- **1.22.1**　清单可以随手记，开饭时间也能直接选菜。开启个性化推荐后，应用会考虑你已安排的菜、想买的食材和剩余时间。账号和设置收进了「我的」右上角齿轮。
 - **1.21.0**　冰箱、菜单、买菜清单和开饭时间可以接着用。Android 启动页和砂锅动画沿用同一底色。
 - **1.20.0**　点「今日 → 做过」就能找到做过的菜。回锅肉、番茄炒蛋等菜的不同做法加上了版本名，用以前的菜名也能搜到。
 
@@ -83,7 +83,7 @@ python -B scripts/dev_server.py
 
 ```powershell
 npm ci
-python -B scripts/check_code_style.py
+npm run check:style
 python -B scripts/verify_recipe_review.py
 npm test
 npm run test:backend

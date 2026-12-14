@@ -15,17 +15,23 @@ from argon2.exceptions import VerifyMismatchError
 import mysql.connector
 
 
+# 旧版 MySQL 联调接口。登录凭据只放在会话 Cookie 中，有效期按秒计
 API_PREFIX = "/api/v1/account/"
 COOKIE = "dishpoise_session"
 SESSION_SECONDS = 7 * 24 * 60 * 60
+# 请求体按字节限制，昵称、个人签名和密码长度按字符限制
 MAX_BODY = 4096
 MAX_NICKNAME = 12
 MAX_BIO = 30
 MIN_PASSWORD = 6
 MAX_PASSWORD = 128
+# 数据库连接池大小，以及同一来源在时间窗口内允许的尝试次数
 POOL_SIZE = 6
+# 每次登录最多顺带清理多少条过期会话，避免占用连接太久
+SESSION_CLEANUP_BATCH = 100
 MAX_ATTEMPTS = 15
 WINDOW_SECONDS = 60
+# 每次计算密码摘要占用的内存按 KiB 计，并限制同时计算的请求数
 PASSWORD_HASH = PasswordHasher(type=Type.ID, memory_cost=65536, time_cost=3, parallelism=1)
 LOGIN_SLOTS = BoundedSemaphore(2)
 ATTEMPTS = {}
@@ -36,6 +42,7 @@ class AccountError(Exception):
     """保存客户端可以直接展示的错误信息和状态码"""
 
     def __init__(self, status, message):
+        """把提示交给异常基类，另存 HTTP 状态码供接口响应使用"""
         super().__init__(message)
         self.status = status
 
@@ -89,7 +96,7 @@ def nickname(body):
     """检查昵称长度，去掉首尾空格"""
     value = text_field(body, "nickname").strip()
     if not value or len(value) > MAX_NICKNAME:
-        raise AccountError(400, "请填写 1 至 12 个字的昵称")
+        raise AccountError(400, f"请填写 1 至 {MAX_NICKNAME} 个字的昵称")
     return value
 
 
@@ -173,7 +180,10 @@ def dispatch(cursor, action, body, token):
         return {}, ""
     if action in ("register", "login"):
         user_id = authenticate(cursor, body, action == "register")
-        cursor.execute("DELETE FROM account_sessions WHERE expires_at <= UTC_TIMESTAMP() LIMIT 100")
+        cursor.execute(
+            "DELETE FROM account_sessions WHERE expires_at <= UTC_TIMESTAMP() LIMIT %s",
+            (SESSION_CLEANUP_BATCH,)
+        )
         cursor.execute("DELETE FROM account_sessions WHERE token_hash = %s", (session_key(token),))
         new_token = secrets.token_urlsafe(32)
         cursor.execute(
@@ -187,7 +197,7 @@ def dispatch(cursor, action, body, token):
     if action == "profile":
         bio = text_field(body, "bio").strip()
         if len(bio) > MAX_BIO:
-            raise AccountError(400, "签名最多 30 个字")
+            raise AccountError(400, f"签名最多 {MAX_BIO} 个字")
         cursor.execute(
             "UPDATE accounts SET nickname = %s, biography = %s WHERE id = %s",
             (nickname(body), bio, user_id)

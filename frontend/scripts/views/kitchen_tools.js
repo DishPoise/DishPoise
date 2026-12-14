@@ -3,13 +3,13 @@ function createKitchenToolsView() {
   /* 表单草稿与已保存内容分开，关闭面板不提交输入 */
   function toolsState() {
     return {
-      toolLimits: LOCAL_TOOLS, stockLimit: STOCK_GRAMS_LIMIT,
+      toolLimits: LOCAL_TOOLS, stockLimit: STOCK_GRAMS_LIMIT, stockStep: 1 / STOCK_PRECISION,
       handwritten: [], quickMeals: [], purchaseName: "", purchaseGrams: "", editingPurchase: "",
       quickName: "", quickMinutes: "", choosingDuration: false, shoppingOnly: false
     };
   }
 
-  /* 本机的临时清单按登录账号区分，不把访客输入带到登录后的厨房 */
+  /* 按账号生成存储键，访客与登录用户各用自己的清单 */
   function toolsKey() {
     var key = LOCAL_TOOLS.storagePrefix;
     if (this.accountState.isLoggedIn) {
@@ -76,7 +76,7 @@ function createKitchenToolsView() {
       vant.showToast("请填写食材名称");
       return;
     }
-    if (this.purchaseGrams !== "" && (!Number.isFinite(grams) || grams < 0.01 || grams > STOCK_GRAMS_LIMIT)) {
+    if (this.purchaseGrams !== "" && (!Number.isFinite(grams) || grams < 1 / STOCK_PRECISION || grams > STOCK_GRAMS_LIMIT)) {
       vant.showToast("请填写有效的克数，也可以留空");
       return;
     }
@@ -102,7 +102,7 @@ function createKitchenToolsView() {
       list.push(item);
     }
     item.name = name;
-    item.grams = Math.round(grams * STOCK_PRECISION) / STOCK_PRECISION;
+    item.grams = roundStockGrams(grams);
     storeMarkdown(item, "name", this.purchaseName);
     delete item.checkedGrams;
     if (this.saveTools(list, this.quickMeals)) {
@@ -191,7 +191,7 @@ function createKitchenToolsView() {
       minutes = 0;
     } else {
       if (!name || !Number.isInteger(minutes) || minutes < 1 || minutes > LOCAL_TOOLS.maxMinutes) {
-        vant.showToast("填好任务名称和 1 至 1440 之间的整数分钟");
+        vant.showToast("填好任务名称和 1 至 " + LOCAL_TOOLS.maxMinutes + " 之间的整数分钟");
         return;
       }
       id = "kitchen_" + newKitchenId();

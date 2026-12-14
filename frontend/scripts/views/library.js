@@ -1,5 +1,6 @@
 /* 首屏先显示个人菜谱，随后按需要分批载入公开库 */
 function createLibraryView() {
+  // 两批菜谱的等待时间按毫秒计。用户主动查找时直接加载
   var firstDelay = 120;
   var secondDelay = 1500;
   var nextLoad = null;

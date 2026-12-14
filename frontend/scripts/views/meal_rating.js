@@ -42,7 +42,7 @@ function undoMealEffect(profile, effect) {
   for (var dimension of TASTE_DIMENSIONS) {
     var key = dimension.key;
     if (Number.isFinite(effect[key])) {
-      previous[key] = clampTasteValue(previous[key] - effect[key], 25, 100);
+      previous[key] = clampTasteValue(previous[key] - effect[key]);
     }
   }
   return previous;

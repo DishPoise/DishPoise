@@ -1,17 +1,22 @@
-/* 临时排时和手写采购只存本机，不改变原有厨房同步的范围 */
+/* 临时排时和手写采购按用户分别存到本机 */
 var LOCAL_TOOLS = {
   storagePrefix: "dishpoise.tools.v1.",
+  // 手写采购和临时排时各自允许的条目数，耗时按分钟计，名称按字符计
   maxItems: 200,
   maxMinutes: 1440,
-  maxName: 32
+  maxName: 32,
+  // 手写清单保留较长的商品名，冰箱用较短的食材名
+  stockNameChars: 24
 };
 
 /* 厨房里的短期安排只改变这顿饭的排序，不改写长期口味 */
 var MEAL_WEIGHTS = {
+  // 已安排的菜优先，其他版本和超出剩余预算的菜降低优先级
   scheduled: 24,
   sameDish: 10,
   shopping: 6,
   stocked: 7,
+  // 已设置开饭时间时，能准时做好加分，来不及做则扣分
   fitsTime: 9,
   tooLate: 24,
   overBudget: 8

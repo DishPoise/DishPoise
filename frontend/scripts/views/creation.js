@@ -1,5 +1,7 @@
 /* 自创页独立管理原料、偏好和临时草稿，不把生成请求写入厨房数据 */
 function createCreationView() {
+  // 一次输入整行食材的字符上限，拆分后再检查每个食材的长度
+  var foodInputChars = 160;
   // 用户可以用中英文标点或空格分隔多种食材
   var splitFoods = /[、，,\s；;]+/;
   var running = null;
@@ -11,6 +13,7 @@ function createCreationView() {
   function creationState() {
     return {
       creationRules: CREATION_RULES,
+      foodInputChars: foodInputChars,
       creationPhone: Boolean(getAndroidBridge()),
       creationQuota: null,
       quotaMessage: "",

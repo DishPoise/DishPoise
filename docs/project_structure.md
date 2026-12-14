@@ -16,6 +16,7 @@ DishPoise/
 │   │   └── services/                 搜索、推荐、用量换算和数据保存
 │   ├── styles/                       页面样式和动效
 │   ├── data/
+│   │   ├── request_rules.js          查询接口、分页和候选摘要的共用规则
 │   │   ├── recipes.js                内置招牌菜
 │   │   ├── recipe_curated_library.js 第一批加载的现代菜谱
 │   │   └── recipe_search_pool.js     扩展菜谱和随附视频
@@ -34,7 +35,8 @@ DishPoise/
 │   │       └── androidTest/          设备上的应用资源测试
 │   └── gradlew.bat                   Windows 下的 Gradle 入口
 ├── backend/
-│   ├── api_contract.json             接口路径和请求、响应格式
+│   ├── api_contract.json             本机预览地址及接口文档
+│   ├── public_data.py                读取前端共用的配置和菜谱数据
 │   ├── catalog_api.py                查询菜谱和菜价
 │   ├── recipe_search.py              调用 DeepSeek 挑选相似菜谱
 │   ├── recipe_creation.py            校验选料并生成新菜谱
@@ -49,12 +51,16 @@ DishPoise/
 │   ├── dev_server.py                 启动本地网页和接口服务
 │   ├── setup_local_ai.py             下载并校验本机模型和推理程序
 │   ├── data/                         两人份配方和数据许可
+│   ├── recipe_sources/               川菜、下厨房、食用手册的原始资料解析
 │   ├── beginner_guides.py            从步骤中提取用量并汇总备料
 │   ├── modern_catalog.py             整理现代菜谱来源和照片
 │   ├── refresh_guides.py             从配方生成应用数据和菜谱手册
 │   ├── animation/                    烹饪短片的绘制和渲染脚本
 │   ├── verify_backend.py             本机 HTTP 接口和异常响应测试
-│   ├── verify_preferences.js         推荐排序、分块同步和冲突测试
+│   ├── check_code_style.py           自研代码的写法与注释检查
+│   ├── tests/
+│   │   ├── logic/                    菜谱、推荐、备份与同步的逻辑测试
+│   │   └── mobile/                   手机页面、原生能力和操作流程测试
 │   ├── verify_logic.js               核心功能测试入口
 │   ├── verify_recipe_quota.mjs        管理员和普通账号配额测试
 │   ├── verify_cloud_creation.mjs      云创作接口离线测试
@@ -87,7 +93,7 @@ DishPoise/
 | 想改的功能 | 页面交互 | 计算逻辑或数据 |
 | --- | --- | --- |
 | 菜谱与配图 | [家用菜谱手册](beginner_recipes.md) | [新菜配方](../scripts/data/modern_guides.json) · [补全的配方](../scripts/data/revised_guides.json) · [插画匹配](../frontend/scripts/services/cover_service.js) · [家用做法检查](../scripts/verify_recipe_review.py) |
-| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [搜索条件](../frontend/scripts/services/search_intent.js) · [推荐排序](../frontend/scripts/services/recipe_ranking.js) · [喜好学习](../frontend/scripts/services/recipe_interests.js) · [口味与估价](../frontend/scripts/services/taste_engine.js) |
+| 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [正则搜索](../frontend/scripts/views/home_search.js) · [搜索条件](../frontend/scripts/services/search_intent.js) · [推荐排序](../frontend/scripts/services/recipe_ranking.js) · [喜好学习](../frontend/scripts/services/recipe_interests.js) · [口味学习](../frontend/scripts/services/taste_engine.js) · [估价](../frontend/scripts/services/market_service.js) |
 | 分类选食材 | [选料面板和搜索](../frontend/scripts/views/food_picker.js) | [食材分类和别名](../frontend/data/creation_foods.js) · [选料面板样式](../frontend/styles/food_picker.css) |
 | Markdown | [预览与阅读](../frontend/scripts/services/markdown.js) | [排版样式](../frontend/styles/markdown.css) |
 | 下厨记录和心得 | [记录与编辑](../frontend/scripts/views/history.js) · [评价控件](../frontend/scripts/views/meal_rating.js) | [自评和个性化开关](../frontend/scripts/views/taste.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) · [扩展同步](../frontend/scripts/views/kitchen_extras.js) · [字段校验](../frontend/scripts/services/kitchen_extra_schema.js) |

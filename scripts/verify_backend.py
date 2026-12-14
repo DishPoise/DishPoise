@@ -9,6 +9,7 @@ from urllib.request import Request, urlopen
 
 import dev_server
 from backend import catalog_api, recipe_creation, recipe_search
+from backend.public_data import API_CONTRACT, PAGE_RULES, REQUEST_RULES, SEARCH_RULES
 
 # 连接临时服务的最长等待时间，包括首次读取菜谱库的时间
 TIMEOUT_SECONDS = 12
@@ -32,6 +33,19 @@ def check_response(url, expected, body=None, content_type="application/json"):
         if expected >= 400:
             assert result.get("error")
         return result
+
+
+def check_shared_settings():
+    """确认前端请求上限能被后端接受，并核对公开接口文档中的路径"""
+    endpoints = API_CONTRACT["endpoints"]
+    assert endpoints["list_recipes"]["path"] == catalog_api.CATALOG_PATH
+    assert endpoints["daily_market_prices"]["path"] == catalog_api.MARKET_PATH
+    assert endpoints["resolve_recipe_ai"]["path"] == recipe_search.AI_SEARCH_PATH
+    assert 0 < PAGE_RULES["defaultSize"] <= PAGE_RULES["maxSize"]
+    assert 0 < PAGE_RULES["firstPage"] <= PAGE_RULES["maxPage"]
+    for entry in ("editor", "meal"):
+        assert 0 < SEARCH_RULES[entry]["candidates"] <= recipe_search.MAX_CANDIDATES
+    assert SEARCH_RULES["editor"]["inputChars"] * 2 <= recipe_search.MAX_QUERY_LENGTH
 
 
 def verify_catalog(root):
@@ -94,7 +108,7 @@ def verify_generation(root):
         check_response(url, 400, body)
     check_response(url, 400, b'{"ingredients":["egg"],"idea":NaN}')
     check_response(url, 400, b"[" * 1500 + b"]" * 1500)
-    check_response(url, 400, b" " * (recipe_search.MAX_REQUEST_BYTES + 1))
+    check_response(url, 400, b" " * (REQUEST_RULES["maxBodyBytes"] + 1))
     check_response(url, 415, valid, "text/plain")
     for idea, expected in [("模型忙", 429), ("超时", 504)]:
         check_response(url, expected, {"ingredients": ["土豆"], "idea": idea})
@@ -133,4 +147,5 @@ def verify_backend():
 
 
 if __name__ == "__main__":
+    check_shared_settings()
     verify_backend()

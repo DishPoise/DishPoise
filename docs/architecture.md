@@ -191,6 +191,12 @@ Android 的在线搜谱还需在 [api_client.js](../frontend/scripts/services/ap
 
 ## 维护与打包
 
+[查询配置](../frontend/data/request_rules.js)集中维护列表分页、搜索长度和候选摘要。网页直接读取这些变量，Python 通过 [public_data.py](../backend/public_data.py) 读取相同的 JSON 内容。只在配置对象外写注释。首页的追加条数与接口的每页条数可以分别修改。
+
+本机预览的默认地址在 [接口契约](../backend/api_contract.json) 的 `preview` 中。临时切换端口时，在启动前设置环境变量 `DISHPOISE_PORT`。改过服务端配置后重启预览服务。
+
+运行 `npm run check:style` 检查自研源码。Python 通过语法树检查，JavaScript、TypeScript、Java 和 PowerShell 按常见语法和注释规则检查。第三方库、构建产物和独立集群研究目录不参与。功能测试仍从 `npm test` 和 `npm run test:mobile` 进入。
+
 - 修改家用配方后，运行 `python -B scripts/refresh_guides.py`，一并更新应用里的菜谱和[家用菜谱手册](beginner_recipes.md)。
 - 更新菜价周报用 `npm run prices`，生成桌面图标用 `npm run render:icon`。重绘动作短片需要 FFmpeg 和 libx264。只改了炒蛋和慢炖时，运行 `npm run render:motions -- egg simmer` 即可。
 - 小改动递增补丁版本（如 `1.0.0 → 1.0.1`），新增功能递增次版本（如 `1.0.0 → 1.1.0`）。同步更新 [package.json](../package.json)、[package-lock.json](../package-lock.json)，并将 [Android 版本编号](../android/app/build.gradle) `versionCode` 加 1。

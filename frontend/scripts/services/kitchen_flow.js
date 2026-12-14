@@ -1,8 +1,4 @@
-/* 显示采购价时按一斤 500 克换算，库存保留两位小数 */
-var GRAMS_PER_JIN = 500;
-var STOCK_PRECISION = 100;
-
-/* 这些标记只描述当天菜单，不挪用收藏和下厨记录的编号 */
+/* 完成标记按日期和菜谱编号保存，避免同一道菜跨天时互相影响 */
 function mealDoneKey(date, recipeId) {
   return "cooked/" + date + "/" + recipeId;
 }
@@ -33,7 +29,7 @@ function shoppingForDay(meals, stock, dates, selectedDay) {
     var previous = earlier[row.id];
     if (row.missing > 0 && previous && previous.grams > (stock[row.id] || 0)) {
       var carry = previous.grams - (stock[row.id] || 0);
-      row.carry = Math.round(carry * STOCK_PRECISION) / STOCK_PRECISION;
+      row.carry = roundStockGrams(carry);
       var total = Math.round((row.grams + row.carry) * STOCK_PRECISION);
       row.missing = Math.ceil(total / STOCK_PRECISION);
       row.checkKey = purchaseKey(row);
@@ -92,7 +88,7 @@ function receivePurchases(stock, purchases) {
       food = { id: row.id, name: row.name, grams: 0 };
       result.push(food);
     }
-    food.grams = Math.round((food.grams + row.missing) * STOCK_PRECISION) / STOCK_PRECISION;
+    food.grams = roundStockGrams(food.grams + row.missing);
     if (food.grams > STOCK_GRAMS_LIMIT) {
       return null;
     }
@@ -111,8 +107,8 @@ function usedStock(stock, dish, servings) {
     var need = totals[food.id];
     if (need && need.grams > 0) {
       var used = Math.min(food.grams, need.grams);
-      used = Math.round(used * STOCK_PRECISION) / STOCK_PRECISION;
-      food.grams = Math.round((food.grams - used) * STOCK_PRECISION) / STOCK_PRECISION;
+      used = roundStockGrams(used);
+      food.grams = roundStockGrams(food.grams - used);
       labels.push(food.name + " " + used + " 克");
     }
     if (food.grams > 0) {

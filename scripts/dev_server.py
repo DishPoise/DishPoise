@@ -9,20 +9,22 @@ import socket
 import sys
 import tempfile
 
-# 预览服务只监听本机，端口被占用时可通过环境变量换一个端口
-SERVER_HOST = "127.0.0.1"
-SERVER_PORT = int(os.environ.get("DISHPOISE_PORT", "18080"))
+# 双击启动、后台管理和命令行启动都从接口契约读取同一个预览地址
+PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
+sys.path.insert(0, PROJECT_DIR)
+from backend import catalog_api, recipe_creation, recipe_search
+from backend.public_data import API_CONTRACT, REQUEST_RULES
+
+PREVIEW = API_CONTRACT["preview"]
+SERVER_HOST = PREVIEW["host"]
+SERVER_PORT = int(os.environ.get("DISHPOISE_PORT") or PREVIEW["port"])
 # 手机页面会同时加载多张图片，给等待处理的连接留出队列
 SERVER_QUEUE_SIZE = 64
 # 启动前只给现有服务半秒回应，避免重复启动时一直等下去
 PORT_CHECK_SECONDS = 0.5
 # 默认使用云端账号，只有本机联调旧接口时才开启 MySQL
 ENABLE_LEGACY_MYSQL = os.environ.get("DISHPOISE_LEGACY_MYSQL") == "1"
-PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FRONTEND_DIR = os.path.join(PROJECT_DIR, "frontend")
-
-sys.path.insert(0, PROJECT_DIR)
-from backend import catalog_api, recipe_creation, recipe_search
 
 
 def reject_nonfinite(value):
@@ -126,7 +128,7 @@ class NoCacheRequestHandler(http.server.SimpleHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length <= 0 or length > recipe_search.MAX_REQUEST_BYTES:
+            if length <= 0 or length > REQUEST_RULES["maxBodyBytes"]:
                 raise ValueError("请求长度无效")
             request_data = json.loads(self.rfile.read(length), parse_constant=reject_nonfinite)
             if self.path == recipe_creation.CREATE_PATH:

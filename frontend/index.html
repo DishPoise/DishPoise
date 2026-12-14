@@ -457,7 +457,7 @@
               <img src="assets/icons/basket.svg" alt="">
             </header>
             <div class="creation-field">
-              <input v-model="creationInput" aria-label="输入食材" :disabled="creationBusy" maxlength="160"
+              <input v-model="creationInput" aria-label="输入食材" :disabled="creationBusy" :maxlength="foodInputChars"
                 placeholder="输入食材，用逗号隔开" @keyup.enter="addCreationFoods" @input="clearCreationResult">
               <button type="button" :disabled="creationBusy || !creationInput.trim()"
                 @click="addCreationFoods">加入</button>
@@ -1351,7 +1351,7 @@
               <van-cell title="每日买菜预算（元）" center>
                 <template #right-icon>
                   <van-stepper v-model="accountState.dailyBudgetYuan" :min="profileLimits.minBudget"
-                    :max="profileLimits.maxBudget" :step="5" integer button-size="26"
+                    :max="profileLimits.maxBudget" :step="profileLimits.budgetStep" integer button-size="26"
                     @change="handleUpdateAccountSettings"></van-stepper>
                 </template>
               </van-cell>
@@ -1693,7 +1693,7 @@
 
           <van-cell title="参考耗时（分钟）" center>
             <template #right-icon>
-              <van-stepper v-model="editorForm.cookMinutes" :min="3" :max="1440" integer button-size="26"></van-stepper>
+              <van-stepper v-model="editorForm.cookMinutes" :min="editorLimits.minMinutes" :max="editorLimits.maxMinutes" integer button-size="26"></van-stepper>
             </template>
           </van-cell>
 
@@ -1751,7 +1751,7 @@
           <div v-for="(ingRow, iIdx) in editorForm.ingredients" :key="iIdx" class="editor-sub-row">
             <input v-model="ingRow.name" list="ingredientCatalogDatalist" type="text" class="editor-input"
               placeholder="输入或选择材料">
-            <input v-model.number="ingRow.grams" type="number" min="1" max="3000" class="editor-input"
+            <input v-model.number="ingRow.grams" type="number" :min="editorLimits.minGrams" :max="editorLimits.maxGrams" class="editor-input"
               :placeholder="ingRow.amountText || '克数可留空'">
             <button type="button" class="subtle-icon-btn" title="删除该食材" @click="handleRemoveEditorIngredient(iIdx)">
               <van-icon name="cross" size="13"></van-icon>
@@ -1771,14 +1771,14 @@
           <div v-for="(stRow, sIdx) in editorForm.steps" :key="sIdx" class="editor-step-box">
             <div class="control-row">
               <input v-model="stRow.title" type="text" class="editor-input" :placeholder="'步骤 ' + (sIdx + 1) + ' 标题'">
-              <input v-model.number="stRow.timerSeconds" type="number" min="0" max="86400"
+              <input v-model.number="stRow.timerSeconds" type="number" min="0" :max="editorLimits.maxStepSeconds"
                 class="editor-input timer-input" placeholder="秒(0无)">
               <button type="button" class="subtle-icon-btn" title="删除该步骤" @click="handleRemoveEditorStep(sIdx)">
                 <van-icon name="cross" size="13"></van-icon>
               </button>
             </div>
             <md-text preview inline :text="stRow.title"></md-text>
-            <input v-model="stRow.heat" type="text" class="editor-input" maxlength="30" aria-label="本步火候"
+            <input v-model="stRow.heat" type="text" class="editor-input" :maxlength="editorLimits.heatChars" aria-label="本步火候"
               placeholder="火候可留空，例如中火、大火转小火">
             <md-text preview inline :text="stRow.heat"></md-text>
             <textarea rows="3" v-model="stRow.action" class="editor-input"
@@ -1812,7 +1812,7 @@
         <template v-if="kitchenTab === 'stock'">
           <h3>冰箱里有什么？</h3>
           <div class="stock-fields">
-            <input v-model="foodName" maxlength="24" placeholder="食材名称" aria-label="食材名称">
+            <input v-model="foodName" :maxlength="toolLimits.stockNameChars" placeholder="食材名称" aria-label="食材名称">
             <input v-model.number="foodGrams" type="number" inputmode="decimal" placeholder="克数" aria-label="库存总克数">
             <span>克</span>
             <button class="pill-primary" @click="saveStock">存入</button>
@@ -1920,7 +1920,7 @@
             <form class="stock-fields tool-entry" @submit.prevent="addPurchase">
               <input v-model="purchaseName" ref="purchaseInput" :maxlength="toolLimits.maxName"
                 placeholder="记下要买的食材" aria-label="采购食材">
-              <input v-model.number="purchaseGrams" type="number" min="0.01" step="0.01" :max="stockLimit"
+              <input v-model.number="purchaseGrams" type="number" :min="stockStep" :step="stockStep" :max="stockLimit"
                 inputmode="decimal" placeholder="克数" aria-label="采购克数，可不填">
               <button type="submit" class="pill-primary"><span v-if="editingPurchase">保存</span><span v-else>记下</span></button>
             </form>
@@ -2163,28 +2163,29 @@
   <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.20.0"></script>
 
   <script src="data/photo_credits.js"></script>
-  <script src="scripts/services/kitchen_context.js?v=1.22.0"></script>
-  <script src="scripts/services/kitchen_flow.js?v=1.22.0"></script>
-  <script src="scripts/services/kitchen_service.js?v=1.21.0"></script>
+  <script src="scripts/services/kitchen_context.js?v=1.22.1"></script>
+  <script src="scripts/services/kitchen_flow.js?v=1.22.1"></script>
+  <script src="scripts/services/kitchen_service.js?v=1.22.1"></script>
   <script src="scripts/services/recipe_picks.js?v=1.17.0"></script>
-  <script src="scripts/services/search_intent.js?v=1.8.0"></script>
+  <script src="data/request_rules.js?v=1.22.1"></script>
+  <script src="scripts/services/search_intent.js?v=1.22.1"></script>
   <script src="scripts/services/tag_reader.js"></script>
 
   <!-- 核心业务与持久化服务 -->
   <script src="scripts/services/heat_guide.js?v=1.14.0"></script>
   <script src="scripts/services/cooking_motion.js?v=1.14.0"></script>
   <script src="scripts/services/measure_service.js?v=1.17.0"></script>
-  <script src="scripts/services/nutrition_service.js?v=1.15.0"></script>
-  <script src="scripts/services/recipe_interests.js?v=1.20.0"></script>
+  <script src="scripts/services/nutrition_service.js?v=1.22.1"></script>
+  <script src="scripts/services/recipe_interests.js?v=1.22.1"></script>
   <script src="scripts/services/recipe_ranking.js?v=1.22.0"></script>
   <script src="data/creation_rules.js?v=1.15.0"></script>
-  <script src="scripts/services/taste_engine.js?v=1.18.0"></script>
-  <script src="scripts/services/taste_preferences.js?v=1.18.0"></script>
+  <script src="scripts/services/taste_engine.js?v=1.22.1"></script>
+  <script src="scripts/services/taste_preferences.js?v=1.22.1"></script>
   <script src="scripts/services/reminder_access.js?v=1.16.1"></script>
   <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
   <script src="scripts/services/recipe_service.js?v=1.20.0"></script>
   <script src="scripts/services/cover_service.js?v=1.20.0"></script>
-  <script src="scripts/services/editor_service.js?v=1.14.0"></script>
+  <script src="scripts/services/editor_service.js?v=1.22.1"></script>
   <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
   <script src="data/creation_foods.js?v=1.12.0"></script>
   <script src="scripts/services/tutorial_schema.js?v=1.14.0"></script>
@@ -2192,12 +2193,12 @@
   <script src="scripts/services/creation_recipe.js?v=1.15.0"></script>
   <script src="scripts/services/tutorial_import.js?v=1.11.0"></script>
   <script src="scripts/services/creation_client.js?v=1.16.2"></script>
-  <script src="scripts/services/market_service.js?v=1.15.0"></script>
-  <script src="scripts/services/api_client.js?v=20261212m"></script>
+  <script src="scripts/services/market_service.js?v=1.22.1"></script>
+  <script src="scripts/services/api_client.js?v=1.22.1"></script>
   <script src="scripts/services/cloud_account.js?v=1.16.2"></script>
-  <script src="scripts/services/ai_recipe_resolver.js?v=1.20.0"></script>
+  <script src="scripts/services/ai_recipe_resolver.js?v=1.22.1"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.20.0"></script>
+  <script src="scripts/services/storage_service.js?v=1.22.1"></script>
   <script src="scripts/services/kitchen_extra_schema.js?v=1.15.0"></script>
   <script src="scripts/services/kitchen_extras.js?v=1.21.0"></script>
   <script src="scripts/services/kitchen_merge.js?v=1.18.0"></script>
@@ -2211,36 +2212,38 @@
   <script src="scripts/views/press_feedback.js?v=20261212m"></script>
 
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
-  <script src="scripts/views/library.js?v=1.20.0"></script>
+  <script src="scripts/views/library.js?v=1.22.1"></script>
   <script src="scripts/views/meal_reminders.js?v=1.22.0"></script>
-  <script src="scripts/views/kitchen_flow.js?v=1.22.0"></script>
-  <script src="scripts/views/kitchen_tools.js?v=1.22.0"></script>
-  <script src="scripts/views/kitchen.js?v=1.22.0"></script>
-  <script src="scripts/views/navigation.js?v=1.22.0"></script>
+  <script src="scripts/views/kitchen_flow.js?v=1.22.1"></script>
+  <script src="scripts/views/kitchen_tools.js?v=1.22.1"></script>
+  <script src="scripts/views/kitchen.js?v=1.22.1"></script>
+  <script src="scripts/views/navigation.js?v=1.22.1"></script>
   <script src="scripts/views/updates.js?v=1.16.1"></script>
-  <script src="scripts/views/home.js?v=1.22.0"></script>
+  <script src="scripts/views/home_search.js?v=1.22.1"></script>
+  <script src="scripts/views/home.js?v=1.22.1"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.19.0"></script>
-  <script src="scripts/views/creation.js?v=1.22.0"></script>
+  <script src="scripts/views/creation.js?v=1.22.1"></script>
   <script src="scripts/views/food_picker.js?v=1.19.0"></script>
-  <script src="scripts/views/market.js?v=1.19.0"></script>
+  <script src="scripts/views/market.js?v=1.22.1"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
   <script src="scripts/views/cooking.js?v=1.21.0"></script>
   <script src="scripts/views/timer.js?v=1.22.0"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
+  <script src="scripts/views/taste_radar.js?v=1.22.1"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
-  <script src="scripts/views/meal_rating.js?v=1.18.0"></script>
-  <script src="scripts/views/taste.js?v=1.22.0"></script>
-  <script src="scripts/views/history.js?v=1.22.0"></script>
+  <script src="scripts/views/meal_rating.js?v=1.22.1"></script>
+  <script src="scripts/views/taste.js?v=1.22.1"></script>
+  <script src="scripts/views/history.js?v=1.22.1"></script>
   <script src="scripts/views/kitchen_backup.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_extras.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.16.2"></script>
   <script src="scripts/views/account.js?v=1.22.0"></script>
   <script src="scripts/views/profile.js?v=1.22.0"></script>
   <script src="scripts/views/region.js?v=1.19.0"></script>
-  <script src="scripts/views/editor.js?v=1.20.0"></script>
-  <script src="scripts/app.js?v=1.22.0"></script>
+  <script src="scripts/views/editor.js?v=1.22.1"></script>
+  <script src="scripts/app.js?v=1.22.1"></script>
 </body>
 
 </html>

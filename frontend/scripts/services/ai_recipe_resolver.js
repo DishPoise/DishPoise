@@ -1,9 +1,12 @@
 /* 按菜名和食材查找相似菜谱，或根据技法起草做法 */
-/* 按菜名可查全部来源，自动推荐使用通过筛查的候选 */
-
-var AI_RESOLVER_CONFIG = {
-  maxInputLength: 160,
-  maxOnlineCandidates: 25
+// 搜谱按主料、菜名、技法和完整步骤加分。填了菜名但没匹配到时，至少要命中指定数量的主料
+var RECIPE_SIMILARITY = {
+  minNameChars: 2,
+  minMainMatches: 2,
+  ingredientPoints: 4,
+  namePoints: 4,
+  techniquePoints: 1,
+  stepsPoints: 2
 };
 
 // 未匹配到做法时只给出可编辑的步骤标题
@@ -159,7 +162,7 @@ function searchCatalogOrKnowledgeBase(cleanName, existingRecipes) {
         continue;
       }
       var shortName = recipeBaseTitle(dish.name);
-      if (dish.name.includes(cleanName) || (shortName.length >= 2 && cleanName.includes(shortName))) {
+      if (dish.name.includes(cleanName) || (shortName.length >= RECIPE_SIMILARITY.minNameChars && cleanName.includes(shortName))) {
         return { sourceLabel: collection.label, recipe: dish };
       }
     }
@@ -209,7 +212,7 @@ function buildRecipeSearchCatalog() {
 function scoreCandidateRecipeMatch(recipe, searchName, materialsList, searchTechnique) {
   var mainIngredients = [];
   var nameMatch = false;
-  if (searchName.length >= 2 && recipe.name.indexOf(searchName) >= 0) {
+  if (searchName.length >= RECIPE_SIMILARITY.minNameChars && recipe.name.indexOf(searchName) >= 0) {
     nameMatch = true;
   }
   for (var ingredientIndex = 0; ingredientIndex < recipe.ingredients.length; ingredientIndex = ingredientIndex + 1) {
@@ -220,7 +223,7 @@ function scoreCandidateRecipeMatch(recipe, searchName, materialsList, searchTech
     mainIngredients.push(ingredient);
     var ingredientName = normalizeSearchIngredientName(ingredient.name);
     ingredientName = ingredientName.replace(/^(鲜|嫩|长|熟|大|小)/, "");
-    if (ingredientName.length >= 2 && searchName.indexOf(ingredientName) >= 0) {
+    if (ingredientName.length >= RECIPE_SIMILARITY.minNameChars && searchName.indexOf(ingredientName) >= 0) {
       nameMatch = true;
     }
   }
@@ -229,19 +232,19 @@ function scoreCandidateRecipeMatch(recipe, searchName, materialsList, searchTech
     return 0;
   }
   /* 用户填写菜名时，先检查候选菜名与输入的相关性 */
-  if (searchName.length > 0 && !nameMatch && materialHits < 2) {
+  if (searchName.length > 0 && !nameMatch && materialHits < RECIPE_SIMILARITY.minMainMatches) {
     return 0;
   }
-  var score = materialHits * 4;
+  var score = materialHits * RECIPE_SIMILARITY.ingredientPoints;
   if (nameMatch) {
-    score = score + 4;
+    score = score + RECIPE_SIMILARITY.namePoints;
   }
   var candidateTechnique = detectCookingTechnique(recipe.name, []);
   if (searchName && searchTechnique === candidateTechnique) {
-    score = score + 1;
+    score = score + RECIPE_SIMILARITY.techniquePoints;
   }
   if (Array.isArray(recipe.steps) && recipe.steps.length > 0) {
-    score = score + 2;
+    score = score + RECIPE_SIMILARITY.stepsPoints;
   }
   return score;
 }
@@ -256,7 +259,7 @@ function compareScoredCandidates(leftItem, rightItem) {
 }
 
 /*
- * 为服务端在线模型初筛出最相关的前 25 道候选菜谱摘要，控制请求体积在 16KB 以内
+ * 按匹配分挑选候选，截取前几项食材和步骤标题，避免发送整份菜谱
  * 参数 cleanName 为菜名，materialsList 为材料数组，catalog 为全库目录
  * 返回轻量候选摘要数组
  */
@@ -277,27 +280,30 @@ function selectTopOnlineCandidates(cleanName, materialsList, catalog) {
   }
   scored.sort(compareScoredCandidates);
 
-  var maxCount = AI_RESOLVER_CONFIG.maxOnlineCandidates;
+  var limits = SEARCH_RULES.editor;
   var result = [];
-  var limit = scored.length;
-  if (limit > maxCount) {
-    limit = maxCount;
-  }
+  var limit = Math.min(scored.length, limits.candidates);
   for (var pickIdx = 0; pickIdx < limit; pickIdx = pickIdx + 1) {
     var picked = scored[pickIdx].recipe;
-    var ingNames = [];
-    for (var iIdx = 0; iIdx < picked.ingredients.length; iIdx = iIdx + 1) {
-      ingNames.push(picked.ingredients[iIdx].name);
+    var ingredientNames = [];
+    for (var food of picked.ingredients) {
+      if (ingredientNames.length >= limits.ingredients) {
+        break;
+      }
+      ingredientNames.push(food.name);
     }
-    var stTitles = [];
-    for (var sIdx = 0; sIdx < picked.steps.length; sIdx = sIdx + 1) {
-      stTitles.push(picked.steps[sIdx].title);
+    var stepTitles = [];
+    for (var step of picked.steps) {
+      if (stepTitles.length >= limits.steps) {
+        break;
+      }
+      stepTitles.push(step.title);
     }
     result.push({
       id: scored[pickIdx].id,
       name: picked.name,
-      ingredients: ingNames.slice(0, 8),
-      steps: stTitles.slice(0, 6)
+      ingredients: ingredientNames,
+      steps: stepTitles
     });
   }
   return result;
@@ -332,7 +338,7 @@ function findSimilarCatalogRecipe(cleanName, materialsList) {
 function synthesizeFallbackRecipeDraft(cleanName, materialsList) {
   var finalName = cleanName;
   if (finalName.length === 0 && materialsList.length > 0) {
-    finalName = "家常" + materialsList.slice(0, 2).join("配");
+    finalName = "家常" + materialsList.slice(0, EDITOR_DEFAULTS.mainIngredientCount).join("配");
   }
   if (finalName.length === 0) {
     finalName = "自制私房菜";
@@ -509,5 +515,5 @@ function requestSimilarRecipe(customName, customMaterialsText, existingRecipes, 
     custom_materials: materialsList,
     candidates: onlineCandidates
   };
-  requestApiJson("POST", API_CONFIG.recipeSearchPath, requestBody, handleRecipeResponse);
+  requestApiJson("POST", REQUEST_RULES.search, requestBody, handleRecipeResponse);
 }
