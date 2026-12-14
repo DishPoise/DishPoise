@@ -330,11 +330,12 @@ function createCookingView() {
    * 打开指定菜谱并切换至分步烹饪/菜谱详情页
    * 参数 recipeId 为菜谱编号
    */
-  function methodOpenRecipe(recipeId) {
+  function methodOpenRecipe(recipeId, menuDate) {
     var found = this.dishIndex[recipeId];
     if (!found) {
       return;
     }
+    this.cookingDate = menuDate || "";
     if (this.activeRecipeId !== found.id) {
       this.activeRecipeId = found.id;
       this.currentStepIndex = 0;

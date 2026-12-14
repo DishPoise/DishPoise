@@ -95,7 +95,7 @@ DishPoise/
 | AI 分步教程 | [导入与跟做](../frontend/scripts/views/tutorial.js) | [格式校验](../frontend/scripts/services/tutorial_schema.js) · [保存私房菜](../frontend/scripts/services/tutorial_import.js) |
 | 离线试配 | [试配面板](../frontend/scripts/views/studio.js) | [组合食材和调味汁](../frontend/scripts/services/recipe_studio.js) |
 | 编辑私房菜 | [菜谱编辑器](../frontend/scripts/views/editor.js) | [校验配方和分配用量](../frontend/scripts/services/editor_service.js) · [本机存储](../frontend/scripts/services/storage_service.js) |
-| 冰箱、菜单和采购 | [厨房工具](../frontend/scripts/views/kitchen.js) | [库存抵扣和菜单安排](../frontend/scripts/services/kitchen_service.js) |
+| 冰箱、菜单和采购 | [厨房工具](../frontend/scripts/views/kitchen.js) · [入库和出锅](../frontend/scripts/views/kitchen_flow.js) · [开做提醒](../frontend/scripts/views/meal_reminders.js) | [菜单和排时](../frontend/scripts/services/kitchen_service.js) · [缺口与库存](../frontend/scripts/services/kitchen_flow.js) |
 | 拍价签 | [菜价页](../frontend/scripts/views/market.js) | [识别价签](../frontend/scripts/services/tag_reader.js) · [折算单价](../frontend/scripts/services/market_service.js) |
 | 动作示范与火候 | [短片播放器](../frontend/scripts/views/cooking_film.js) | [动作匹配](../frontend/scripts/services/cooking_motion.js) · [火力判断](../frontend/scripts/services/heat_guide.js) |
 | 厨房云同步 | [同步设置](../frontend/scripts/views/kitchen_cloud.js) | [增量读写](../frontend/scripts/services/kitchen_sync.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) · [扩展同步](../frontend/scripts/views/kitchen_extras.js) · [字段校验](../frontend/scripts/services/kitchen_extra_schema.js) |

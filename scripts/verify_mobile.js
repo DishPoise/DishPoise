@@ -8,6 +8,7 @@ const verifyCreation = require("./verify_creation");
 const verifyJournal = require("./verify_journal");
 const verifyMarkdown = require("./verify_markdown");
 const verifyKitchenSync = require("./verify_kitchen_sync");
+const verifyKitchenFlow = require("./verify_kitchen_flow");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const folder = path.resolve(__dirname, "../frontend");
@@ -686,6 +687,7 @@ async function verifyMobile() {
       await checkWidth(page, width);
     }
     await checkHeaderClock(browser);
+    await verifyKitchenFlow(browser, serveLocal, loaded);
     await checkDishPreferences(browser);
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);

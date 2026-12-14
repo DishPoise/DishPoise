@@ -3,6 +3,10 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#fffefa">
+  <!-- 样式表未加载时也让首帧沿用原生窗口的纸色 -->
+  <style>html { background-color: #fffefa; }</style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta author="Octorange/Windy-Field">
   <title>饭事有谱 · 家常菜谱</title>
@@ -12,7 +16,7 @@
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
   <link rel="stylesheet" href="styles/app_custom.css?v=1.20.0">
   <link rel="stylesheet" href="styles/page_details.css?v=1.16.2">
-  <link rel="stylesheet" href="styles/kitchen.css?v=1.17.0">
+  <link rel="stylesheet" href="styles/kitchen.css?v=1.21.0">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.14.1">
   <link rel="stylesheet" href="styles/cooking_film.css?v=1.2.0">
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
@@ -313,6 +317,10 @@
           <button @click="openKitchen('shop')"><img src="assets/icons/basket.svg" alt="">买菜清单</button>
           <button @click="openKitchen('schedule')"><img src="assets/icons/alarm.svg" alt="">开饭时间</button>
         </nav>
+        <button v-if="plannedCounts[days[0].key]" class="today-menu-link" @click="openTodayMenu">
+          <span>今天还要做 {{ plannedCounts[days[0].key] }} 道菜</span>
+          <span>{{ todayDinner }} 开饭 <van-icon name="arrow"></van-icon></span>
+        </button>
         <div v-if="fridgeOnly" class="search-detail">
           按冰箱食材筛选
           <button class="row-action" @click="clearStockSearch">取消</button>
@@ -380,7 +388,7 @@
                   <div v-if="entry.recipe.reviewReason && entry.recipe.steps.length" class="recipe-review">{{
                     entry.recipe.reviewReason }}</div>
                   <div v-if="stock.length && entry.stockMatch" class="stock-hint">
-                    已有 {{ entry.stockMatch.found }}/{{ entry.stockMatch.total }} 种食材
+                    已有 {{ entry.stockMatch.found }} 种，够用 {{ entry.stockMatch.enough }}/{{ entry.stockMatch.total }} 种
                   </div>
                   <div v-if="dishNotes[entry.recipe.id]" class="list-note">{{ dishNotes[entry.recipe.id] }}</div>
                   <div v-else class="recipe-tags">
@@ -758,6 +766,19 @@
                 @click="handleSaveDefaultServings">设为默认</button>
             </div>
           </div>
+          <details v-if="stock.length && activeRecipe.ingredients.length" class="dish-stock">
+            <summary>
+              <span v-if="dishShortages.length">对照冰箱 · 还差 {{ dishShortages.length }} 种</span>
+              <span v-else>冰箱里的食材够做这道菜</span>
+            </summary>
+            <div v-for="row in dishShortages" :key="row.id" class="dish-gap">
+              <span>{{ row.name }}</span>
+              <span v-if="row.missing">还差 {{ row.missing }} 克</span>
+              <span v-else>核对用量</span>
+            </div>
+            <button type="button" class="row-action" @click="openKitchen('stock')">查看冰箱</button>
+            <button type="button" class="row-action" @click="openKitchen('plan', activeRecipe)">安排到菜单</button>
+          </details>
           <button v-if="tomatoGuideId" class="row-action" type="button" @click="handleOpenRecipe(tomatoGuideId)">
             看番茄炒蛋分步调味 ›
           </button>
@@ -1152,6 +1173,8 @@
           </van-cell-group>
 
           <div ref="mealJournal" class="meal-journal">
+            <button v-if="finishedMealSaved && daySummary.pending" type="button" class="row-action"
+              @click="openKitchen('schedule')">菜单里还有 {{ daySummary.pending }} 道，继续做菜 ›</button>
             <van-cell-group v-if="activeRecipe && !finishedMealSaved" inset title="这顿吃得怎么样？">
               <div class="feedback-form">
                 <div class="feedback-header">
@@ -1784,12 +1807,17 @@
               }}</button>
           </div>
           <p class="helper">同种食材请填剩余总量</p>
+          <div class="kitchen-links" v-if="stock.length">
+            <button @click="chooseStockMeal">用库存排菜</button>
+            <button :disabled="creationBusy || !fridgeFoods.length" @click="createFromStock">用冰箱食材自创</button>
+          </div>
           <div v-for="(item, index) in stock" :key="item.id" class="kitchen-row">
             <button class="row-link" @click="editStock(item)"><md-text inline
                 :text="item.nameMarkdown || item.name"></md-text> · {{ item.grams }} 克</button>
             <button class="row-action" @click="removeStock(index)">移除</button>
           </div>
           <van-button round block type="primary" :disabled="!stock.length" @click="searchStock">用现有食材找菜</van-button>
+          <button v-if="weekMeals.length" class="row-action" @click="openKitchen('shop')">查看买菜清单 ›</button>
         </template>
         <template v-else>
           <p v-if="loadedLibraries < 2" class="helper">正在整理清单…</p>
@@ -1797,52 +1825,112 @@
           <div class="week-dates">
             <button v-for="day in days" :key="day.key" :aria-pressed="selectedDay === day.key" @click="selectDay(day)">
               {{ day.label }}<small>{{ day.date }}</small>
+              <i v-if="plannedCounts[day.key]" class="day-mark" :aria-label="plannedCounts[day.key] + ' 道待做'"></i>
             </button>
           </div>
-          <div v-if="kitchenTab === 'plan'">
-            <van-button v-if="pendingDish" type="primary" block round @click="addMeal">
+          <div v-if="kitchenTab === 'plan'" class="plan-view">
+            <van-button v-if="pendingDish" type="primary" block round @click="addMeal()">
               添加「{{ pendingDish.name }}」到所选日期
             </van-button>
-            <div v-for="meal in dayMeals" :key="meal.recipeId" class="kitchen-row">
-              <button class="row-link" :disabled="!meal.recipe" @click="cookMeal(meal)">
-                {{ meal.name }}<small v-if="!meal.recipe">菜谱不可用</small>
+            <div class="kitchen-heading">
+              <h3>当天菜单 <small>{{ dayMeals.length }} 道</small></h3>
+              <button class="row-action" :aria-expanded="choosingMeal" @click="choosingMeal = !choosingMeal">
+                <span v-if="choosingMeal">收起选菜</span><span v-else>＋ 选菜</span>
               </button>
-              <button class="row-action" aria-label="减少人数" @click="changeMeal(meal,-1)">−</button>
-              <span>{{ meal.servings }} 人</span>
-              <button class="row-action" aria-label="增加人数" @click="changeMeal(meal,1)">＋</button>
+            </div>
+            <section v-if="choosingMeal" class="menu-picker" aria-label="给菜单选菜">
+              <input v-model.trim="planSearch" type="search" placeholder="搜菜名或食材" aria-label="菜单选菜搜索">
+              <div class="menu-scopes">
+                <button v-for="scope in planScopes" :key="scope.id" :aria-pressed="planScope === scope.id"
+                  @click="planScope = scope.id">{{ scope.text }}</button>
+              </div>
+              <p v-if="!menuChoices.length" class="helper">没有符合条件的菜，换个关键词试试</p>
+              <button v-for="choice in menuChoices" :key="choice.dish.id" class="menu-option"
+                @click="addMeal(choice.dish)">
+                <img :src="getRecipeCoverImage(choice.dish)" alt="" @error="useCoverFallback($event, choice.dish)">
+                <span>{{ choice.dish.name }}
+                  <small>{{ getRecipeMinutesLabel(choice.dish) }} · {{ choice.cost }}
+                    <template v-if="stock.length"> · 已有 {{ choice.match.found }} 种，够用 {{ choice.match.enough }} 种</template>
+                  </small>
+                </span>
+                <van-icon name="plus"></van-icon>
+              </button>
+            </section>
+            <div v-for="meal in dayMeals" :key="meal.recipeId" class="kitchen-row">
+              <button class="row-link" :disabled="!meal.recipe || meal.done" @click="cookMeal(meal)">
+                {{ meal.name }}<small v-if="!meal.recipe">菜谱不可用</small>
+                <small v-else-if="meal.done">已出锅 · {{ meal.servings }} 人份</small>
+                <small v-else>{{ getRecipeMinutesLabel(meal.recipe) }} · 看做法 ›</small>
+              </button>
+              <template v-if="!meal.done">
+                <button class="row-action" aria-label="减少人数" @click="changeMeal(meal,-1)">−</button>
+                <span>{{ meal.servings }} 人</span>
+                <button class="row-action" aria-label="增加人数" @click="changeMeal(meal,1)">＋</button>
+              </template>
               <button class="row-action" @click="changeMeal(meal,0)">移除</button>
+            </div>
+            <p class="menu-budget" :class="{ 'over-budget': daySummary.over }">
+              <span v-if="daySummary.priced">{{ daySummary.priced }} 道约 ¥{{ daySummary.amount }} · </span>
+              每天预算 ¥{{ accountState.dailyBudgetYuan }}<span v-if="daySummary.over"> · 已超预算</span>
+            </p>
+            <div v-if="daySummary.pending" class="kitchen-links">
+              <button @click="shopForDay">还缺 {{ dayShortages.length }} 种 ›</button>
+              <button @click="kitchenTab = 'schedule'">{{ dinnerTime }} 开饭 ›</button>
             </div>
             <van-button block round plain type="primary" :disabled="loadedLibraries < 2"
               @click="fillWeek">为每个空白日推荐一道菜</van-button>
-            <p class="helper">{{ currentServings }} 人份 · 每天预算 ¥{{ accountState.dailyBudgetYuan }}
-            </p>
           </div>
-          <div v-if="kitchenTab === 'shop'">
-            <div class="kitchen-row">
-              <h3>扣除冰箱余量</h3>
+          <div v-if="kitchenTab === 'shop'" class="shopping-view">
+            <div class="kitchen-heading">
+              <h3>还要买 {{ shoppingSummary.remaining }} 种</h3>
               <button class="row-action" @click="toggleShoppingScope">
                 <span v-if="weekShopping">整周 · 切换单日</span><span v-else>单日 · 切换整周</span>
               </button>
             </div>
-            <p v-if="!shoppingRows.length" class="helper">清单还是空的，先安排菜单吧</p>
+            <p v-if="shoppingSummary.priced" class="menu-budget">
+              其中 {{ shoppingSummary.priced }} 种约 ¥{{ shoppingSummary.amount }} · 按当前菜价
+            </p>
+            <p v-if="!shoppingRows.length" class="helper">没有待补的食材</p>
+            <van-button v-if="shoppingSummary.purchases.length" type="primary" block round
+              @click="storePurchases">已买 {{ shoppingSummary.purchases.length }} 种，放进冰箱</van-button>
             <label class="kitchen-row purchase" v-for="row in shoppingRows" :key="row.id">
-              <input type="checkbox" :checked="checks[shoppingKey + row.checkKey]" @change="togglePurchase(row)">
+              <input type="checkbox" :checked="checks[shoppingKey + row.checkKey]" :disabled="!row.missing"
+                @change="togglePurchase(row)">
               <span>{{ row.name }}
+                <small>{{ row.sources.join('、') }}</small>
                 <small v-if="row.notes.length">{{ row.notes.join(' / ') }}</small>
-                <small v-if="row.available">已有 {{ row.available }} 克</small>
+                <small v-if="row.available">可用 {{ row.available }} 克</small>
+                <small v-if="row.carry">含前几天还缺的 {{ row.carry }} 克</small>
               </span>
-              <strong v-if="row.missing">{{ row.missing }} 克</strong><strong v-else>核量</strong>
+              <strong v-if="row.missing">{{ row.missing }} 克<small v-if="row.cost !== null">约 ¥{{ row.cost.toFixed(2) }}</small></strong>
+              <strong v-else>核量</strong>
             </label>
-            <p class="helper">勾选已买的食材，库存另记</p>
-          </div>
-          <div v-if="kitchenTab === 'schedule'">
-            <label class="kitchen-row">希望几点开饭<input type="time" v-model="dinnerTime" aria-label="开饭时间"></label>
-            <p class="helper">共用一口锅时，记得错开时间</p>
-            <div v-for="task in schedule" :key="task.meal.recipeId" class="kitchen-row">
-              <strong>{{ task.label }}</strong>
-              <button class="row-link" @click="cookMeal(task.meal)">{{ task.meal.name }} ›</button>
+            <div class="kitchen-links">
+              <button @click="kitchenTab = 'plan'">调整菜单</button>
+              <button @click="handleOpenScanPopup">拍价签</button>
+              <button @click="kitchenTab = 'stock'">查看冰箱</button>
             </div>
-            <van-button plain block round type="primary" @click="openKitchen('plan')">调整当天菜单</van-button>
+          </div>
+          <div v-if="kitchenTab === 'schedule'" class="schedule-view">
+            <label class="kitchen-row">希望几点开饭<input type="time" v-model="dinnerTime" @change="rememberDinner" aria-label="开饭时间"></label>
+            <label class="pot-switch">共用一口锅，逐道做<van-switch v-model="singlePot" size="22" @change="rememberDinner"></van-switch></label>
+            <button v-if="dayShortages.length" class="row-action" @click="shopForDay">
+              还缺 {{ dayShortages.length }} 种食材，查看清单 ›
+            </button>
+            <p v-if="!daySummary.pending" class="helper">这天还没有待做的菜</p>
+            <p v-else-if="!schedule.length" class="helper">选好时间就能倒推几点开做</p>
+            <div v-for="task in schedule" :key="task.meal.recipeId" class="kitchen-row schedule-task">
+              <strong>{{ task.label }}</strong>
+              <button class="row-link" @click="cookMeal(task.meal)">{{ task.meal.name }}
+                <small>{{ task.meal.servings }} 人份 · {{ getRecipeMinutesLabel(task.meal.recipe) }}</small>
+              </button>
+              <button v-if="task.startsAt" class="row-action meal-notice" :aria-pressed="Boolean(mealReminder(task.meal))"
+                @click="toggleMealReminder(task)">
+                <span v-if="mealReminder(task.meal)">取消提醒</span><span v-else>提醒</span>
+              </button>
+              <button class="row-action" @click="cookMeal(task.meal)">开做 ›</button>
+            </div>
+            <van-button plain block round type="primary" @click="kitchenTab = 'plan'">调整当天菜单</van-button>
           </div>
         </template>
       </div>
@@ -1858,7 +1946,7 @@
             <small v-if="timer.status === 'finished'">时间到</small>
             <small v-else>{{ formatClock(timer.remainingSeconds) }}</small>
           </button>
-          <button v-if="timer.status !== 'finished'" class="row-action" @click="togglePause(timer)">
+          <button v-if="!timer.mealDate && timer.status !== 'finished'" class="row-action" @click="togglePause(timer)">
             <span v-if="timer.status === 'paused'">继续</span><span v-else>暂停</span>
           </button>
           <button class="row-action" @click="removeTimer(timer)">清除</button>
@@ -2018,7 +2106,8 @@
   <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.20.0"></script>
 
   <script src="data/photo_credits.js"></script>
-  <script src="scripts/services/kitchen_service.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_flow.js?v=1.21.0"></script>
+  <script src="scripts/services/kitchen_service.js?v=1.21.0"></script>
   <script src="scripts/services/recipe_picks.js?v=1.17.0"></script>
   <script src="scripts/services/search_intent.js?v=1.8.0"></script>
   <script src="scripts/services/tag_reader.js"></script>
@@ -2029,7 +2118,7 @@
   <script src="scripts/services/measure_service.js?v=1.17.0"></script>
   <script src="scripts/services/nutrition_service.js?v=1.15.0"></script>
   <script src="scripts/services/recipe_interests.js?v=1.20.0"></script>
-  <script src="scripts/services/recipe_ranking.js?v=1.18.0"></script>
+  <script src="scripts/services/recipe_ranking.js?v=1.21.0"></script>
   <script src="data/creation_rules.js?v=1.15.0"></script>
   <script src="scripts/services/taste_engine.js?v=1.18.0"></script>
   <script src="scripts/services/taste_preferences.js?v=1.18.0"></script>
@@ -2052,7 +2141,7 @@
   <script src="data/china_regions.js?v=20261212m"></script>
   <script src="scripts/services/storage_service.js?v=1.20.0"></script>
   <script src="scripts/services/kitchen_extra_schema.js?v=1.15.0"></script>
-  <script src="scripts/services/kitchen_extras.js?v=1.15.0"></script>
+  <script src="scripts/services/kitchen_extras.js?v=1.21.0"></script>
   <script src="scripts/services/kitchen_merge.js?v=1.18.0"></script>
   <script src="scripts/services/kitchen_store.js?v=1.18.0"></script>
   <script src="scripts/services/kitchen_codec.js?v=1.15.0"></script>
@@ -2065,10 +2154,12 @@
 
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.20.0"></script>
-  <script src="scripts/views/kitchen.js?v=1.18.0"></script>
-  <script src="scripts/views/navigation.js?v=1.14.1"></script>
+  <script src="scripts/views/meal_reminders.js?v=1.21.0"></script>
+  <script src="scripts/views/kitchen_flow.js?v=1.21.0"></script>
+  <script src="scripts/views/kitchen.js?v=1.21.0"></script>
+  <script src="scripts/views/navigation.js?v=1.21.0"></script>
   <script src="scripts/views/updates.js?v=1.16.1"></script>
-  <script src="scripts/views/home.js?v=1.20.0"></script>
+  <script src="scripts/views/home.js?v=1.21.0"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.19.0"></script>
   <script src="scripts/views/creation.js?v=1.19.0"></script>
@@ -2076,12 +2167,12 @@
   <script src="scripts/views/market.js?v=1.19.0"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
-  <script src="scripts/views/cooking.js?v=1.20.0"></script>
-  <script src="scripts/views/timer.js?v=1.20.0"></script>
+  <script src="scripts/views/cooking.js?v=1.21.0"></script>
+  <script src="scripts/views/timer.js?v=1.21.0"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/meal_rating.js?v=1.18.0"></script>
-  <script src="scripts/views/taste.js?v=1.20.0"></script>
+  <script src="scripts/views/taste.js?v=1.21.0"></script>
   <script src="scripts/views/history.js?v=1.20.0"></script>
   <script src="scripts/views/kitchen_backup.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_extras.js?v=1.16.2"></script>
@@ -2090,7 +2181,7 @@
   <script src="scripts/views/profile.js?v=1.19.0"></script>
   <script src="scripts/views/region.js?v=1.19.0"></script>
   <script src="scripts/views/editor.js?v=1.20.0"></script>
-  <script src="scripts/app.js?v=1.19.0"></script>
+  <script src="scripts/app.js?v=1.21.0"></script>
 </body>
 
 </html>

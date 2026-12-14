@@ -85,7 +85,7 @@ function createHomeView() {
       entry.totalScore = 0;
       entry.tasteMatch = null;
       if (page.fridgeOnly) {
-        entry.stockMatch = stockMatch(entry.recipe, page.stockIndex);
+        entry.stockMatch = stockMatch(entry.recipe, page.stockIndex, page.currentServings);
       }
     }
     return entries;

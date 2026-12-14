@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与网页宣纸底色和 Capacitor 容器一致，避免窗口切换时闪出深色背景 -->
+    <color name="kitchen_paper">#FFFEFA</color>
+</resources>

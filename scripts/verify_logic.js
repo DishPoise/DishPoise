@@ -221,6 +221,44 @@ function verifyShopping(context) {
   assertTrue(tasks[0].label === "前一天 23:45", "跨午夜时应提示前一天开始");
 }
 
+/* 库存按克重分配，后一天采购要考虑前一天尚未补足的份量 */
+function verifyKitchenFlowLogic(context) {
+  var dish = {
+    id: "dish", name: "番茄", baseServings: 2, cookMinutes: 25,
+    ingredients: [{ id: "tomato", name: "番茄", grams: 300, isMain: true }]
+  };
+  var dates = ["2026-12-31", "2027-1-1"];
+  var first = { date: dates[0], recipe: dish, servings: 2 };
+  var second = { date: dates[1], recipe: dish, servings: 2 };
+  var meals = [first, second];
+  var stock = [{ id: "tomato", name: "番茄", grams: 120 }];
+  var available = context.indexStock(stock);
+  var match = context.stockMatch(dish, available, 2);
+  assertTrue(match.found === 1 && match.enough === 0 && match.coverage === 0.4, "部分库存不能算作备齐");
+  var rows = context.shoppingForDay(meals, available, dates, dates[1]);
+  assertTrue(rows[0].carry === 180 && rows[0].missing === 480, "同一份库存不能重复抵扣");
+  rows = context.priceShoppingRows(rows, [{ id: "tomato", pricePerJin: 5 }]);
+  assertTrue(rows[0].cost === 4.8, "买菜金额应按缺口折算");
+  var updated = context.receivePurchases(stock, rows);
+  assertTrue(stock[0].grams === 120 && updated[0].grams === 600, "确认前不能修改原库存");
+  assertTrue(context.buildShoppingList(meals, context.indexStock(updated)).length === 0, "入库后不应重复采购");
+  var usage = context.usedStock(updated, dish, 2);
+  assertTrue(usage.stock[0].grams === 300 && updated[0].grams === 600, "出锅扣减要按实际人数计算");
+  first.done = true;
+  assertTrue(context.buildShoppingList(meals, context.indexStock(usage.stock)).length === 0, "已出锅的菜单不再参与备料");
+  assertTrue(context.usedStock(stock, dish, 2).stock.length === 0, "库存不能为负");
+  rows[0].missing = context.STOCK_GRAMS_LIMIT;
+  assertTrue(context.receivePurchases(stock, rows) === null, "入库超限应保留原库存");
+  assertTrue(context.buildParallelSchedule(meals, "25:90").length === 0, "无效时间不能生成提醒");
+  var tasks = context.buildParallelSchedule(meals, "00:10", true);
+  assertTrue(tasks.length === 1 && tasks[0].label === "前一天 23:45", "不应再为已做完的菜排时间");
+  assertTrue(tasks[0].startsAt === new Date(2026, 11, 31, 23, 45).getTime(), "跨年提醒日期错误");
+  var extra = { date: dates[1], recipe: { name: "炒蛋", cookMinutes: 10 } };
+  var serial = context.buildParallelSchedule([second, extra], "18:30", true);
+  assertTrue(serial[0].label === "17:55" && serial[1].label === "18:20", "一口锅应逐道倒推");
+  assertTrue(context.kitchenClockLabel(-1500) === "提前 2 天 23:00", "长时间备料要显示正确的天数");
+}
+
 /* 对比自然语言与普通菜名，防止不完整数据进入限时、限价结果 */
 function verifySearchIntent(context) {
   var recipe = context.RECIPES_DATA[1];
@@ -483,6 +521,7 @@ function runAllVerifications() {
   verifyMarkdownLogic(ctx);
   verifyMarketView(ctx);
   verifyShopping(ctx);
+  verifyKitchenFlowLogic(ctx);
   verifySearchIntent(ctx);
   verifyIndependentTimers(ctx);
   verifyTagsAndImages(ctx);

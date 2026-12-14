@@ -249,6 +249,7 @@ function createTasteView() {
     var record = saveMeal.call(this, mealReview(), "");
     if (record) {
       this.finishedMealRecord = record.recordId;
+      this.completeKitchenMeal();
       this.editReflection({ key: record.recordId, record: record });
     }
   }

@@ -5,12 +5,16 @@ var KITCHEN_KEYS = {
   checks: "recipe_checks_v1",
   prices: "recipe_prices_v1",
   notes: "recipe_personal_notes_v1",
-  timers: "recipe_timers_v1"
+  timers: "recipe_timers_v1",
+  dinner: "recipe_dinner_v1"
 };
 
 var unknownFoodNames = new Map();
 // 菜单覆盖的天数，以及重复主料和缺少用时各扣多少分
 var WEEK_LENGTH = 7;
+var DEFAULT_DINNER_TIME = "18:30";
+var MINUTES_IN_DAY = 1440;
+var DINNER_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 var MENU_REPEAT_PENALTY = 13;
 var MENU_MISSING_TIME_PENALTY = 9;
 var DAY_NAMES = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
@@ -79,6 +83,12 @@ function addRecipeNeeds(totals, recipe, servings) {
       totals[key] = { id: key, name: item.name, grams: 0, notes: [] };
     }
     var row = totals[key];
+    if (!row.sources) {
+      row.sources = [];
+    }
+    if (!row.sources.includes(recipe.name)) {
+      row.sources.push(recipe.name);
+    }
     if (Number(item.grams) > 0) {
       var grams = scaleIngredientGrams(item.grams, recipe.baseServings, servings);
       row.grams = row.grams + grams;
@@ -89,12 +99,17 @@ function addRecipeNeeds(totals, recipe, servings) {
   }
 }
 
+/* 需求变化后旧的采购勾选不能沿用 */
+function purchaseKey(row) {
+  return row.id + "/" + row.missing + "/" + row.notes.join("|");
+}
+
 /* 先合并全部菜谱再扣一次库存，未量化的食材单独提示核对 */
 function buildShoppingList(meals, stock) {
   var totals = Object.create(null);
   for (var index = 0; index < meals.length; index = index + 1) {
     var meal = meals[index];
-    if (meal.recipe) {
+    if (meal.recipe && !meal.done) {
       addRecipeNeeds(totals, meal.recipe, meal.servings);
     }
   }
@@ -103,35 +118,46 @@ function buildShoppingList(meals, stock) {
   for (var position = 0; position < ids.length; position = position + 1) {
     var row = totals[ids[position]];
     var available = stock[row.id] || 0;
-    var missing = Math.ceil(row.grams - available);
+    var gap = Math.round((row.grams - available) * 100) / 100;
+    var missing = Math.ceil(gap);
     if (missing <= 0 && row.notes.length === 0) {
       continue;
     }
     row.missing = Math.max(0, missing);
     row.available = available;
-    row.checkKey = row.id + "/" + row.missing + "/" + row.notes.join("|");
+    row.checkKey = purchaseKey(row);
     result.push(row);
   }
   return result;
 }
 
-/* 统计已有的非常备食材种类，数量不足时在购物清单中另算差额 */
-function stockMatch(recipe, stock) {
-  var seen = Object.create(null);
+/* 库存不足也能显示命中的食材，但只有分量足够才记作备齐 */
+function stockMatch(recipe, stock, servings) {
+  var needs = Object.create(null);
+  addRecipeNeeds(needs, recipe, servings);
   var found = 0;
+  var enough = 0;
   var total = 0;
-  for (var index = 0; index < recipe.ingredients.length; index = index + 1) {
-    var key = pantryKey(recipe.ingredients[index]);
-    if (seen[key] || STAPLE_IDS.indexOf(key) >= 0) {
+  var coverage = 0;
+  for (var key of Object.keys(needs)) {
+    if (STAPLE_IDS.includes(key)) {
       continue;
     }
-    seen[key] = true;
     total = total + 1;
-    if (stock[key] > 0) {
+    var grams = stock[key] || 0;
+    var need = needs[key];
+    if (grams > 0) {
       found = found + 1;
     }
+    if (need.notes.length || !need.grams) {
+      continue;
+    }
+    coverage = coverage + Math.min(1, grams / need.grams);
+    if (grams >= need.grams) {
+      enough = enough + 1;
+    }
   }
-  return { found: found, total: total };
+  return { found: found, total: total, enough: enough, coverage: coverage };
 }
 
 /* 尽量每天换一种主料，原始食材表中缺少主料标记时取第一项 */
@@ -148,14 +174,28 @@ function mainFoodKey(recipe) {
   return recipe.name;
 }
 
+/* 规划只在副本上预留食材，实际库存等用户出锅确认后才扣除 */
+function reserveIngredients(available, recipe, servings) {
+  if (!available) {
+    return;
+  }
+  var needs = Object.create(null);
+  addRecipeNeeds(needs, recipe, servings);
+  for (var key of Object.keys(needs)) {
+    if (available[key]) {
+      available[key] = Math.max(0, available[key] - needs[key].grams);
+    }
+  }
+}
+
 /* 根据当天预算和已安排的主料，从可跟做的家常菜中选一道 */
-function chooseDinner(entries, names, mainFoods, budget) {
+function chooseDinner(entries, names, mainFoods, budget, available, servings) {
   var best = null;
   var bestScore = -Infinity;
   for (var index = 0; index < entries.length; index = index + 1) {
     var entry = entries[index];
     var recipe = entry.recipe;
-    if (names.has(recipe.name) || !canRecommendRecipe(recipe)) {
+    if (names.has(recipeBaseTitle(recipe.name)) || !canRecommendRecipe(recipe)) {
       continue;
     }
     if (entry.hasPriceEstimate && entry.estimatedYuan > budget) {
@@ -167,6 +207,11 @@ function chooseDinner(entries, names, mainFoods, budget) {
     var key = mainFoodKey(recipe);
     var repeats = mainFoods[key] || 0;
     var score = entry.totalScore - repeats * MENU_REPEAT_PENALTY;
+    if (available && entry.stockPoints) {
+      // 首页用的是整份冰箱库存，补菜单时换成已预留之后的余量
+      var remaining = stockMatch(recipe, available, servings);
+      score = score - entry.stockPoints + stockPoints(remaining);
+    }
     if (!recipe.cookMinutes) {
       score = score - MENU_MISSING_TIME_PENALTY;
     }
@@ -179,16 +224,23 @@ function chooseDinner(entries, names, mainFoods, budget) {
 }
 
 /* 只补齐本周空白日期，不改动已选菜品 */
-function suggestWeek(entries, days, meals, servings, budget) {
+function suggestWeek(entries, days, meals, servings, budget, stock) {
+  var available = null;
+  if (stock) {
+    available = Object.assign(Object.create(null), stock);
+  }
   var names = new Set();
   var occupied = new Set();
   var mainFoods = Object.create(null);
   var additions = [];
   for (var index = 0; index < meals.length; index = index + 1) {
     var meal = meals[index];
-    names.add(meal.name);
+    names.add(recipeBaseTitle(meal.name));
     occupied.add(meal.date);
     if (meal.recipe) {
+      if (!meal.done) {
+        reserveIngredients(available, meal.recipe, meal.servings);
+      }
       var key = mainFoodKey(meal.recipe);
       mainFoods[key] = (mainFoods[key] || 0) + 1;
     }
@@ -198,11 +250,12 @@ function suggestWeek(entries, days, meals, servings, budget) {
     if (occupied.has(dayKey)) {
       continue;
     }
-    var dish = chooseDinner(entries, names, mainFoods, budget);
+    var dish = chooseDinner(entries, names, mainFoods, budget, available, servings);
     if (!dish) {
       break;
     }
-    names.add(dish.name);
+    reserveIngredients(available, dish, servings);
+    names.add(recipeBaseTitle(dish.name));
     var food = mainFoodKey(dish);
     mainFoods[food] = (mainFoods[food] || 0) + 1;
     additions.push({ date: dayKey, recipeId: dish.id, name: dish.name, servings: servings });
@@ -210,28 +263,69 @@ function suggestWeek(entries, days, meals, servings, budget) {
   return additions;
 }
 
-/* 按每道菜的总时长倒推开做时间，未知时长的菜只列出备料提示 */
-function buildParallelSchedule(meals, dinnerTime) {
+/* 每天的开饭时间各自保存在本机，清空输入或旧值损坏时恢复常用时间 */
+function dinnerForDay(settings, date) {
+  var saved = settings[date];
+  if (!saved || !DINNER_TIME_PATTERN.test(saved.time)) {
+    return { time: DEFAULT_DINNER_TIME, singlePot: false };
+  }
+  return { time: saved.time, singlePot: saved.singlePot === true };
+}
+
+/* 按本地日历计算提醒时刻，让系统处理月末和跨年 */
+function mealStartTime(date, minute) {
+  if (!validMealDate(date)) {
+    return 0;
+  }
+  var parts = date.split("-");
+  var time = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 0, minute);
+  return time.getTime();
+}
+
+/* 处理跨午夜和提前数天备料的时间，确保分钟始终在当天范围内 */
+function kitchenClockLabel(start) {
+  var prefix = "";
+  var days = Math.floor(start / MINUTES_IN_DAY);
+  if (days === -1) {
+    prefix = "前一天 ";
+  } else if (days < -1) {
+    prefix = "提前 " + Math.abs(days) + " 天 ";
+  }
+  var local = start - days * MINUTES_IN_DAY;
+  var hours = Math.floor(local / 60);
+  return prefix + String(hours).padStart(2, "0") + ":" + String(local % 60).padStart(2, "0");
+}
+
+/* 一口锅时让耗时短的菜最后出锅，多口锅时每道菜分别倒推开做时间 */
+function buildParallelSchedule(meals, dinnerTime, singlePot) {
+  var tasks = [];
+  if (!DINNER_TIME_PATTERN.test(dinnerTime)) {
+    return tasks;
+  }
   var clock = dinnerTime.split(":");
   var finish = Number(clock[0]) * 60 + Number(clock[1]);
-  var tasks = [];
-  for (var index = 0; index < meals.length; index = index + 1) {
-    var meal = meals[index];
-    var label = "用时待确认";
-    var minutes = Number(meal.recipe.cookMinutes);
-    if (minutes > 0 && Number.isFinite(finish)) {
-      var start = finish - minutes;
-      var prefix = "";
-      if (start < 0) {
-        prefix = "前一天 ";
-        start = start + 1440;
-      }
-      var hours = Math.floor(start / 60);
-      label = prefix + String(hours).padStart(2, "0") + ":" + String(start % 60).padStart(2, "0");
+  for (var meal of meals) {
+    if (!meal.recipe || meal.done) {
+      continue;
     }
-    tasks.push({ meal: meal, label: label, minutes: minutes });
+    var minutes = Number(meal.recipe.cookMinutes);
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      minutes = 0;
+    }
+    tasks.push({ meal: meal, label: "用时待确认", minutes: Math.ceil(minutes) });
   }
   tasks.sort(compareCookingTime);
+  for (var index = tasks.length - 1; index >= 0; index = index - 1) {
+    var task = tasks[index];
+    if (task.minutes) {
+      var start = finish - task.minutes;
+      task.label = kitchenClockLabel(start);
+      task.startsAt = mealStartTime(task.meal.date, start);
+      if (singlePot) {
+        finish = start;
+      }
+    }
+  }
   return tasks;
 }
 

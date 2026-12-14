@@ -255,6 +255,11 @@ function markRecommendations(ranked, preferences) {
   }
 }
 
+/* 推荐列表和七天菜单按同一套克重覆盖比例给库存加分 */
+function stockPoints(match) {
+  return RANKING.stockBonus * rankFraction(match.coverage, match.total);
+}
+
 /* 稳定排序让同分的菜保留原始次序 */
 function compareRankedRecipes(left, right) {
   return right.totalScore - left.totalScore;
@@ -288,10 +293,10 @@ function rankRecipesForUser(recipes, profile, prices, filter, preferences) {
     var cost = estimateRecipeCost(dish, prices, servings);
     var score = baseRank(cost, dish.difficulty, options.skill, taste);
     var reason = "";
-    var match = { found: 0, total: 0 };
+    var match = { found: 0, total: 0, enough: 0, coverage: 0 };
     if (hasStock) {
-      match = stockMatch(dish, stock);
-      score = score + RANKING.stockBonus * rankFraction(match.found, match.total);
+      match = stockMatch(dish, stock, servings);
+      score = score + stockPoints(match);
     }
     if (followsInterests(profile) && recent.includes(dish.id)) {
       score = score - RANKING.recentPenalty;
@@ -314,7 +319,7 @@ function rankRecipesForUser(recipes, profile, prices, filter, preferences) {
     }
     result.push({
       recipe: dish, totalScore: Math.round(score), goalReason: reason, tasteMatch: taste,
-      interestPoints: interestPoints,
+      stockPoints: stockPoints(match), interestPoints: interestPoints,
       estimatedYuan: cost.estimatedYuan, hasPriceEstimate: cost.hasPriceEstimate,
       averageDeltaPercent: cost.averageDeltaPercent, stockMatch: match
     });

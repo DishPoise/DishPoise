@@ -337,6 +337,177 @@
   opacity: .6;
 }
 
+/* 入口只在今天有安排时补一行，点日期可以继续查看当天清单 */
+.today-menu-link,
+.kitchen-heading,
+.pot-switch,
+.dish-gap,
+.kitchen-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.today-menu-link,
+.kitchen-links button,
+.menu-scopes button,
+.menu-option {
+  background: transparent;
+  border: none;
+  color: var(--leaf);
+  font-size: 14px;
+  min-height: 42px;
+}
+
+.today-menu-link {
+  padding: 0 var(--gutter);
+  width: 100%;
+  font-weight: 600;
+}
+
+.kitchen-heading {
+  min-height: 44px;
+}
+
+.kitchen-heading h3 {
+  margin: 0;
+  font-family: var(--book);
+  font-size: 18px;
+}
+
+.kitchen-heading small,
+.menu-budget,
+.menu-option small {
+  color: var(--zw-ink-sub);
+  font: 400 12px/1.6 sans-serif;
+}
+
+.menu-budget {
+  margin: 8px 0 12px;
+}
+
+.kitchen-links {
+  margin: 8px 0 14px;
+  border-block: 1px solid var(--zw-border);
+}
+
+.kitchen-links button {
+  flex: 1;
+  font-weight: 600;
+}
+
+.kitchen-links button:disabled {
+  opacity: .5;
+}
+
+.kitchen-links button + button {
+  border-left: 1px solid var(--zw-border);
+}
+
+.menu-picker {
+  margin: 6px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--zw-border);
+}
+
+.menu-picker input {
+  width: 100%;
+  border: 0;
+  background: var(--zw-warm-tint);
+  border-radius: 8px;
+  color: var(--zw-ink);
+  padding: 12px;
+  font-size: 15px;
+}
+
+.menu-scopes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.menu-scopes button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.menu-option {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 22px;
+  width: 100%;
+  padding: 7px 0;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  color: var(--zw-ink);
+}
+
+.menu-option img {
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.menu-option small {
+  display: block;
+  margin-top: 3px;
+}
+
+.menu-option .van-icon,
+.menu-budget.over-budget {
+  color: var(--action-orange);
+}
+
+.week-dates button {
+  position: relative;
+}
+
+.day-mark {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pot-switch {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.schedule-task strong,
+.purchase strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  max-width: 34%;
+}
+
+.schedule-task strong {
+  color: var(--leaf);
+  text-align: left;
+}
+
+.dish-stock {
+  color: var(--leaf);
+  padding: 6px 0;
+  font-size: 14px;
+}
+
+.dish-stock summary {
+  padding-block: 6px;
+}
+
+.dish-gap {
+  color: var(--zw-ink-sub);
+  padding: 6px 0;
+  font-size: 13px;
+}
+
 /* 专注跟做在小屏上仍允许长步骤上下滚动 */
 .focus-screen {
   height: 100%;

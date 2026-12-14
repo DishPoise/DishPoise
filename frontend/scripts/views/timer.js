@@ -250,7 +250,7 @@ function createTimerView() {
 
   /* 保存操作后的快照，每秒更新界面时无需重复写入 */
   function saveTimers() {
-    writeStoredJson(KITCHEN_KEYS.timers, this.timers);
+    return writeStoredJson(KITCHEN_KEYS.timers, this.timers);
   }
 
   /* 逐个检查结束时间，多个任务到点时通过列表查看 */
@@ -310,6 +310,7 @@ function createTimerView() {
         return;
       }
       var task = createStepTimer(this.activeRecipe, this.currentStepIndex, this.timers);
+      task.cookingDate = this.cookingDate;
       this.timers.push(task);
       this.saveTimers();
       scheduleReminder(task);
@@ -336,8 +337,12 @@ function createTimerView() {
       vant.showToast("菜谱未加载或已移除");
       return;
     }
+    if (timer.mealDate) {
+      this.startRemindedMeal(timer);
+      return;
+    }
     this.timerListOpen = false;
-    this.handleOpenRecipe(timer.recipeId);
+    this.handleOpenRecipe(timer.recipeId, timer.cookingDate);
     this.currentStepIndex = timer.stepIndex;
   }
 

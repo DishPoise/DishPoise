@@ -2,6 +2,7 @@
 function createNavigationView() {
   var splashAutoHideMs = 850;
   var splashLeaveAnimMs = 360;
+  var splashFirstFrame = null;
   var splashAutoTimerId = null;
   var splashHideTimerId = null;
   var backListener = null;
@@ -54,6 +55,10 @@ function createNavigationView() {
    * 清除开屏残留定时器，避免重播时相互打架
    */
   function clearSplashTimers() {
+    if (splashFirstFrame !== null) {
+      window.cancelAnimationFrame(splashFirstFrame);
+      splashFirstFrame = null;
+    }
     if (splashAutoTimerId !== null) {
       window.clearTimeout(splashAutoTimerId);
       splashAutoTimerId = null;
@@ -86,7 +91,14 @@ function createNavigationView() {
     clearSplashTimers();
     this.splashLeaving = false;
     this.showSplash = true;
-    splashAutoTimerId = window.setTimeout(this.handleDismissSplash, splashAutoHideMs);
+    var page = this;
+    splashFirstFrame = window.requestAnimationFrame(startVisibleTime);
+
+    /* 先让页面完成布局，避免加载离线库时耗掉动画展示时间 */
+    function startVisibleTime() {
+      splashFirstFrame = null;
+      splashAutoTimerId = window.setTimeout(page.handleDismissSplash, splashAutoHideMs);
+    }
   }
 
   /* Android 返回键优先关闭最上层操作，停留在首页时才将应用切到后台 */

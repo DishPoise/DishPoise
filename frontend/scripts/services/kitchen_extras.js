@@ -130,6 +130,8 @@ function applyKitchenExtras(page, source, switched) {
     page.kitchenOpen = false;
     page.foodName = "";
     page.pendingDish = null;
+    page.cookingDate = "";
+    page.choosingMeal = false;
     page.showScanPopup = false;
     page.fridgeOnly = false;
   }
