@@ -7,12 +7,16 @@ function createAccountView() {
   function createAccountState() {
     return {
       accountConfigured: false,
+      offlineKitchenOpen: false,
       authBusy: false
     };
   }
 
   /* 只有已登录的厨房账号才能使用云端创作 */
   async function useCloudCreation(body, controller) {
+    if (this.offlineKitchenOpen) {
+      throw new Error("联网确认账号后即可创作");
+    }
     if (!cloud || !this.accountState.isLoggedIn) {
       throw new Error("登录后即可创作，也可以使用离线试配");
     }
@@ -30,7 +34,13 @@ function createAccountView() {
     this.accountState.username = info.username;
     this.accountState.bio = info.bio;
     this.accountState.isLoggedIn = true;
-    this.joinKitchen(info.id, cloud.kitchen);
+    var sameOwner = this.offlineKitchenOpen && activeKitchen && activeKitchen.owner === info.id;
+    this.offlineKitchenOpen = false;
+    if (sameOwner) {
+      this.syncKitchenNow();
+    } else {
+      this.joinKitchen(info.id, cloud.kitchen);
+    }
     this.authForm.username = "";
     this.authForm.nickname = "";
     reconnect = false;
@@ -42,6 +52,7 @@ function createAccountView() {
       cloud = createCloudAccount();
       this.accountConfigured = true;
       window.addEventListener("online", this.reconnectAccount);
+      document.addEventListener("visibilitychange", this.reconnectAccount);
       this.restoreAccount();
     } catch (error) {
       this.accountConfigured = false;
@@ -50,29 +61,91 @@ function createAccountView() {
 
   /* 仅在上一次会话核对因网络中断而失败时恢复 */
   function reconnectAccount() {
-    if (reconnect && !this.authBusy && !this.accountState.isLoggedIn) {
+    if (document.hidden || navigator.onLine === false) {
+      return;
+    }
+    if (reconnect && !this.authBusy && (!this.accountState.isLoggedIn || this.offlineKitchenOpen)) {
       this.restoreAccount();
     }
+  }
+
+  /* 手动同步时先恢复已验证的身份，再交给正常的同步流程 */
+  function requestKitchenSync() {
+    if (this.offlineKitchenOpen) {
+      this.restoreAccount();
+      return;
+    }
+    this.syncKitchenNow();
   }
 
   /* 卸载页面时停止监听网络变化 */
   function unmountAccount() {
     window.removeEventListener("online", this.reconnectAccount);
+    document.removeEventListener("visibilitychange", this.reconnectAccount);
   }
 
-  /* 刷新应用时向数据库确认这次登录是否仍有效 */
+  /* 启动离线时使用已有账号缓存，重新联网后才开启云端操作 */
+  async function showOfflineKitchen() {
+    if (this.offlineKitchenOpen) {
+      return true;
+    }
+    var info = await cloud.offlineKitchen();
+    if (!info) {
+      return false;
+    }
+    this.offlineKitchenOpen = true;
+    this.joinKitchen(info.id, cloud.kitchen);
+    if (!this.kitchenEnabled) {
+      this.offlineKitchenOpen = false;
+      return false;
+    }
+    this.accountState.username = info.username;
+    this.accountState.nickname = info.nickname;
+    this.accountState.bio = info.bio;
+    this.accountState.isLoggedIn = true;
+    reconnect = true;
+    return true;
+  }
+
+  /* 身份被撤销或已退出时切回访客，保留原账号的本机存档 */
+  function showGuest() {
+    this.leaveKitchen();
+    this.offlineKitchenOpen = false;
+    this.accountState = loadUserAccountState();
+    this.currentServings = this.accountState.defaultServings;
+    reconnect = false;
+  }
+
+  /* 断网可以打开缓存，服务器明确拒绝会话时不能以离线身份继续访问 */
   async function restoreAccount() {
-    if (!this.accountConfigured) {
+    if (!this.accountConfigured || this.authBusy) {
       return;
     }
     this.authBusy = true;
     try {
+      if (navigator.onLine === false && await showOfflineKitchen.call(this)) {
+        return;
+      }
       var info = await cloud.restore();
       if (info) {
         this.useAccount(info);
+      } else if (this.offlineKitchenOpen) {
+        showGuest.call(this);
       }
     } catch (error) {
-      reconnect = error.status !== 401;
+      if (error.status === 401) {
+        showGuest.call(this);
+      } else {
+        reconnect = true;
+        try {
+          if (await showOfflineKitchen.call(this)) {
+            return;
+          }
+        } catch (unreadable) {
+          vant.showToast("暂时无法打开本机厨房，请联网后重试");
+          return;
+        }
+      }
       vant.showToast(error.message || "暂时无法恢复登录");
     } finally {
       this.authBusy = false;
@@ -135,8 +208,11 @@ function createAccountView() {
   }
 
   /* 昵称和签名由登录服务保存，其他设置走独立的同步开关 */
-  async function saveOnlineProfile() {
-    var details = { nickname: this.accountState.nickname, bio: this.accountState.bio };
+  async function saveOnlineProfile(next) {
+    if (this.offlineKitchenOpen) {
+      throw new Error("修改昵称或签名需要联网");
+    }
+    var details = { nickname: next.nickname, bio: next.bio };
     try {
       await cloud.save(details);
     } catch (error) {
@@ -159,9 +235,7 @@ function createAccountView() {
     try {
       await this.flushKitchen();
       await cloud.logout();
-      this.leaveKitchen();
-      this.accountState = loadUserAccountState();
-      this.currentServings = this.accountState.defaultServings;
+      showGuest.call(this);
       this.authTabMode = "login";
       vant.showToast("已退出登录");
     } catch (error) {
@@ -185,6 +259,7 @@ function createAccountView() {
       useCloudCreation: useCloudCreation,
       useAccount: useAccount,
       restoreAccount: restoreAccount,
+      requestKitchenSync: requestKitchenSync,
       reconnectAccount: reconnectAccount,
       openAccountSettings: openAccountSettings,
       saveOnlineProfile: saveOnlineProfile,

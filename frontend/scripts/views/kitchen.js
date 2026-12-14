@@ -12,7 +12,7 @@ function createKitchenView() {
     return {
       kitchenOpen: false,
       kitchenTab: "stock",
-      stock: readStoredJson(KITCHEN_KEYS.stock) || [],
+      stock: stockByForm(readStoredJson(KITCHEN_KEYS.stock) || []),
       plan: readStoredJson(KITCHEN_KEYS.plan) || [],
       checks: readStoredJson(KITCHEN_KEYS.checks) || {},
       foodName: "",
@@ -43,6 +43,9 @@ function createKitchenView() {
       fallback = {};
     }
     this[field] = clonePlainData(source[field] || fallback);
+    if (field === "stock") {
+      this.stock = stockByForm(this.stock);
+    }
     vant.showToast("本次修改未保存，请检查数据或本机空间");
     return false;
   }
@@ -71,7 +74,7 @@ function createKitchenView() {
   /* 点选常用食材时带回已有数量，防止误用默认克重覆盖库存 */
   function selectFood(food) {
     this.foodName = food.name;
-    this.foodGrams = this.stockIndex[food.id] || defaultGrams;
+    this.foodGrams = this.stockIndex[kitchenIngredientId(food.name)] || defaultGrams;
   }
 
   /* 结束冰箱反查，恢复完整推荐列表 */
@@ -269,7 +272,7 @@ function createKitchenView() {
   function fillWeek() {
     var additions = suggestWeek(
       this.baseRanking.entries, this.days, this.timedMeals,
-      this.currentServings, this.accountState.dailyBudgetYuan, this.stockIndex
+      this.accountState.defaultServings, this.accountState.dailyBudgetYuan, this.stockIndex
     );
     if (!additions.length) {
       vant.showToast("没有可补充的菜单");

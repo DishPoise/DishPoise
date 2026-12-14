@@ -183,6 +183,10 @@ function createKitchenSyncView() {
     if (!session || session !== activeKitchen) {
       return;
     }
+    if (this.offlineKitchenOpen) {
+      this.kitchenMessage = "本机厨房 · 联网确认账号后同步";
+      return;
+    }
     if (this.kitchenPaused) {
       this.kitchenMessage = "同步已暂停";
       return;

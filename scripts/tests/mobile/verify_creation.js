@@ -218,6 +218,7 @@ async function checkPhone(browser, serveLocal, loaded) {
   var calls = 0;
   var checks = 0;
   var unlimited = false;
+  var remaining = 5;
 
   /* 只有生成请求使用调用次数，登录和余量查询不计入 */
   async function cloudResponse(route) {
@@ -230,7 +231,7 @@ async function checkPhone(browser, serveLocal, loaded) {
         await route.fulfill({ json: { remaining: 0, unlimited: true } });
         return;
       }
-      await route.fulfill({ json: { remaining: 5 } });
+      await route.fulfill({ json: { remaining: remaining } });
       return;
     }
     assert.deepEqual(body.ingredients, ["香菇", "鸡蛋"]);
@@ -267,6 +268,25 @@ async function checkPhone(browser, serveLocal, loaded) {
   await target.getByText(/今天还可创作 5 道/).waitFor();
   assert.equal(checks, 1);
   assert.equal(calls, 0);
+
+  // 多选时先核对最新余量，额度不足或取消确认都不应发起模型请求
+  const cantonese = target.getByText("粤菜", { exact: true });
+  const jiangsu = target.getByText("苏菜", { exact: true });
+  await cantonese.click();
+  await jiangsu.click();
+  remaining = 1;
+  await generate.click();
+  await target.getByText(/请减少菜系/).waitFor();
+  assert.equal(calls, 0);
+  remaining = 5;
+  await generate.click();
+  const dialog = page.locator(".van-dialog");
+  await dialog.getByText(/本次最多用 2 次/).waitFor();
+  await dialog.getByText("重新选择").click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(calls, 0);
+  await cantonese.click();
+  await jiangsu.click();
   await generate.click();
   await target.getByText(/这次不扣次数/).waitFor();
   assert.equal(calls, 1);
@@ -281,6 +301,15 @@ async function checkPhone(browser, serveLocal, loaded) {
   await page.locator(".van-tabbar-item").nth(1).click();
   await target.getByText("创作次数不限").waitFor();
   assert.equal(await target.getByText(/今天的名额已用完/).count(), 0);
+  await cantonese.click();
+  await jiangsu.click();
+  await generate.click();
+  await dialog.getByText(/创作次数不限，将依次请求 2 道/).waitFor();
+  await dialog.getByText("重新选择").click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(calls, 2);
+  await cantonese.click();
+  await jiangsu.click();
   await generate.click();
   await page.locator(".dish-headline h1").filter({ hasText: "家常香菇炒蛋" }).waitFor();
   var ids = await page.evaluate(tutorialIds);

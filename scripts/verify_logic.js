@@ -3,6 +3,7 @@
 var fs = require("fs");
 var path = require("path");
 var vm = require("vm");
+var verifyReleaseFixes = require("./tests/logic/verify_release_fixes");
 var verifyFoodData = require("./tests/logic/verify_food_data");
 var verifyCore = require("./tests/logic/verify_core");
 var verifyMotion = require("./tests/logic/verify_motion");
@@ -564,6 +565,7 @@ function runAllVerifications() {
   verifyMarkdownLogic(ctx);
   verifyMarketView(ctx);
   verifyFoodData(ctx);
+  verifyReleaseFixes(ctx);
   verifyShopping(ctx);
   verifyKitchenFlowLogic(ctx);
   verifyDinnerRanking(ctx);

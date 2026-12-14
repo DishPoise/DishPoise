@@ -118,7 +118,7 @@ function applyKitchenExtras(page, source, switched) {
     page.currentServings = settings.defaultServings;
   }
   page.autoTutorial = settings.autoTutorial;
-  page.stock = data.stock || [];
+  page.stock = stockByForm(data.stock || []);
   page.plan = data.plan || [];
   page.checks = data.checks || {};
   page.dishNotes = data.notes || {};

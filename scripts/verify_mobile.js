@@ -10,6 +10,7 @@ const verifyMarkdown = require("./tests/mobile/verify_markdown");
 const verifyKitchenSync = require("./tests/mobile/verify_kitchen_sync");
 const verifyKitchenFlow = require("./tests/mobile/verify_kitchen_flow");
 const verifyIndependent = require("./tests/mobile/verify_independent");
+const verifyReleaseFixes = require("./tests/mobile/verify_release_fixes");
 const verifyFoodData = require("./tests/mobile/verify_food_data");
 const verifyTransitions = require("./tests/mobile/verify_transitions");
 const assert = require("node:assert/strict");
@@ -690,6 +691,7 @@ async function checkOldTomatoRecipe(page) {
 async function verifyMobile() {
   const browser = await playwright.chromium.launch({ channel: browserChannel, headless: true });
   try {
+    await verifyReleaseFixes(browser, serveLocal, loaded);
     await verifyFoodData(browser, serveLocal, loaded);
     await verifyTransitions(browser, serveLocal, loaded);
     const page = await browser.newPage({ hasTouch: true, isMobile: true });

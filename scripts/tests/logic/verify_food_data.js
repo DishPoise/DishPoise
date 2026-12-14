@@ -6,11 +6,16 @@ function checkCoverage(app) {
   const prices = app.MARKET_PRICES_LIST;
   assert.ok(Object.keys(app.NUTRITION_PER_100G).length >= 305);
   let priced = 0;
+  let subtotals = 0;
   let complete = 0;
   let partial = 0;
   for (const entry of entries) {
     const recipe = entry.recipe;
     const cost = app.estimateRecipeCost(recipe, prices, 2);
+    if (cost.subtotal) {
+      subtotals = subtotals + 1;
+      assert.equal(cost.hasPriceEstimate, false);
+    }
     if (cost.hasPriceEstimate) {
       assert.ok(cost.estimatedYuan > 0 && Number.isFinite(cost.estimatedYuan), recipe.name);
       priced = priced + 1;
@@ -26,8 +31,8 @@ function checkCoverage(app) {
       partial = partial + 1;
     }
   }
-  assert.ok(priced >= 100 && complete >= 200, "请检查是否丢失了报价或营养记录");
-  console.log("菜谱", entries.length, "可估价", priced, "完整营养", complete, "仅小计", partial);
+  assert.ok(priced >= 83 && priced + subtotals >= 100 && complete >= 200, "请检查是否丢失了报价或营养记录");
+  console.log("菜谱", entries.length, "可估价", priced, "仅已知价格", subtotals, "完整营养", complete, "仅小计", partial);
 }
 
 /* 验证同城优先、缺项补价、用户覆盖及清单金额的一致性 */

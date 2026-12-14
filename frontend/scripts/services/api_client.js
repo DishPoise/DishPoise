@@ -17,6 +17,15 @@ function getAndroidBridge() {
   return bridge;
 }
 
+/* 没有独立搜谱服务时使用设备内的相似菜谱匹配，云端创作走独立接口 */
+function hasOnlineSearch() {
+  var bridge = getAndroidBridge();
+  if (bridge) {
+    return API_CONFIG.androidBaseUrl.startsWith("https://") && bridge.isPluginAvailable("CapacitorHttp");
+  }
+  return Boolean(window.location && window.location.protocol !== "file:");
+}
+
 /* 发送 JSON 请求，onResult 收到成功数据或表示服务不可用的空值 */
 function requestApiJson(method, path, body, onResult) {
   var bridge = getAndroidBridge();

@@ -24,6 +24,47 @@ var STAPLE_IDS = ["salt", "cooking_oil", "sugar", "soy_sauce", "vinegar", "water
 /* 库存换算保留两位小数，避免多次扣减产生浮点尾差 */
 var STOCK_PRECISION = 100;
 var unknownFoodNames = new Map();
+// 同一原料加工前后重量会变，库存、菜单和采购都按称重时的状态匹配
+var FOOD_FORMS = {
+  生米: "rice", 大米: "rice", 粳米: "rice", 白米饭: "cooked_rice", 米饭: "cooked_rice",
+  熟米饭: "cooked_rice", 剩米饭: "cooked_rice", 隔夜饭: "cooked_rice", 隔夜米饭: "cooked_rice",
+  糙米: "brown_rice", 糙米饭: "cooked_brown_rice", 熟糙米饭: "cooked_brown_rice",
+  藜麦: "quinoa", 熟藜麦: "cooked_quinoa", 干木耳: "dry_wood_ear", 干黑木耳: "dry_wood_ear",
+  水发木耳: "wood_ear", 泡发木耳: "wood_ear", 鲜木耳: "wood_ear",
+  干香菇: "dry_shiitake", 鲜香菇: "shiitake", 水发香菇: "soaked_shiitake",
+  银耳: "tremella", 干银耳: "tremella", 泡发银耳: "soaked_tremella", 水发银耳: "soaked_tremella",
+  干腐竹: "yuba", 泡发腐竹: "soaked_yuba", 水发腐竹: "soaked_yuba",
+  干海带: "dry_kelp", 鲜海带: "kelp", 水发海带: "soaked_kelp", 泡发海带: "soaked_kelp",
+  千张: "tofu_sheets", 百叶: "tofu_sheets", 千张结: "tofu_sheets", 豆腐皮: "tofu_skin",
+  干面条: "noodles", 挂面: "noodles", 鲜面条: "fresh_noodles", 熟面条: "cooked_noodles",
+  马苏里拉芝士: "mozzarella", 马苏里拉奶酪: "mozzarella"
+};
+
+/* 旧记录可能有相同编号，但名称仍能区分干湿状态 */
+function foodForm(name) {
+  if (Object.prototype.hasOwnProperty.call(FOOD_FORMS, name)) {
+    return FOOD_FORMS[name];
+  }
+  return "";
+}
+
+/* 读取时合并旧的同义名称，保留原始存档直到用户实际修改库存 */
+function stockByForm(rows) {
+  var result = [];
+  var indexed = new Map();
+  for (var item of rows) {
+    var id = foodForm(item.name) || item.id;
+    var previous = indexed.get(id);
+    if (previous) {
+      previous.grams = roundStockGrams(previous.grams + item.grams);
+    } else {
+      var row = Object.assign({}, item, { id: id });
+      indexed.set(id, row);
+      result.push(row);
+    }
+  }
+  return result;
+}
 
 /* 库存和缺口都按同一精度四舍五入 */
 function roundStockGrams(grams) {
@@ -54,7 +95,7 @@ function kitchenIngredientId(name) {
   if (unknownFoodNames.has(clean)) {
     return unknownFoodNames.get(clean);
   }
-  var knownId = resolveIngredientIdByName(clean, 0);
+  var knownId = foodForm(clean) || resolveIngredientIdByName(clean, 0);
   if (knownId === "custom_ing_0") {
     knownId = "name_" + clean;
   }
@@ -64,6 +105,10 @@ function kitchenIngredientId(name) {
 
 /* 来源中的未知编号只在原菜谱内部有效，跨菜谱时使用名称 */
 function pantryKey(item) {
+  var form = foodForm(item.name);
+  if (form) {
+    return form;
+  }
   if (!item.id || item.id.startsWith("custom_ing_") || item.id.startsWith("ing_")) {
     return kitchenIngredientId(item.name);
   }
@@ -75,7 +120,8 @@ function indexStock(stock) {
   var byId = Object.create(null);
   for (var index = 0; index < stock.length; index = index + 1) {
     var item = stock[index];
-    byId[item.id] = item.grams;
+    var id = foodForm(item.name) || item.id;
+    byId[id] = roundStockGrams((byId[id] || 0) + item.grams);
   }
   return byId;
 }
@@ -207,7 +253,7 @@ function chooseDinner(entries, names, mainFoods, budget, available, servings) {
     if (names.has(recipeBaseTitle(recipe.name)) || !canRecommendRecipe(recipe)) {
       continue;
     }
-    if (entry.hasPriceEstimate && entry.estimatedYuan > budget) {
+    if (budget > 0 && (!entry.hasPriceEstimate || entry.estimatedYuan > budget)) {
       continue;
     }
     if (/甜点|饮品|调味|酱料|早餐/.test(recipe.category) || /辅食|宝宝|婴儿/.test(recipe.name)) {

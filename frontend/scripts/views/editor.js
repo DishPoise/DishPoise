@@ -3,6 +3,45 @@ function createEditorView() {
   // 封面缩放宽度按像素计，压缩质量取 0 到 1 之间的数
   var coverMaxWidth = 640;
   var coverQuality = 0.82;
+  var initialForm = "";
+  var confirmingExit = false;
+
+  /* 记录打开后的完整初稿，包含从自创页带过来的内容 */
+  function rememberEditor(open) {
+    initialForm = "";
+    if (open) {
+      initialForm = JSON.stringify(this.editorForm);
+    }
+  }
+
+  /* 遮罩、叉号和系统返回键都要先检查用户是否改过菜谱 */
+  async function mayCloseEditor() {
+    if (confirmingExit) {
+      return false;
+    }
+    var form = this.editorForm;
+    if (initialForm && initialForm !== JSON.stringify(form)) {
+      confirmingExit = true;
+      try {
+        await vant.showConfirmDialog({
+          title: "菜谱还没保存", message: "退出后会丢弃这次修改",
+          cancelButtonText: "继续编辑", confirmButtonText: "放弃修改"
+        });
+      } catch (cancelled) {
+        return false;
+      } finally {
+        confirmingExit = false;
+      }
+    }
+    return form === this.editorForm;
+  }
+
+  /* 系统返回键和弹窗本身使用同一份确认逻辑 */
+  async function closeEditor() {
+    if (await this.mayCloseEditor()) {
+      this.showEditorPopup = false;
+    }
+  }
   var editLabels = { title: "编辑菜谱", action: "编辑", detail: "编辑菜谱" };
   var adaptLabels = { title: "改编为私房菜", action: "改编", detail: "改编私房菜" };
 
@@ -440,36 +479,49 @@ function createEditorView() {
     }
   }
 
-  /* 恢复操作会覆盖个人菜谱，因此先询问用户 */
+  /* 只替换初始菜谱，按确认时的最新列表保留私房菜 */
   function methodRestoreDefaultRecipes() {
     var page = this;
-    var message = "恢复后会删除私房菜和对内置菜谱的修改，继续吗？";
-    if (activeKitchen) {
-      message = "恢复后会删除此账号所有设备上的私房菜，继续吗？";
-    }
+    var owner = activeKitchen;
+    var message = "仅恢复内置菜谱的原始做法，私房菜和收藏会保留";
     confirmChange("恢复内置菜谱", message, "确认恢复", confirmRestoreBuiltin);
 
     /* 复制一份默认菜谱，后续编辑不会修改原始数据 */
     function confirmRestoreBuiltin() {
-      var original = clonePlainData(RECIPES_DATA);
+      if (owner !== activeKitchen) {
+        vant.showToast("厨房已切换，请重新确认");
+        return;
+      }
+      var original = [];
+      for (var dish of page.recipes) {
+        if (!findRecipeInList(RECIPES_DATA, dish.id)) {
+          original.push(dish);
+        }
+      }
+      original = original.concat(clonePlainData(RECIPES_DATA));
       if (!saveUserRecipesList(original)) {
+        vant.showToast("恢复失败，请检查可用空间");
         return;
       }
       page.recipes = original;
-      page.activeRecipeId = page.recipes[0].id;
-      page.currentStepIndex = 0;
+      if (findRecipeInList(RECIPES_DATA, page.activeRecipeId)) {
+        page.currentStepIndex = 0;
+      }
       vant.showToast("已恢复内置精选菜谱");
     }
   }
 
   return {
     data: createEditorState,
+    watch: { showEditorPopup: rememberEditor },
     computed: {
       editorRecipeGuide: computeEditorRecipeGuide,
       editingStudioDraft: editingStudioDraft,
       editorPopupTitle: computeEditorPopupTitle
     },
     methods: {
+      closeEditor: closeEditor,
+      mayCloseEditor: mayCloseEditor,
       isUserEditableRecipe: methodIsUserEditableRecipe,
       canDeleteRecipe: canDeleteRecipe,
       handleOpenCreateRecipe: methodOpenCreateRecipe,

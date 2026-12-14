@@ -1,7 +1,9 @@
 /* 菜价、价签和采购预算共用同一种重量单位 */
 var GRAMS_PER_JIN = 500;
-// 只有配料没有标价时才套用这笔费用，单位为元。主料缺价格就不估总价
+// 每两人份只对少量日常调料摊销，乳制品、坚果、大量用酒等都要有单独报价
 var SEASONING_YUAN = 0.35;
+var SEASONING_GRAMS = 30;
+var SMALL_SEASONING = /^(食用油|花生油|香油|辣椒油|小葱|葱花|生抽|老抽|酱油|料酒|黄酒|香醋|陈醋|白醋|米醋|冰糖|剁椒|干辣椒|小米椒|花椒|八角|桂皮|黑胡椒粉|白胡椒粉|辣椒粉|五香粉|豆瓣酱|黄豆酱|番茄酱|豆豉|蚝油|鱼露|玉米淀粉|红薯淀粉|香菜|干酵母|泡打粉|小苏打|肉桂粉)$/;
 // 同一批报价供整本菜谱重复查询，换城市或重录价签时会生成新数组
 var priceIndexes = new WeakMap();
 
@@ -10,7 +12,15 @@ var EXTRA_PRICE_ITEMS = [
   { id: "shrimp", name: "虾仁", category: "meat" },
   { id: "sea_bass", name: "鲈鱼", category: "meat" },
   { id: "pork_loin", name: "猪里脊", category: "meat" },
-  { id: "chicken_breast", name: "鸡胸肉", category: "meat" }
+  { id: "chicken_breast", name: "鸡胸肉", category: "meat" },
+  { id: "mozzarella", name: "马苏里拉芝士", category: "egg" },
+  { id: "milk", name: "牛奶", category: "egg" },
+  { id: "butter", name: "黄油", category: "egg" },
+  { id: "pork_fat_lean", name: "猪肉末", category: "meat" },
+  { id: "scallion", name: "小葱", category: "veg" },
+  { id: "shiitake", name: "鲜香菇", category: "veg" },
+  { id: "soft_tofu", name: "嫩豆腐", category: "grain" },
+  { id: "cooking_oil", name: "食用油", category: "seasoning" }
 ];
 
 var SCAN_TAG_SAMPLES = [
@@ -135,7 +145,9 @@ function estimateRecipeCost(recipe, marketList, targetServings) {
   var deltaSum = 0;
   var pricedMainCount = 0;
   var pricedWeightedCount = 0;
-  var missingMain = false;
+  var mainKnown = false;
+  var missing = [];
+  var allowance = 0;
   var index = 0;
 
   for (index = 0; index < recipe.ingredients.length; index = index + 1) {
@@ -143,18 +155,12 @@ function estimateRecipeCost(recipe, marketList, targetServings) {
     if (!item) {
       return unavailable;
     }
-    if (!Number.isFinite(Number(item.grams)) || Number(item.grams) <= 0) {
-      if (item.isMain !== false) {
-        missingMain = true;
-      }
+    if (item.id === "water" || /^(清水|凉水|开水|温水|热水|冰块)$/.test(item.name)) {
       continue;
     }
-    var grams = scaleIngredientGrams(
-      item.grams,
-      baseServings,
-      targetServings
-    );
-    if (item.id === "water") {
+    var grams = scaleIngredientGrams(item.grams, baseServings, targetServings);
+    if (grams <= 0) {
+      missing.push(item.name || "未知用料");
       continue;
     }
     var priceRow = findMarketPriceItem(marketFoodId(item), marketList);
@@ -164,23 +170,28 @@ function estimateRecipeCost(recipe, marketList, targetServings) {
       var jinWeight = grams / GRAMS_PER_JIN;
       totalCost = totalCost + jinWeight * priceRow.pricePerJin;
       if (item.isMain) {
+        mainKnown = true;
         if (Number.isFinite(priceRow.changePercent)) {
           deltaSum = deltaSum + priceRow.changePercent;
           pricedMainCount = pricedMainCount + 1;
         }
       }
-    } else if (item.isMain !== false) {
-      missingMain = true;
-    } else if (grams > 0) {
-      /* 仅当食材本身有明确克重时才加入基础调味小额摊销 */
-      totalCost = totalCost + SEASONING_YUAN * targetServings / BASE_SERVINGS_DEFAULT;
+    } else if (item.isMain === false && SMALL_SEASONING.test(item.name) &&
+        grams <= SEASONING_GRAMS * targetServings / BASE_SERVINGS_DEFAULT) {
+      allowance = allowance + SEASONING_YUAN * targetServings / BASE_SERVINGS_DEFAULT;
+    } else {
+      missing.push(item.name || "未知用料");
     }
   }
 
-  if (pricedWeightedCount === 0 || missingMain || !Number.isFinite(totalCost)) {
+  if (missing.length || !pricedWeightedCount || !Number.isFinite(totalCost)) {
+    unavailable.missing = missing;
+    if (mainKnown && totalCost >= 0.01 && Number.isSafeInteger(Math.round(totalCost * 100))) {
+      unavailable.subtotal = Math.round(totalCost * 100) / 100;
+    }
     return unavailable;
   }
-
+  totalCost = totalCost + allowance;
   var averageDelta = 0;
   if (pricedMainCount > 0) {
     averageDelta = Math.round(deltaSum / pricedMainCount);
@@ -192,6 +203,7 @@ function estimateRecipeCost(recipe, marketList, targetServings) {
   }
   return {
     estimatedYuan: roundedCost,
+    seasoningAllowance: allowance,
     hasPriceEstimate: true,
     averageDeltaPercent: averageDelta
   };

@@ -126,6 +126,11 @@ var TASTE_STYLE_PRESETS = [
 ];
 
 var AVOID_INGREDIENT_OPTIONS = CREATION_RULES.avoidOptions;
+// 同一份规则供内置菜、私房菜和自创校验使用，只编译一次
+var AVOID_PATTERNS = new Map();
+for (var avoidOption of AVOID_INGREDIENT_OPTIONS) {
+  AVOID_PATTERNS.set(avoidOption.id, new RegExp(avoidOption.pattern));
+}
 
 var FEEDBACK_TAG_OPTIONS = [
   { id: "just_right", label: "合胃口" },
@@ -173,7 +178,8 @@ function hasAvoidedIngredient(recipe, avoidIds) {
     var avoidIndex = 0;
     for (avoidIndex = 0; avoidIndex < avoidIds.length; avoidIndex = avoidIndex + 1) {
       var avoidId = avoidIds[avoidIndex];
-      if (itemId === avoidId || (avoidGroup && avoidGroup === avoidId)) {
+      var pattern = AVOID_PATTERNS.get(avoidId);
+      if (itemId === avoidId || avoidGroup === avoidId || (pattern && pattern.test(item.name))) {
         return true;
       }
     }

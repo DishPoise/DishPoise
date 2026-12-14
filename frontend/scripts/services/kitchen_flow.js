@@ -78,7 +78,7 @@ function summarizeShopping(rows, checks, scope) {
 
 /* 在副本中累加这次买到的克重。任何一项超过限制都不写入，避免只转入一部分 */
 function receivePurchases(stock, purchases) {
-  var result = clonePlainData(stock);
+  var result = stockByForm(stock);
   for (var row of purchases) {
     if (!Number.isFinite(row.missing) || row.missing <= 0) {
       return null;
@@ -102,8 +102,7 @@ function usedStock(stock, dish, servings) {
   addRecipeNeeds(totals, dish, servings);
   var remaining = [];
   var labels = [];
-  for (var item of stock) {
-    var food = Object.assign({}, item);
+  for (var food of stockByForm(stock)) {
     var need = totals[food.id];
     if (need && need.grams > 0) {
       var used = Math.min(food.grams, need.grams);

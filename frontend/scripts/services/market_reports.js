@@ -13,7 +13,11 @@ for (var marketFood of MARKET_PRICES_LIST) {
 
 /* 价格只按具体食材匹配，避免把熟米饭按生米计价或把虾仁按整虾计价 */
 function marketFoodId(item) {
-  if (["米饭", "熟米饭", "白米饭", "熟糙米饭", "羊排"].includes(item.name)) {
+  var form = foodForm(item.name);
+  if (form) {
+    return form;
+  }
+  if (item.name === "羊排") {
     return "";
   }
   if (Object.prototype.hasOwnProperty.call(PRICE_IDS, item.name)) {

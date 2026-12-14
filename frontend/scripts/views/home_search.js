@@ -16,7 +16,7 @@ function createHomeSearchView() {
     if (containsRecipeRegexSymbol(query)) {
       return parseMealRequest("");
     }
-    return parseMealRequest(query);
+    return parseMealRequest(query, this.modernRecipes);
   }
 
   /* 检查输入是否含有正则符号，普通关键词可以直接查找 */
@@ -24,6 +24,7 @@ function createHomeSearchView() {
     if (/^.*\d+\.\d+\s*(元|块)/.test(query)) {
       query = query.replace(/(\d+)\.(\d+)/g, "$1$2");
     }
+    query = query.replace(/([一-鿿])\+(?=[一-鿿])/g, "$1、");
     var symbols = CATALOG_RULES.regexSymbols;
     for (var index = 0; index < query.length; index = index + 1) {
       if (symbols.indexOf(query[index]) >= 0) {

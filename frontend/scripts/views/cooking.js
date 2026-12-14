@@ -339,6 +339,8 @@ function createCookingView() {
     if (this.activeRecipeId !== found.id) {
       this.activeRecipeId = found.id;
       this.currentStepIndex = 0;
+      this.currentServings = this.accountState.defaultServings;
+      this.prepCheckedMap = {};
     }
     this.activeTab = "cook";
   }
@@ -347,8 +349,13 @@ function createCookingView() {
    * 将当前选择人数保存为家庭默认做菜人数
    */
   function methodSaveDefaultServings() {
-    this.accountState.defaultServings = this.currentServings;
-    saveUserAccountState(this.accountState);
+    var next = clonePlainData(this.accountState);
+    next.defaultServings = this.currentServings;
+    if (!saveUserAccountState(next)) {
+      vant.showToast("默认人数未保存，请检查可用空间");
+      return;
+    }
+    this.accountState = next;
     vant.showToast("已设为默认 " + this.currentServings + " 人份");
   }
 

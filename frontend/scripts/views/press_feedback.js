@@ -5,7 +5,8 @@ var PRESS_CONTROLS = [
   ".van-field__clear", ".van-rate__item", "[data-press-feedback]"
 ].join(", ");
 var INACTIVE_CONTROLS = [
-  ":disabled", "[aria-disabled='true']", "[aria-readonly='true']", ".van-button--disabled",
+  // 遮罩也是可点击区域，但必须始终铺满屏幕
+  ".van-overlay", ":disabled", "[aria-disabled='true']", "[aria-readonly='true']", ".van-button--disabled",
   ".van-button--loading", ".van-rate--readonly", ".van-rate--disabled", ".van-tab--disabled"
 ].join(", ");
 var WEB_VIBRATION_MS = 10;

@@ -27,6 +27,10 @@ function lookupNutritionRow(item) {
   if (UNMATCHED_FORMS.has(name)) {
     return null;
   }
+  var form = foodForm(name);
+  if (form) {
+    return NUTRITION_PER_100G[form] || null;
+  }
   var key = NUTRITION_NAMES.get(name);
   if (Object.prototype.hasOwnProperty.call(NUTRITION_ALIASES, name)) {
     key = NUTRITION_ALIASES[name];

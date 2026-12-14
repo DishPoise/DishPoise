@@ -17,7 +17,7 @@ function validCreationName(name) {
 /* 识别忌口别名，正文中的食材也要检查 */
 function mentionsAvoided(text, avoid) {
   for (var option of AVOID_INGREDIENT_OPTIONS) {
-    if (avoid.includes(option.id) && new RegExp(option.pattern).test(text)) {
+    if (avoid.includes(option.id) && AVOID_PATTERNS.get(option.id).test(text)) {
       return true;
     }
   }

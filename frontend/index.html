@@ -14,7 +14,7 @@
   <link rel="preload" href="assets/fonts/KitchenBrush.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
-  <link rel="stylesheet" href="styles/app_custom.css?v=1.23.0">
+  <link rel="stylesheet" href="styles/app_custom.css?v=1.24.0">
   <link rel="stylesheet" href="styles/page_details.css?v=1.22.0">
   <link rel="stylesheet" href="styles/kitchen.css?v=1.22.0">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.14.1">
@@ -282,8 +282,10 @@
 
         <div class="search-detail" v-if="homeSearchQuery && !homeRegexSearch">
           <span>{{ mealRequest.summary || '按菜名或食材搜索' }}</span>
-          <button class="row-action" :disabled="aiWaiting || loadedLibraries < 2" @click="askForMeal">AI 帮选</button>
-          <small>DeepSeek 会收到搜索词和候选菜谱摘要</small>
+          <button class="row-action" :disabled="aiWaiting || loadedLibraries < 2" @click="askForMeal">
+            <span v-if="onlineSearch">AI 帮选</span><span v-else>本机帮选</span>
+          </button>
+          <small v-if="onlineSearch">DeepSeek 会收到搜索词和候选菜谱摘要</small>
           <small v-if="aiWaiting">正在比较做法…</small>
         </div>
         <div v-if="libraryError" class="search-detail">
@@ -294,17 +296,17 @@
             <h1>今天吃点什么？</h1>
             <button @click="nextFeature" aria-label="换一道推荐"><van-icon name="exchange"></van-icon> 换一道</button>
           </div>
-          <button class="daily-photo" @click="handleOpenRecipe(featuredEntry.recipe.id)">
+          <button class="daily-photo" @click="openSearchRecipe(featuredEntry.recipe.id)">
             <img :key="featuredEntry.recipe.id" :src="getRecipeCoverImage(featuredEntry.recipe)"
               @error="useCoverFallback($event, featuredEntry.recipe)" :alt="featuredEntry.recipe.name" fetchpriority="high">
           </button>
           <div class="daily-content">
             <div :key="featuredEntry.recipe.id">
               <h2><md-text inline :text="featuredEntry.recipe.nameMarkdown || featuredEntry.recipe.name"></md-text></h2>
-              <p>{{ getRecipeMinutesLabel(featuredEntry.recipe) }} · {{ currentServings }} 人份<span
+              <p>{{ getRecipeMinutesLabel(featuredEntry.recipe) }} · {{ searchServings }} 人份<span
                   v-if="featuredEntry.hasPriceEstimate"> · 约 {{ getRecipeCostLabel(featuredEntry) }}</span></p>
             </div>
-            <button class="start-dish" @click="handleOpenRecipe(featuredEntry.recipe.id)">看做法 <van-icon
+            <button class="start-dish" @click="openSearchRecipe(featuredEntry.recipe.id)">看做法 <van-icon
                 name="arrow"></van-icon></button>
           </div>
           <div class="daily-reasons" :key="featuredEntry.recipe.id">
@@ -373,7 +375,7 @@
         <div v-if="visibleHomeEntries.length > 0" class="recipe-list-wrap">
           <div v-for="entry in visibleHomeEntries" :key="entry.recipe.id" class="recipe-swipe-card">
             <van-swipe-cell>
-              <div class="recipe-row-inner" data-press-feedback @click="handleOpenRecipe(entry.recipe.id)">
+              <div class="recipe-row-inner" data-press-feedback @click="openSearchRecipe(entry.recipe.id)">
                 <div class="catalog-picture">
                   <img class="recipe-thumb" :src="getRecipeCoverImage(entry.recipe)" @error="useCoverFallback($event, entry.recipe)"
                     :alt="entry.recipe.name" loading="lazy">
@@ -514,6 +516,7 @@
               <p v-else-if="quotaMessage" role="status">{{ quotaMessage }}</p>
               <p v-else-if="creationQuota && creationQuota.unlimited">创作次数不限</p>
               <p v-else-if="creationQuota">今天还可创作 {{ creationQuota.remaining }} 道</p>
+              <p v-if="creationStyles.length > 1 && (!creationQuota || !creationQuota.unlimited)">本次最多使用 {{ creationStyles.length }} 次</p>
               <p>DeepSeek 会收到选料、偏好、忌口和备注</p>
             </div>
             <div class="tutorial-toggle">
@@ -528,7 +531,8 @@
                   <van-icon name="replay" aria-hidden="true"></van-icon> 重新选
                 </button>
                 <button type="button" class="creation-submit" :disabled="creationBusy" @click="generateCreation">
-                  <span v-if="creationBusy">正在做第 {{ creationNumber }} 道…</span>
+                  <span v-if="creationBusy && !creationNumber">正在核对次数…</span>
+                  <span v-else-if="creationBusy">正在做第 {{ creationNumber }} 道…</span>
                   <span v-else-if="creationPhone && !accountState.isLoggedIn">登录后创作</span>
                   <span v-else>{{ creationButton }}</span>
                 </button>
@@ -651,16 +655,16 @@
           <van-tab name="all" title="全部"></van-tab>
           <van-tab name="veg" title="鲜蔬"></van-tab>
           <van-tab name="meat" title="肉禽鲜"></van-tab>
-          <van-tab name="egg" title="蛋类"></van-tab>
+          <van-tab name="egg" title="蛋奶"></van-tab>
           <van-tab name="grain" title="粮豆"></van-tab>
           <van-tab name="fruit" title="水果"></van-tab>
           <van-tab name="seasoning" title="调味"></van-tab>
         </van-tabs>
 
-        <div class="market-grid">
+        <div class="market-grid" ref="priceTable">
           <div class="ledger-heading"><span>食材</span><span>每斤</span><span>比上周</span></div>
           <p v-if="!filteredMarketPrices.length" class="helper">这个分类下没有匹配的报价</p>
-          <div v-for="item in filteredMarketPrices" :key="item.id" class="ledger-line">
+          <div v-for="item in visiblePrices" :key="item.id" class="ledger-line">
             <button class="market-tile" :aria-pressed="selectedMarketIngredientId === item.id"
               @click="handleToggleMarketFilter(item.id)">
               <span>{{ item.name }}<small>{{ item.tag }}</small></span>
@@ -673,6 +677,11 @@
             </button>
             <button v-if="personalPrices[item.id]" class="row-action" @click="restorePrice(item.id)">清除自录价</button>
           </div>
+          <button v-if="filteredMarketPrices.length > pricePageSize" type="button" class="row-action"
+            @click="toggleMorePrices">
+            <span v-if="priceLimit < filteredMarketPrices.length">更多报价 · {{ visiblePrices.length }} / {{ filteredMarketPrices.length }}</span>
+            <span v-else>收起报价</span>
+          </button>
         </div>
 
         <div class="section-heading-row">
@@ -732,9 +741,16 @@
             <span><van-icon name="clock-o"></van-icon> {{ getRecipeMinutesLabel(activeRecipe) }}</span>
             <span v-if="recipeCuisine(activeRecipe)">{{ recipeCuisine(activeRecipe) }}</span>
             <span>{{ activeRecipe.difficultyLabel || '家常做法' }}</span>
-            <span v-if="activeRecipeCost.hasPriceEstimate">约 {{ getRecipeCostLabel(activeRecipeCost) }}</span>
+            <span v-if="activeRecipeCost.hasPriceEstimate">整道约 {{ getRecipeCostLabel(activeRecipeCost) }}</span>
             <span v-if="activeNutrition.hasReliableData">{{ activeNutrition.perServingKcal }} 千卡/人</span>
           </div>
+          <p v-if="activeRecipeCost.missing && activeRecipeCost.missing.length" class="helper">
+            <span v-if="activeRecipeCost.subtotal">已标价食材 ¥{{ activeRecipeCost.subtotal.toFixed(2) }} · </span>
+            未计入{{ activeRecipeCost.missing.join("、") }}
+          </p>
+          <p v-else-if="activeRecipeCost.seasoningAllowance" class="helper">
+            含调料估值 ¥{{ activeRecipeCost.seasoningAllowance.toFixed(2) }}
+          </p>
           <button type="button" class="cooked-action" :class="{ 'is-done': cookedCounts.has(activeRecipe.id) }"
             @click="markCooked">
             <template v-if="cookedCounts.has(activeRecipe.id)">
@@ -1024,7 +1040,8 @@
               <div class="profile-summary">
                 <div class="profile-hero-name-row">
                   <span class="profile-hero-name"><md-text inline :text="accountState.nickname"></md-text></span>
-                  <van-tag v-if="accountState.isLoggedIn" color="#ebf1e8" text-color="#355840" round>已登录</van-tag>
+                  <van-tag v-if="offlineKitchenOpen">离线厨房</van-tag>
+                  <van-tag v-else-if="accountState.isLoggedIn" color="#ebf1e8" text-color="#355840" round>已登录</van-tag>
                   <van-tag v-else color="#f5f2e9" text-color="#5e6458" round>访客</van-tag>
                 </div>
                 <div class="profile-hero-meta-row">
@@ -1134,17 +1151,17 @@
     <!-- 齿轮和记录共用底部弹窗，主页面只保留名片和口味 -->
     <van-popup :show="profileSubPage !== 'main'" position="bottom" round :lazy-render="false"
       class="profile-sheet" :aria-label="panelHeading" :inert="profileSubPage === 'main'"
-      @update:show="handleCloseProfileSettings" @closed="releaseProfileContent">
+      :close-on-click-overlay="false" @click-overlay="handleCloseProfileSettings" @closed="releaseProfileContent">
       <div class="profile-sheet-nav">
         <button type="button" v-if="showSettingsBack" class="nav-back-trigger" aria-label="返回设置"
           @click="backProfilePanel"><van-icon name="arrow-left"></van-icon></button>
         <h2>{{ panelHeading }}</h2>
-        <button v-if="profileContent === 'settings'" class="nav-save-pill" :disabled="savingProfile || authBusy"
+        <button v-if="profileContent === 'settings'" class="nav-save-pill" :disabled="savingProfile || authBusy || locatingRegion"
           @click="handleSaveProfileSettings">保存</button>
         <button class="sheet-exit" type="button" aria-label="关闭个人弹窗"
           @click="handleCloseProfileSettings"><van-icon name="cross"></van-icon></button>
       </div>
-      <div class="profile-sheet-body" ref="profilePanelBody" v-sheet-motion="profileSubPage !== 'main' && profileSubPage">
+      <div class="profile-sheet-body" :inert="savingProfile" ref="profilePanelBody" v-sheet-motion="profileSubPage !== 'main' && profileSubPage">
         <div v-show="profileContent === 'menu'" class="settings-menu">
           <button type="button" class="settings-item" @click="openAccountSettings">
             <van-icon name="user-o"></van-icon>
@@ -1186,19 +1203,19 @@
             </div>
 
             <van-cell-group inset class="settings-group">
-              <van-field v-model="accountState.nickname" :disabled="authBusy || savingProfile" label="厨房昵称"
+              <van-field v-model="profileDraft.nickname" :disabled="authBusy || savingProfile" label="厨房昵称"
                 :maxlength="profileLimits.nickname" placeholder="给自己起个好听的昵称"></van-field>
-              <md-text preview inline :text="accountState.nickname"></md-text>
-              <van-field v-model="accountState.bio" :disabled="authBusy || savingProfile" label="个人签名"
+              <md-text preview inline :text="profileDraft.nickname"></md-text>
+              <van-field v-model="profileDraft.bio" :disabled="authBusy || savingProfile" label="个人签名"
                 :maxlength="profileLimits.biography" placeholder="如：爱吃清蒸鱼，下班 20 分钟搞定晚餐"></van-field>
-              <md-text preview inline :text="accountState.bio"></md-text>
+              <md-text preview inline :text="profileDraft.bio"></md-text>
             </van-cell-group>
 
             <div>
               <div class="profile-field-label">头像底色</div>
               <div class="profile-swatch-row">
                 <button v-for="theme in profileAvatarThemes" :key="theme.id" type="button" class="profile-swatch-btn"
-                  :class="{ 'is-active': accountState.avatarColor === theme.id }"
+                  :class="{ 'is-active': profileDraft.avatarColor === theme.id }"
                   @click="handleSelectProfileOption('avatarColor', theme.id)">
                   <span class="profile-swatch-dot"
                     :style="{ backgroundColor: theme.bgColor, borderColor: theme.borderColor }"></span>
@@ -1216,7 +1233,7 @@
             </div>
 
             <div class="profile-region-current">
-              <div class="profile-region-main">{{ accountRegionDisplayText }}</div>
+              <div class="profile-region-main">{{ draftRegionText }}</div>
             </div>
 
             <div class="profile-action-row">
@@ -1241,7 +1258,7 @@
                 <div class="profile-field-label">搜索匹配结果</div>
                 <div v-if="filteredRegionResults.length > 0" class="profile-chip-grid-3">
                   <button v-for="item in filteredRegionResults" :key="item.code" type="button" class="profile-chip-btn"
-                    :class="{ 'is-active': accountState.regionCode === item.code }"
+                    :class="{ 'is-active': profileDraft.regionCode === item.code }"
                     @click="handleSelectRegionCity(item.province, { code: item.code, name: item.city })">
                     {{ formatRegionResult(item) }}
                   </button>
@@ -1264,7 +1281,7 @@
                 </div>
                 <div class="profile-chip-grid-3">
                   <button v-for="cityItem in activeRegionCities" :key="cityItem.code" type="button"
-                    class="profile-chip-btn" :class="{ 'is-active': accountState.regionCode === cityItem.code }"
+                    class="profile-chip-btn" :class="{ 'is-active': profileDraft.regionCode === cityItem.code }"
                     @click="handleSelectRegionCity(selectedRegionProvinceName, cityItem)">
                     {{ cityItem.name }}
                   </button>
@@ -1283,7 +1300,7 @@
               <div class="profile-field-label">性别</div>
               <div class="profile-chip-grid-3">
                 <button v-for="opt in profileGenderOptions" :key="opt.value" type="button" class="profile-chip-btn"
-                  :class="{ 'is-active': accountState.gender === opt.value }"
+                  :class="{ 'is-active': profileDraft.gender === opt.value }"
                   @click="handleSelectProfileOption('gender', opt.value)">
                   {{ opt.label }}
                 </button>
@@ -1294,7 +1311,7 @@
               <div class="profile-field-label">年龄段</div>
               <div class="profile-chip-grid-3">
                 <button v-for="opt in profileAgeGroupOptions" :key="opt.value" type="button" class="profile-chip-btn"
-                  :class="{ 'is-active': accountState.ageGroup === opt.value }"
+                  :class="{ 'is-active': profileDraft.ageGroup === opt.value }"
                   @click="handleSelectProfileOption('ageGroup', opt.value)">
                   {{ opt.label }}
                 </button>
@@ -1305,7 +1322,7 @@
               <div class="profile-field-label">家庭餐桌结构</div>
               <div class="profile-chip-grid-3">
                 <button v-for="opt in profileHouseholdOptions" :key="opt.value" type="button" class="profile-chip-btn"
-                  :class="{ 'is-active': accountState.householdType === opt.value }"
+                  :class="{ 'is-active': profileDraft.householdType === opt.value }"
                   @click="handleSelectProfileOption('householdType', opt.value)">
                   {{ opt.label }}
                 </button>
@@ -1316,7 +1333,7 @@
               <div class="profile-field-label">下厨熟练度</div>
               <div class="profile-chip-grid-3">
                 <button v-for="opt in profileSkillOptions" :key="opt.value" type="button" class="profile-chip-btn"
-                  :class="{ 'is-active': accountState.cookingSkillLevel === opt.value }"
+                  :class="{ 'is-active': profileDraft.cookingSkillLevel === opt.value }"
                   @click="handleSelectProfileOption('cookingSkillLevel', opt.value)">
                   {{ opt.label }}
                 </button>
@@ -1327,7 +1344,7 @@
               <div class="profile-field-label">主要饮食目标</div>
               <div class="profile-chip-grid-3">
                 <button v-for="opt in profileDietaryGoalOptions" :key="opt.value" type="button" class="profile-chip-btn"
-                  :class="{ 'is-active': accountState.dietaryGoal === opt.value }"
+                  :class="{ 'is-active': profileDraft.dietaryGoal === opt.value }"
                   @click="handleSelectProfileOption('dietaryGoal', opt.value)">
                   {{ opt.label }}
                 </button>
@@ -1338,14 +1355,13 @@
               <div class="privacy-setting">
                 <div class="field-title">参与匿名饮食统计</div>
               </div>
-              <van-switch aria-label="参与匿名饮食统计" v-model="accountState.allowAnonymousStats" size="22px" active-color="#355840"
-                @change="handleUpdateAccountSettings"></van-switch>
+              <van-switch aria-label="参与匿名饮食统计" v-model="profileDraft.allowAnonymousStats" size="22px" active-color="#355840"></van-switch>
             </div>
 
             <details class="profile-stats-preview-bar">
               <summary>查看统计范围</summary>
               <p class="field-hint">包括地区、家庭资料、饮食偏好、预算和菜谱使用情况，不含用户名和昵称</p>
-              <div v-if="accountState.allowAnonymousStats" class="profile-stats-tags">
+              <div v-if="profileDraft.allowAnonymousStats" class="profile-stats-tags">
                 <span v-for="(tagText, tIdx) in profileStatsSummaryTags" :key="tIdx" class="profile-stats-tag">
                   {{ tagText }}
                 </span>
@@ -1362,16 +1378,14 @@
             <van-cell-group inset class="settings-group">
               <van-cell title="默认做菜人数" center>
                 <template #right-icon>
-                  <van-stepper v-model="accountState.defaultServings" :min="profileLimits.minServings"
-                    :max="profileLimits.maxServings" integer button-size="26"
-                    @change="handleUpdateAccountSettings"></van-stepper>
+                  <van-stepper v-model="profileDraft.defaultServings" :min="profileLimits.minServings"
+                    :max="profileLimits.maxServings" integer button-size="26"></van-stepper>
                 </template>
               </van-cell>
               <van-cell title="每日买菜预算（元）" center>
                 <template #right-icon>
-                  <van-stepper v-model="accountState.dailyBudgetYuan" :min="profileLimits.minBudget"
-                    :max="profileLimits.maxBudget" :step="profileLimits.budgetStep" integer button-size="26"
-                    @change="handleUpdateAccountSettings"></van-stepper>
+                  <van-stepper v-model="profileDraft.dailyBudgetYuan" :min="profileLimits.minBudget"
+                    :max="profileLimits.maxBudget" :step="profileLimits.budgetStep" integer button-size="26"></van-stepper>
                 </template>
               </van-cell>
             </van-cell-group>
@@ -1486,7 +1500,7 @@
                 <button type="button" :disabled="kitchenBusy" @click="syncKitchenNow('local')">保留本机改动</button>
                 <button type="button" :disabled="kitchenBusy" @click="syncKitchenNow('remote')">采用云端改动</button>
               </template>
-              <button v-else type="button" :disabled="kitchenBusy" @click="syncKitchenNow()">立即同步</button>
+              <button v-else type="button" :disabled="kitchenBusy" @click="requestKitchenSync">立即同步</button>
             </div>
           </section>
 
@@ -1668,7 +1682,7 @@
       </footer>
     </van-popup>
 
-    <van-popup v-model:show="showEditorPopup" position="bottom" round closeable>
+    <van-popup v-model:show="showEditorPopup" position="bottom" round closeable :before-close="mayCloseEditor">
       <div class="popup-inner">
         <div class="popup-title-row">
           <h3 class="popup-title">{{ editorPopupTitle }}</h3>
@@ -2185,22 +2199,22 @@
 
   <script src="data/photo_credits.js"></script>
   <script src="scripts/services/kitchen_context.js?v=1.22.1"></script>
-  <script src="scripts/services/kitchen_flow.js?v=1.23.0"></script>
-  <script src="scripts/services/kitchen_service.js?v=1.22.1"></script>
+  <script src="scripts/services/kitchen_flow.js?v=1.24.0"></script>
+  <script src="scripts/services/kitchen_service.js?v=1.24.0"></script>
   <script src="scripts/services/recipe_picks.js?v=1.17.0"></script>
   <script src="data/request_rules.js?v=1.22.1"></script>
-  <script src="scripts/services/search_intent.js?v=1.22.1"></script>
+  <script src="scripts/services/search_intent.js?v=1.24.0"></script>
   <script src="scripts/services/tag_reader.js?v=1.23.0"></script>
 
   <!-- 核心业务与持久化服务 -->
   <script src="scripts/services/heat_guide.js?v=1.14.0"></script>
   <script src="scripts/services/cooking_motion.js?v=1.14.0"></script>
   <script src="scripts/services/measure_service.js?v=1.17.0"></script>
-  <script src="scripts/services/nutrition_service.js?v=1.23.0"></script>
+  <script src="scripts/services/nutrition_service.js?v=1.24.0"></script>
   <script src="scripts/services/recipe_interests.js?v=1.22.1"></script>
   <script src="scripts/services/recipe_ranking.js?v=1.23.0"></script>
-  <script src="data/creation_rules.js?v=1.15.0"></script>
-  <script src="scripts/services/taste_engine.js?v=1.23.0"></script>
+  <script src="data/creation_rules.js?v=1.24.0"></script>
+  <script src="scripts/services/taste_engine.js?v=1.24.0"></script>
   <script src="scripts/services/taste_preferences.js?v=1.22.1"></script>
   <script src="scripts/services/reminder_access.js?v=1.16.1"></script>
   <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
@@ -2210,61 +2224,62 @@
   <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
   <script src="data/creation_foods.js?v=1.12.0"></script>
   <script src="scripts/services/tutorial_schema.js?v=1.14.0"></script>
-  <script src="scripts/services/creation_input.js?v=1.15.0"></script>
+  <script src="scripts/services/creation_input.js?v=1.24.0"></script>
   <script src="scripts/services/creation_recipe.js?v=1.15.0"></script>
   <script src="scripts/services/tutorial_import.js?v=1.11.0"></script>
   <script src="scripts/services/creation_client.js?v=1.22.2"></script>
-  <script src="scripts/services/market_reports.js?v=1.23.0"></script>
-  <script src="scripts/services/market_service.js?v=1.23.0"></script>
-  <script src="scripts/services/api_client.js?v=1.22.1"></script>
-  <script src="scripts/services/cloud_account.js?v=1.16.2"></script>
-  <script src="scripts/services/ai_recipe_resolver.js?v=1.22.1"></script>
+  <script src="scripts/services/market_reports.js?v=1.24.0"></script>
+  <script src="scripts/services/market_service.js?v=1.24.0"></script>
+  <script src="scripts/services/api_client.js?v=1.24.0"></script>
+  <script src="scripts/services/cloud_account.js?v=1.24.0"></script>
+  <script src="scripts/services/ai_recipe_resolver.js?v=1.24.0"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
   <script src="scripts/services/storage_service.js?v=1.22.1"></script>
   <script src="scripts/services/kitchen_extra_schema.js?v=1.15.0"></script>
-  <script src="scripts/services/kitchen_extras.js?v=1.21.0"></script>
+  <script src="scripts/services/kitchen_extras.js?v=1.24.0"></script>
   <script src="scripts/services/kitchen_merge.js?v=1.18.0"></script>
-  <script src="scripts/services/kitchen_store.js?v=1.18.0"></script>
+  <script src="scripts/services/kitchen_store.js?v=1.24.0"></script>
   <script src="scripts/services/kitchen_codec.js?v=1.15.0"></script>
   <script src="scripts/services/kitchen_capacity.js?v=1.16.2"></script>
   <script src="scripts/services/kitchen_sync.js?v=1.16.2"></script>
 
   <!-- 定制厨具与开屏矢量插画 -->
   <script src="scripts/views/icons.js?v=1.17.0"></script>
-  <script src="scripts/views/press_feedback.js?v=20261212m"></script>
+  <script src="scripts/views/press_feedback.js?v=1.24.0"></script>
 
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.22.1"></script>
   <script src="scripts/views/meal_reminders.js?v=1.22.0"></script>
-  <script src="scripts/views/kitchen_flow.js?v=1.23.0"></script>
-  <script src="scripts/views/kitchen_tools.js?v=1.22.1"></script>
-  <script src="scripts/views/kitchen.js?v=1.22.1"></script>
-  <script src="scripts/views/navigation.js?v=1.22.1"></script>
+  <script src="scripts/views/kitchen_flow.js?v=1.24.0"></script>
+  <script src="scripts/views/kitchen_tools.js?v=1.24.0"></script>
+  <script src="scripts/views/kitchen.js?v=1.24.0"></script>
+  <script src="scripts/views/navigation.js?v=1.24.0"></script>
   <script src="scripts/views/updates.js?v=1.16.1"></script>
-  <script src="scripts/views/home_search.js?v=1.22.1"></script>
-  <script src="scripts/views/home.js?v=1.22.1"></script>
+  <script src="scripts/views/home_search.js?v=1.24.0"></script>
+  <script src="scripts/views/dish_art.js?v=1.24.0"></script>
+  <script src="scripts/views/home.js?v=1.24.0"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.19.0"></script>
-  <script src="scripts/views/creation.js?v=1.22.2"></script>
+  <script src="scripts/views/creation.js?v=1.24.0"></script>
   <script src="scripts/views/food_picker.js?v=1.19.0"></script>
-  <script src="scripts/views/market.js?v=1.23.0"></script>
+  <script src="scripts/views/market.js?v=1.24.0"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
-  <script src="scripts/views/cooking.js?v=1.21.0"></script>
-  <script src="scripts/views/timer.js?v=1.22.2"></script>
+  <script src="scripts/views/cooking.js?v=1.24.0"></script>
+  <script src="scripts/views/timer.js?v=1.24.0"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_radar.js?v=1.22.1"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
   <script src="scripts/views/meal_rating.js?v=1.22.1"></script>
-  <script src="scripts/views/taste.js?v=1.22.1"></script>
-  <script src="scripts/views/history.js?v=1.22.1"></script>
+  <script src="scripts/views/taste.js?v=1.24.0"></script>
+  <script src="scripts/views/history.js?v=1.24.0"></script>
   <script src="scripts/views/kitchen_backup.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_extras.js?v=1.16.2"></script>
-  <script src="scripts/views/kitchen_cloud.js?v=1.16.2"></script>
-  <script src="scripts/views/account.js?v=1.22.0"></script>
-  <script src="scripts/views/profile.js?v=1.22.2"></script>
-  <script src="scripts/views/region.js?v=1.19.0"></script>
-  <script src="scripts/views/editor.js?v=1.22.1"></script>
+  <script src="scripts/views/kitchen_cloud.js?v=1.24.0"></script>
+  <script src="scripts/views/account.js?v=1.24.0"></script>
+  <script src="scripts/views/profile.js?v=1.24.0"></script>
+  <script src="scripts/views/region.js?v=1.24.0"></script>
+  <script src="scripts/views/editor.js?v=1.24.0"></script>
   <script src="scripts/views/sheet_motion.js?v=1.22.2"></script>
   <script src="scripts/app.js?v=1.22.2"></script>
 </body>

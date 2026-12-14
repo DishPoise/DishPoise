@@ -2,6 +2,8 @@
 function createMarketView() {
   // 价签原文只展示开头这段，单位为字符
   var previewChars = 200;
+  // 先展示常用报价，给关联菜谱留出位置
+  var pricePageSize = 8;
 
   /* 初次打开时创建菜价和价签折算的页面状态 */
   function createMarketState() {
@@ -13,12 +15,14 @@ function createMarketView() {
       marketPrices: mergePersonalPrices(MARKET_PRICES_LIST, prices),
       reports: MARKET_REPORTS,
       marketSearch: "",
+      priceLimit: pricePageSize,
       scanSearch: "",
       scanBusy: false,
       scanText: "",
       marketPricesEdited: false,
       selectedMarketIngredientId: "",
       marketCategory: "all",
+      pricePageSize: pricePageSize,
       showScanPopup: false,
       scanForm: {
         activeSampleId: "",
@@ -109,12 +113,28 @@ function createMarketView() {
    * 计算菜价页按分类过滤后的价格条目
    */
   function computeFilteredMarketPrices() {
-    // 点选食材后把对应菜谱提到这一行下方，避免翻过整张价目表
-    var selected = findMarketPriceItem(this.selectedMarketIngredientId, this.marketPrices);
-    if (selected) {
-      return [selected];
-    }
     return searchPrices(this.marketPrices, this.marketSearch, this.marketCategory);
+  }
+
+  /* 选中某一行不改变列表高度，保持用户的查价位置 */
+  function visiblePrices() {
+    return this.filteredMarketPrices.slice(0, this.priceLimit);
+  }
+
+  /* 切换分类后只显示首批结果 */
+  function resetMarketList() {
+    this.priceLimit = pricePageSize;
+    this.selectedMarketIngredientId = "";
+  }
+
+  /* 分批追加剩余报价，最后一批提供收起入口 */
+  function toggleMorePrices() {
+    if (this.priceLimit >= this.filteredMarketPrices.length) {
+      this.priceLimit = pricePageSize;
+      this.$refs.priceTable.scrollIntoView({ block: "start" });
+    } else {
+      this.priceLimit = this.priceLimit + pricePageSize;
+    }
   }
 
   /*
@@ -337,12 +357,13 @@ function createMarketView() {
     mounted: loadMarketSnapshot,
     beforeUnmount: releasePricePreview,
     watch: {
-      marketCategory: methodClearMarketFilter,
-      marketSearch: methodClearMarketFilter,
+      marketCategory: resetMarketList,
+      marketSearch: resetMarketList,
       "accountState.regionCity": refreshPrices,
       "accountState.regionProvince": refreshPrices
     },
     computed: {
+      visiblePrices: visiblePrices,
       scanMatches: scanMatches,
       scanName: scanName,
       selectedMarketIngredientName: computeSelectedMarketName,
@@ -351,6 +372,7 @@ function createMarketView() {
       scanConvertedPrice: computeScanConvertedPrice
     },
     methods: {
+      toggleMorePrices: toggleMorePrices,
       refreshPrices: refreshPrices,
       handleToggleMarketFilter: methodToggleMarketFilter,
       handleClearMarketFilter: methodClearMarketFilter,

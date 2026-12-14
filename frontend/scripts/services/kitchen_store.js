@@ -70,7 +70,19 @@ function saveKitchenPart(field, guestKey, value) {
 function saveKitchenFeedback(taste, history) {
   taste.schemaVersion = TASTE_PROFILE_SCHEMA_VERSION;
   if (!activeKitchen) {
-    return saveCookHistoryRecords(history) && saveUserTasteProfile(taste);
+    // 访客使用两个存储键，第二次写入失败时恢复先前的口味
+    var previous = loadUserTasteProfile();
+    if (sameKitchenValue(previous, taste)) {
+      return saveCookHistoryRecords(history);
+    }
+    if (!saveUserTasteProfile(taste)) {
+      return false;
+    }
+    if (!saveCookHistoryRecords(history)) {
+      saveUserTasteProfile(previous);
+      return false;
+    }
+    return true;
   }
   var next = Object.assign({}, activeKitchen.cache);
   next.local = Object.assign({}, activeKitchen.cache.local);

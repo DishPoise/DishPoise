@@ -471,7 +471,7 @@ function requestSimilarRecipe(customName, customMaterialsText, existingRecipes, 
   var cleanName = customName.trim();
   var materialsList = splitCustomMaterialsText(customMaterialsText);
   var hasSearchInput = cleanName.length > 0 || materialsList.length > 0;
-  if (!hasSearchInput) {
+  if (!hasSearchInput || !hasOnlineSearch()) {
     useLocalResult();
     return;
   }

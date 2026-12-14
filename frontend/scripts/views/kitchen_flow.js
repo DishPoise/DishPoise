@@ -210,6 +210,10 @@ function createKitchenFlowView() {
       }
     }
     var usage = usedStock(this.stock, dish, this.currentServings);
+    // 先按本顿人数扣库存，再为下一顿恢复默认人数和备料进度
+    this.currentServings = this.accountState.defaultServings;
+    this.currentStepIndex = 0;
+    this.prepCheckedMap = {};
     if (!usage.labels.length) {
       return;
     }

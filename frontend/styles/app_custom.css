@@ -19,6 +19,15 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* 手机预览缩放到小数像素时，向外多铺一圈，避免最右一列露出页面底色 */
+@media (max-width: 539px) {
+  body .van-overlay {
+    inset: -2px;
+    width: auto;
+    height: auto;
+  }
+}
+
 /* 桌面端以精致手机画幅居中展示，手机端全屏原生呈现 */
 .app-shell {
   width: 100%;

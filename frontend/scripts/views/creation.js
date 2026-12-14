@@ -60,6 +60,9 @@ function createCreationView() {
     }
     this.creationResults = [];
     this.creationMessage = "";
+    if (this.creationQuota) {
+      this.quotaMessage = "";
+    }
   }
 
   /* 支持一次加入多个食材，校验通过后一起加入，重复名称只保留一次 */
@@ -178,6 +181,45 @@ function createCreationView() {
     }
   }
 
+  /* 多菜系生成前只查询余额，用户确认后才发送第一道配方 */
+  async function confirmBatch(styles, request) {
+    var count = styles.length;
+    try {
+      var result = await this.useCloudCreation({ operation: "quota" }, request);
+      if (request.signal.aborted) {
+        return false;
+      }
+      this.creationQuota = result.quota;
+      this.quotaMessage = "";
+    } catch (error) {
+      if (!request.signal.aborted) {
+        this.creationQuota = null;
+        this.quotaMessage = error.message || "暂时无法核对剩余次数";
+      }
+      return false;
+    }
+    var quota = this.creationQuota;
+    var message = styles.join("、") + "各做一道。";
+    if (quota.unlimited) {
+      message = message + "创作次数不限，将依次请求 " + count + " 道";
+    } else {
+      if (quota.remaining < count) {
+        this.quotaMessage = "今天还可创作 " + quota.remaining + " 道，请减少菜系或改用离线试配";
+        return false;
+      }
+      message = message + "今天还可创作 " + quota.remaining + " 道，本次最多用 " + count + " 次";
+    }
+    try {
+      await vant.showConfirmDialog({
+        title: "确认生成 " + count + " 道菜？", message: message,
+        cancelButtonText: "重新选择", confirmButtonText: "确认生成"
+      });
+      return !request.signal.aborted;
+    } catch (cancelled) {
+      return false;
+    }
+  }
+
   /* 重复点击时复用本次登录期间最近的合格结果 */
   async function makeCloudDish(selection, request) {
     var key = JSON.stringify(selection);
@@ -261,14 +303,24 @@ function createCreationView() {
     if (!styles.length) {
       styles.push("");
     }
-    this.creationResults = [];
     this.creationNumber = 0;
     this.creationBusy = true;
     var request = new AbortController();
     running = request;
     var failures = [];
     try {
+      if (this.creationPhone && styles.length > 1) {
+        var confirmed = await confirmBatch.call(this, styles, request);
+        if (!confirmed || running !== request || kitchen !== activeKitchen) {
+          return;
+        }
+      }
+      this.creationResults = [];
       for (var cuisine of styles) {
+        if (this.creationPhone && styles.length > 1 && !this.creationQuota.unlimited && this.creationQuota.remaining < 1) {
+          this.quotaMessage = "今天的次数已用完，已生成的菜谱已保留";
+          break;
+        }
         this.creationNumber = this.creationNumber + 1;
         var selection = this.currentSelection(cuisine);
         var label = cuisine || "这道菜";
@@ -406,6 +458,7 @@ function createCreationView() {
       "accountState.username": accountChanged,
       profileSubPage: closeLogin,
       activeTab: refreshCreationQuota,
+      offlineKitchenOpen: refreshCreationQuota,
       studioMode: refreshCreationQuota,
       kitchenEnabled: resetCreation,
       avoidedSummaryText: resetCreation

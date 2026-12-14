@@ -212,6 +212,9 @@ function createTimerView() {
       return "开始计时 · " + formatClockSeconds(this.activeStep.timerSeconds);
     }
     if (this.isCurrentStepTimerRunning) {
+      if (isLast) {
+        return "提前出锅 · 记一笔";
+      }
       return "提前完成 · 进入下一步";
     }
     if (isLast) {
@@ -312,11 +315,37 @@ function createTimerView() {
       }
       var task = createStepTimer(this.activeRecipe, this.currentStepIndex, this.timers);
       task.cookingDate = this.cookingDate;
+      task.servings = this.currentServings;
       this.timers.push(task);
-      this.saveTimers();
+      if (!this.saveTimers()) {
+        this.timers.pop();
+        vant.showToast("计时未启动，请检查本机空间");
+        return;
+      }
       scheduleReminder(task);
       return;
     }
+    if (this.isCurrentStepTimerRunning) {
+      var pending = this.timerSnapshot;
+      var page = this;
+      var action = "提前进入下一步";
+      if (this.currentStepIndex === this.activeRecipe.steps.length - 1) {
+        action = "提前出锅并记录";
+      }
+      confirmChange("计时还没结束", "还剩 " + this.activeStepClockText + "，确定要" + action + "吗？", action, proceed);
+      /* 等待确认时用户可能已切换步骤，不能清除其他锅的计时 */
+      function proceed() {
+        if (page.timerSnapshot === pending && page.activeTab === "cook") {
+          completeStep.call(page);
+        }
+      }
+      return;
+    }
+    completeStep.call(this);
+  }
+
+  /* 仅在本步确实结束后移除对应计时 */
+  function completeStep() {
     this.removeTimer(this.timerSnapshot);
     if (this.currentStepIndex < this.activeRecipe.steps.length - 1) {
       this.currentStepIndex = this.currentStepIndex + 1;
@@ -331,7 +360,7 @@ function createTimerView() {
 
   /* 回到对应菜谱和步骤，已删除的菜谱只允许清理任务 */
   function jumpTimer(timer) {
-    if (!timer || !this.dishIndex[timer.recipeId]) {
+    if (!timer || (!timer.mealDate && !this.dishIndex[timer.recipeId])) {
       vant.showToast("菜谱未加载或已移除");
       return;
     }
@@ -341,6 +370,7 @@ function createTimerView() {
     }
     this.timerListOpen = false;
     this.handleOpenRecipe(timer.recipeId, timer.cookingDate);
+    this.currentServings = timer.servings || this.accountState.defaultServings;
     this.currentStepIndex = timer.stepIndex;
   }
 

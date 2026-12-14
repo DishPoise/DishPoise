@@ -213,23 +213,28 @@ function createTasteView() {
    * 参数 ingredientId 为食材编号
    */
   function methodToggleAvoidIngredient(ingredientId) {
-    var list = this.userTasteProfile.avoidIngredientIds;
+    var next = clonePlainData(this.userTasteProfile);
+    var list = next.avoidIngredientIds;
     var pos = list.indexOf(ingredientId);
     if (pos >= 0) {
       list.splice(pos, 1);
     } else {
       list.push(ingredientId);
     }
-    saveUserTasteProfile(this.userTasteProfile);
+    saveRecommendation.call(this, next);
   }
 
   /*
    * 一键清空全部已选忌口，立即恢复首页与菜价页的全部推荐菜谱
    */
   function methodClearAllAvoidances() {
-    this.userTasteProfile.avoidIngredientIds = [];
-    if (saveUserTasteProfile(this.userTasteProfile)) {
+    var next = clonePlainData(this.userTasteProfile);
+    next.avoidIngredientIds = [];
+    if (saveUserTasteProfile(next)) {
+      this.userTasteProfile = next;
       vant.showToast("已清空全部忌口，菜谱已恢复展示");
+    } else {
+      vant.showToast("忌口未更改，请检查可用空间");
     }
   }
 

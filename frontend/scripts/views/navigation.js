@@ -104,6 +104,11 @@ function createNavigationView() {
 
   /* Android 返回键优先关闭最上层操作，停留在首页时才将应用切到后台 */
   function handleDeviceBack() {
+    var cancel = document.querySelector(".van-dialog .van-dialog__cancel");
+    if (cancel && cancel.getClientRects().length) {
+      cancel.click();
+      return;
+    }
     if (this.showSplash) {
       this.handleDismissSplash();
       return;
@@ -111,6 +116,10 @@ function createNavigationView() {
     for (var index = 0; index < layers.length; index = index + 1) {
       var field = layers[index];
       if (this[field]) {
+        if (field === "showEditorPopup") {
+          this.closeEditor();
+          return;
+        }
         this[field] = false;
         return;
       }

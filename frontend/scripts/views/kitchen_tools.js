@@ -35,6 +35,7 @@ function createKitchenToolsView() {
       for (var item of saved.shopping) {
         if (item && validKitchenText(item.id) && validKitchenText(item.name) &&
             Number.isFinite(item.grams) && item.grams >= 0 && item.grams <= STOCK_GRAMS_LIMIT) {
+          item.id = foodForm(item.name) || item.id;
           this.handwritten.push(item);
         }
       }

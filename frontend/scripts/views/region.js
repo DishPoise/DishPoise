@@ -26,8 +26,18 @@ function createRegionView() {
    * 计算个人所在地区组合文案，直辖市不重复展示省名
    */
   function computeAccountRegionDisplayText() {
-    var province = String(this.accountState.regionProvince || DEFAULT_ACCOUNT_STATE.regionProvince).trim();
-    var city = String(this.accountState.regionCity || "").trim();
+    return regionLabel(this.accountState);
+  }
+
+  /* 只在设置面板内展示正在编辑的城市 */
+  function draftRegionText() {
+    return regionLabel(this.profileDraft);
+  }
+
+  /* 直辖市只显示一次名称 */
+  function regionLabel(settings) {
+    var province = String(settings.regionProvince || DEFAULT_ACCOUNT_STATE.regionProvince).trim();
+    var city = String(settings.regionCity || "").trim();
     if (city.length === 0 || province === city) {
       return province;
     }
@@ -38,10 +48,10 @@ function createRegionView() {
    * 计算地区来源角标文案
    */
   function computeAccountRegionSourceLabel() {
-    if (this.accountState.regionSource === "gps") {
+    if (this.profileDraft.regionSource === "gps") {
       return "定位获取";
     }
-    if (this.accountState.regionSource === "manual") {
+    if (this.profileDraft.regionSource === "manual") {
       return "手动设置";
     }
     return "默认地区";
@@ -68,7 +78,7 @@ function createRegionView() {
   function methodOpenRegionSetting() {
     this.handleOpenProfileSettings();
     this.showInlineRegionPicker = true;
-    this.selectedRegionProvinceName = this.accountState.regionProvince || DEFAULT_ACCOUNT_STATE.regionProvince;
+    this.selectedRegionProvinceName = this.profileDraft.regionProvince || DEFAULT_ACCOUNT_STATE.regionProvince;
   }
 
   /*
@@ -80,7 +90,7 @@ function createRegionView() {
     }
     this.showInlineRegionPicker = !this.showInlineRegionPicker;
     if (this.showInlineRegionPicker) {
-      this.selectedRegionProvinceName = this.accountState.regionProvince || DEFAULT_ACCOUNT_STATE.regionProvince;
+      this.selectedRegionProvinceName = this.profileDraft.regionProvince || DEFAULT_ACCOUNT_STATE.regionProvince;
     }
   }
 
@@ -98,7 +108,7 @@ function createRegionView() {
   }
 
   /*
-   * 应用手动选中的城市并保存所在地区
+   * 把手动选择的城市写入设置草稿
    * 参数 provinceName 为省份名称，cityObj 为城市对象
    */
   function methodSelectRegionCity(provinceName, cityObj) {
@@ -106,14 +116,13 @@ function createRegionView() {
       return;
     }
     this.stopLocating();
-    this.accountState.regionProvince = provinceName;
-    this.accountState.regionCity = cityObj.name;
-    this.accountState.regionCode = cityObj.code;
-    this.accountState.regionSource = "manual";
+    this.profileDraft.regionProvince = provinceName;
+    this.profileDraft.regionCity = cityObj.name;
+    this.profileDraft.regionCode = cityObj.code;
+    this.profileDraft.regionSource = "manual";
     this.showInlineRegionPicker = false;
     this.regionSearchQuery = "";
-    saveUserAccountState(this.accountState);
-    vant.showToast("已切换地区：" + cityObj.name);
+    vant.showToast("已选择" + cityObj.name);
   }
 
   /* 根据选择器的展开状态提示下一步操作 */
@@ -159,14 +168,13 @@ function createRegionView() {
       return;
     }
     var matched = findNearestChinaRegion(coordinates.latitude, coordinates.longitude);
-    this.accountState.regionProvince = matched.province;
-    this.accountState.regionCity = matched.city;
-    this.accountState.regionCode = matched.code;
-    this.accountState.regionSource = "gps";
+    this.profileDraft.regionProvince = matched.province;
+    this.profileDraft.regionCity = matched.city;
+    this.profileDraft.regionCode = matched.code;
+    this.profileDraft.regionSource = "gps";
     this.selectedRegionProvinceName = matched.province;
     this.locatingRegion = false;
     this.showInlineRegionPicker = false;
-    saveUserAccountState(this.accountState);
     vant.showToast("已定位到 " + matched.city);
   }
 
@@ -308,6 +316,7 @@ function createRegionView() {
     watch: { profileSubPage: regionPageChanged },
     computed: {
       accountRegionDisplayText: computeAccountRegionDisplayText,
+      draftRegionText: draftRegionText,
       accountRegionSourceLabel: computeAccountRegionSourceLabel,
       activeRegionCities: computeActiveRegionCities,
       filteredRegionResults: computeFilteredRegionResults,

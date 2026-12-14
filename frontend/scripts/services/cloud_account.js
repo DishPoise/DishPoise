@@ -124,7 +124,7 @@ function accountError(error) {
   if (error.status === 429) {
     return new Error("操作频繁，请稍后再试");
   }
-  if (error.status === 401 || error.code === "session_not_found" || error.code === "user_not_found") {
+  if (error.status === 400 || error.status === 403 || error.status === 401 || error.code === "session_not_found" || error.code === "user_not_found") {
     var expired = new Error("登录已过期，请重新登录");
     expired.status = 401;
     return expired;
@@ -180,6 +180,23 @@ function createCloudAccount() {
     return publicAccount(result.data.user);
   }
 
+  /* 仅在网络不可用时读取本设备已有会话对应的厨房，不用昵称或输入框选择账号 */
+  async function offlineKitchen() {
+    var raw = await authSettings.storage.getItem(CLOUD_ACCOUNT.sessionKey);
+    if (!raw) {
+      return null;
+    }
+    var session = JSON.parse(raw);
+    if (!session.user || !session.user.id || !session.access_token || !session.refresh_token) {
+      return null;
+    }
+    var owner = publicAccount(session.user);
+    if (!readStoredJson(KITCHEN_SYNC.key + owner.id)) {
+      return null;
+    }
+    return owner;
+  }
+
   /* 访客启动时跳过网络请求，有会话才向云端核对身份 */
   async function restore() {
     var local = await client.auth.getSession();
@@ -215,6 +232,7 @@ function createCloudAccount() {
   return {
     login: login,
     restore: restore,
+    offlineKitchen: offlineKitchen,
     save: save,
     logout: logout,
     createDish: createDish,

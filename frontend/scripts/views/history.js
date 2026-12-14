@@ -117,11 +117,30 @@ function createHistoryView() {
   }
 
   /* 先保存再刷新列表，空间不足时保留原记录和草稿 */
-  function commitHistory(records) {
-    if (!saveCookHistoryRecords(records)) {
+  function commitHistory(records, removed) {
+    var taste = clonePlainData(this.userTasteProfile);
+    if (removed) {
+      taste = undoMealEffect(taste, removed.tasteEffect);
+    }
+    var learned = false;
+    for (var record of records) {
+      if (record.tasteEffect) {
+        learned = true;
+        break;
+      }
+    }
+    // 保留手动选择的范围、忌口和开关，仅移除被删评价造成的偏移
+    if (!records.length || (removed && removed.tasteEffect && !learned)) {
+      for (var dimension of TASTE_DIMENSIONS) {
+        taste[dimension.key] = DEFAULT_USER_TASTE_PROFILE[dimension.key];
+      }
+      taste.hasFeedback = false;
+    }
+    if (!saveKitchenFeedback(taste, records)) {
       vant.showToast("记录未更改，请检查本机空间");
       return false;
     }
+    this.userTasteProfile = taste;
     this.cookHistory = records;
     return true;
   }
@@ -183,7 +202,7 @@ function createHistoryView() {
     var username = this.accountState.username;
     var before = this.cookHistory;
     var title = "清空下厨记录？";
-    var message = "将删除全部 " + before.length + " 条记录及心得";
+    var message = "将删除全部 " + before.length + " 条记录及心得，清除评价学习结果，手动口味不变";
     var button = "确认清空";
     if (row) {
       title = "删除这次下厨记录？";
@@ -206,7 +225,7 @@ function createHistoryView() {
       if (row) {
         next = changeRecord(before, row.key, true, "");
       }
-      if (commitHistory.call(page, next)) {
+      if (commitHistory.call(page, next, row && row.record)) {
         if (!row || row.key === page.editingRecord) {
           page.closeReflection();
         }

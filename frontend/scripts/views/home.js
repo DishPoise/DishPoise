@@ -48,6 +48,7 @@ function createHomeView() {
       featuredIndex: 0,
       aiPick: "",
       aiWaiting: false,
+      onlineSearch: hasOnlineSearch(),
       searchRevision: 0,
       savedRecipeIds: loadBookmarkedIds(),
       homeSearchQuery: "",
@@ -69,7 +70,7 @@ function createHomeView() {
     var avoid = page.userTasteProfile.avoidIngredientIds;
     appendLibraryEntries(entries, page.modernRecipes, avoid, page.selectedMarketIngredientId);
     for (var entry of entries) {
-      var cost = estimateRecipeCost(entry.recipe, page.marketPrices, page.currentServings);
+      var cost = estimateRecipeCost(entry.recipe, page.marketPrices, page.accountState.defaultServings);
       entry.estimatedYuan = cost.estimatedYuan;
       entry.hasPriceEstimate = cost.hasPriceEstimate;
       entry.totalScore = 0;
@@ -100,7 +101,7 @@ function createHomeView() {
     var preferences = {
       recent: recent, stock: this.stockIndex, history: this.cookHistory,
       goal: this.accountState.dietaryGoal, skill: this.accountState.cookingSkillLevel,
-      servings: this.currentServings, budget: this.accountState.dailyBudgetYuan
+      servings: this.accountState.defaultServings, budget: this.accountState.dailyBudgetYuan
     };
     var ranked = rankRecipesForUser(
       this.modernRecipes, this.userTasteProfile, this.marketPrices,
@@ -147,6 +148,20 @@ function createHomeView() {
     return card;
   }
 
+  /* 一人食只覆盖本次搜索，不修改家庭默认人数 */
+  function searchServings() {
+    if (this.mealRequest.single) {
+      return 1;
+    }
+    return this.accountState.defaultServings;
+  }
+
+  /* 从搜索页带入预览里的人数，返回其他栏目不重写这道菜的选择 */
+  function openSearchRecipe(id) {
+    this.handleOpenRecipe(id);
+    this.currentServings = this.searchServings;
+  }
+
   /* 统一检索所有做法，保留同名的不同版本。个人清单与做菜条件可以叠加 */
   function searchModern(page, keyword) {
     var request = page.mealRequest;
@@ -163,6 +178,10 @@ function createHomeView() {
       }
       if (page.fridgeOnly && entry.stockMatch.found === 0) {
         continue;
+      }
+      if (request.single && request.budget) {
+        var cost = estimateRecipeCost(recipe, page.marketPrices, 1);
+        entry = Object.assign({}, entry, cost);
       }
       if (request.summary && !matchesMealRequest(entry, request)) {
         continue;
@@ -217,9 +236,7 @@ function createHomeView() {
       return;
     }
     var entries = this.homeSearchCandidates;
-    if (!entries.length && !this.mealRequest.summary) {
-      entries = searchModern(this, "");
-    }
+    // 已经排除的菜不再加入候选，即使线上服务不可用也遵守这些条件
     var ready = [];
     for (var entry of entries) {
       if (canRecommendRecipe(entry.recipe)) {
@@ -232,19 +249,40 @@ function createHomeView() {
     }
     var page = this;
     var revision = this.searchRevision;
+    if (!this.onlineSearch || navigator.onLine === false) {
+      pickLocally();
+      return;
+    }
     this.aiWaiting = true;
     var body = buildMealRequest(query, ready);
     requestApiJson("POST", REQUEST_RULES.search, body, receivePick);
 
-    /* 旧请求、未知编号及网络错误不改变当前搜索 */
+    /* 用本机相似度对比主料、菜名和做法。同分时保留用户已有的推荐顺序 */
+    function pickLocally() {
+      var intent = page.mealRequest;
+      var best = ready[0].recipe;
+      var bestScore = -1;
+      var technique = detectCookingTechnique(query, intent.foods);
+      for (var candidate of ready) {
+        var score = scoreCandidateRecipeMatch(candidate.recipe, intent.keyword, intent.foods, technique);
+        if (score > bestScore) {
+          bestScore = score;
+          best = candidate.recipe;
+        }
+      }
+      page.aiPick = best.id;
+      page.featuredIndex = 0;
+      vant.showToast("本机帮选 · " + best.name);
+    }
+
+    /* 请求过期时退出，断网或返回无效编号时从同一批候选中挑选 */
     function receivePick(response) {
       if (revision !== page.searchRevision) {
         return;
       }
       page.aiWaiting = false;
-      var failure = "暂时无法帮选，请从下方挑一道";
       if (!response || !response.candidate_id) {
-        vant.showToast(failure);
+        pickLocally();
         return;
       }
       for (var index = 0; index < body.candidates.length; index = index + 1) {
@@ -255,7 +293,7 @@ function createHomeView() {
           return;
         }
       }
-      vant.showToast(failure);
+      pickLocally();
     }
   }
 
@@ -267,7 +305,7 @@ function createHomeView() {
         entries.push(candidate);
       }
     }
-    if (!this.personalized || this.accountState.dietaryGoal !== "balanced") {
+    if (this.aiPick || !this.personalized || this.accountState.dietaryGoal !== "balanced") {
       return entries;
     }
     if (entries.length && (entries[0].interestPoints > 0 || entries[0].kitchenReason || entries[0].tooLate)) {
@@ -301,12 +339,7 @@ function createHomeView() {
 
   /* 先确定候选范围，正则表达式留给后台线程匹配 */
   function computeHomeSearchCandidates() {
-    var result = searchModern(this, this.mealRequest.keyword);
-    // 自然语言没有直接命中时，仍遵守用户手动选的筛选条件
-    if (!result.length && this.aiPick && !this.mealRequest.summary) {
-      return searchModern(this, "");
-    }
-    return result;
+    return searchModern(this, this.mealRequest.keyword);
   }
 
   /* 将长菜单分批显示，并为当前可见条目的卡片按需补全契合度、估价与热量 */
@@ -318,7 +351,7 @@ function createHomeView() {
         sliced[index],
         this.userTasteProfile,
         this.marketPrices,
-        this.currentServings
+        this.searchServings
       );
       if (ready) {
         wrapped.push(ready);
@@ -356,7 +389,7 @@ function createHomeView() {
         this.featuredChoices[this.featuredIndex % this.featuredChoices.length],
         this.userTasteProfile,
         this.marketPrices,
-        this.currentServings
+        this.searchServings
       );
     }
     return null;
@@ -546,6 +579,7 @@ function createHomeView() {
       selectedMarketIngredientId: resetHomeRecipeLimit
     },
     computed: {
+      searchServings: searchServings,
       baseRanking: computeBaseRanking,
       rankedEntries: computeRankedEntries,
       requestedFoods: requestedFoods,
@@ -559,6 +593,7 @@ function createHomeView() {
       homeEmptyDescription: computeHomeEmptyDescription
     },
     methods: {
+      openSearchRecipe: openSearchRecipe,
       nextFeature: nextFeature,
       askForMeal: askForMeal,
       recipeCuisine: recipeCuisine,
@@ -571,7 +606,7 @@ function createHomeView() {
       getBookmarkIconName: methodGetBookmarkIconName,
       getBookmarkLabel: methodGetBookmarkLabel,
       handleResetHomeFilters: methodResetHomeFilters,
-      getRecipeCoverImage: resolveRecipeDisplayImage,
+      getRecipeCoverImage: dishArtwork,
       useCoverFallback: useCoverFallback,
       getRecipeMinutesLabel: formatRecipeMinutesLabel,
       getRecipeCostLabel: formatRecipeCostLabel

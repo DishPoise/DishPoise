@@ -1,5 +1,7 @@
 /* 组装个人资料和账号设置的 Vue 配置，供主页面组合使用 */
 function createProfileView() {
+  var originalProfile = null;
+  var askingToLeave = false;
   var headings = {
     menu: "设置", settings: "个人资料与厨房", account: "账号与数据",
     sync: "厨房云同步", journal: "下厨记录"
@@ -10,6 +12,7 @@ function createProfileView() {
       profileLimits: PROFILE_LIMITS,
       profileSubPage: "main",
       profileContent: "main",
+      profileDraft: clonePlainData(DEFAULT_ACCOUNT_STATE),
       profileAvatarThemes: PROFILE_AVATAR_THEMES,
       profileGenderOptions: PROFILE_GENDER_OPTIONS,
       profileAgeGroupOptions: PROFILE_AGE_GROUP_OPTIONS,
@@ -80,7 +83,7 @@ function createProfileView() {
       cookHistoryCount: this.cookHistory.length
     };
     var payload = buildUserStatsProfilePayload(
-      this.accountState,
+      this.profileDraft,
       this.userTasteProfile,
       summaryCounts
     );
@@ -88,7 +91,7 @@ function createProfileView() {
       return [];
     }
     var tags = [];
-    tags.push("地区：" + this.accountRegionDisplayText);
+    tags.push("地区：" + this.draftRegionText);
     tags.push("性别：" + findProfileOptionLabel(PROFILE_GENDER_OPTIONS, payload.gender, "保密"));
     tags.push("年龄：" + findProfileOptionLabel(PROFILE_AGE_GROUP_OPTIONS, payload.ageGroup, "不填写"));
     tags.push("餐桌：" + findProfileOptionLabel(PROFILE_HOUSEHOLD_OPTIONS, payload.householdType, "二人世界"));
@@ -163,6 +166,13 @@ function createProfileView() {
   /* 进入不同功能时从弹窗顶部显示，保留主页面的阅读位置 */
   function openProfilePanel(name) {
     this.activeTab = "profile";
+    if (name === "settings") {
+      originalProfile = clonePlainData(this.accountState);
+      this.profileDraft = clonePlainData(originalProfile);
+      this.selectedRegionProvinceName = originalProfile.regionProvince;
+      this.showInlineRegionPicker = false;
+      this.regionSearchQuery = "";
+    }
     this.profileContent = name;
     this.profileSubPage = name;
     this.$nextTick(this.scrollPanelTop);
@@ -186,8 +196,11 @@ function createProfileView() {
   }
 
   /* 手机返回键与弹窗返回键采用相同的层级 */
-  function backProfilePanel() {
+  async function backProfilePanel() {
     if (this.showSettingsBack) {
+      if (!await mayLeaveProfile.call(this)) {
+        return;
+      }
       this.openProfilePanel("menu");
     } else {
       this.handleCloseProfileSettings();
@@ -212,52 +225,84 @@ function createProfileView() {
     this.openProfilePanel("settings");
   }
 
-  /* 立即结束定位、清空密码，保留当前表单的布局供抽屉滑出 */
-  function methodCloseProfileSettings() {
-    this.profileSubPage = "main";
+  /* 资料只在点保存时提交，关闭和返回都先询问是否丢弃草稿 */
+  async function mayLeaveProfile() {
+    if (this.savingProfile || askingToLeave) {
+      return false;
+    }
+    if (this.profileSubPage !== "settings" || sameKitchenValue(originalProfile, this.profileDraft)) {
+      return true;
+    }
+    askingToLeave = true;
+    var draft = this.profileDraft;
+    try {
+      await vant.showConfirmDialog({
+        title: "个人设置还没保存", message: "退出后会丢弃这次修改",
+        confirmButtonText: "放弃修改", cancelButtonText: "继续编辑"
+      });
+      return draft === this.profileDraft;
+    } catch (cancelled) {
+      return false;
+    } finally {
+      askingToLeave = false;
+    }
+  }
+
+  /* 保留当前布局直到抽屉滑出 */
+  async function methodCloseProfileSettings() {
+    if (await mayLeaveProfile.call(this)) {
+      this.profileSubPage = "main";
+    }
   }
 
   /* 滑出屏幕后再移除表单，快速重开时保留新页面 */
   function releaseProfileContent() {
     if (this.profileSubPage === "main") {
+      originalProfile = null;
       this.profileContent = "main";
     }
   }
 
-  /*
-   * 点选单个画像维度或头像色板选项并立即保存
-   * 参数 fieldKey 为 accountState 字段名，fieldValue 为选中值
-   */
+  /* 表单选项和输入框都只修改草稿 */
   function methodSelectProfileOption(fieldKey, fieldValue) {
-    this.accountState[fieldKey] = fieldValue;
-    saveUserAccountState(this.accountState);
+    this.profileDraft[fieldKey] = fieldValue;
   }
 
-  /*
-   * 校验并显式保存个人基础信息与默认厨房设置
-   */
+  /* 仅合并用户改动的字段，保留编辑过程中另一个设备同步来的其他设置 */
   async function methodSaveProfileSettings() {
-    if (this.savingProfile || this.authBusy) {
+    if (this.savingProfile || this.authBusy || this.locatingRegion || !originalProfile) {
+      return;
+    }
+    if (this.accountState.username !== originalProfile.username) {
+      vant.showToast("账号已切换，请重新打开设置");
       return;
     }
     this.savingProfile = true;
-    var cleanNick = String(this.accountState.nickname || "").trim();
-    if (cleanNick.length === 0) {
-      cleanNick = "厨房体验官";
-    }
-    this.accountState.nickname = cleanNick.slice(0, PROFILE_LIMITS.nickname);
-    var biography = String(this.accountState.bio || "").trim();
-    this.accountState.bio = biography.slice(0, PROFILE_LIMITS.biography);
-    this.currentServings = this.accountState.defaultServings;
-
     try {
-      if (this.accountState.isLoggedIn) {
-        await this.saveOnlineProfile();
+      var draft = this.profileDraft;
+      draft.nickname = draft.nickname.trim().slice(0, PROFILE_LIMITS.nickname) || "厨房体验官";
+      draft.bio = draft.bio.trim().slice(0, PROFILE_LIMITS.biography);
+      var next = clonePlainData(this.accountState);
+      for (var field of Object.keys(draft)) {
+        if (draft[field] !== originalProfile[field]) {
+          next[field] = draft[field];
+        }
       }
-      if (!saveUserAccountState(this.accountState)) {
+      var changedName = next.nickname !== this.accountState.nickname || next.bio !== this.accountState.bio;
+      if (next.isLoggedIn && changedName) {
+        await this.saveOnlineProfile(next);
+        if (next.username !== this.accountState.username) {
+          return;
+        }
+      }
+      if (!saveUserAccountState(next)) {
         throw new Error("本机设置保存失败，请检查可用空间");
       }
-      this.handleCloseProfileSettings();
+      if (next.defaultServings !== this.accountState.defaultServings) {
+        this.currentServings = next.defaultServings;
+      }
+      this.accountState = next;
+      this.profileSubPage = "main";
       vant.showToast("个人设置已保存");
     } catch (error) {
       vant.showToast(error.message || "保存失败，请重试");
@@ -279,21 +324,21 @@ function createProfileView() {
       var fresh = clonePlainData(DEFAULT_ACCOUNT_STATE);
       fresh.isLoggedIn = keepLogin;
       fresh.username = keepUsername;
+      if (keepLogin) {
+        fresh.nickname = page.accountState.nickname;
+        fresh.bio = page.accountState.bio;
+      }
+      fresh.allowAnonymousStats = page.accountState.allowAnonymousStats;
+      if (!saveUserAccountState(fresh)) {
+        vant.showToast("重置未保存，请检查可用空间");
+        return;
+      }
       page.accountState = fresh;
       page.currentServings = fresh.defaultServings;
       page.selectedRegionProvinceName = fresh.regionProvince;
-      saveUserAccountState(fresh);
       vant.showToast("个人设置已恢复默认");
     }
-    confirmChange("重置个人设置", "昵称、地区和偏好将恢复默认值", "确认重置", confirmResetProfile);
-  }
-
-  /*
-   * 修改默认人数或每日预算时立即同步并保存
-   */
-  function methodUpdateAccountSettings() {
-    this.currentServings = this.accountState.defaultServings;
-    saveUserAccountState(this.accountState);
+    confirmChange("重置个人设置", "地区、家庭资料和厨房设置将恢复默认值，保留账号资料和口味偏好", "确认重置", confirmResetProfile);
   }
 
   /* 让系统密码管理器区分注册时的新密码和登录时的已有密码 */
@@ -333,8 +378,7 @@ function createProfileView() {
       releaseProfileContent: releaseProfileContent,
       handleSelectProfileOption: methodSelectProfileOption,
       handleSaveProfileSettings: methodSaveProfileSettings,
-      handleResetProfileSettings: methodResetProfileSettings,
-      handleUpdateAccountSettings: methodUpdateAccountSettings
+      handleResetProfileSettings: methodResetProfileSettings
     }
   };
 }
