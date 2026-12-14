@@ -55,7 +55,6 @@ function createHomeView() {
     return {
       featuredIndex: 0,
       aiPick: "",
-      aiMessage: "",
       aiWaiting: false,
       searchRevision: 0,
       savedRecipeIds: loadBookmarkedIds(),
@@ -221,7 +220,7 @@ function createHomeView() {
       }
     }
     if (!ready.length) {
-      this.aiMessage = "试试放宽时间或预算";
+      vant.showToast("试试放宽时间或预算");
       return;
     }
     var page = this;
@@ -236,18 +235,20 @@ function createHomeView() {
         return;
       }
       page.aiWaiting = false;
-      page.aiMessage = "暂时无法帮选，请从下方挑一道";
+      var failure = "暂时无法帮选，请从下方挑一道";
       if (!response || !response.candidate_id) {
+        vant.showToast(failure);
         return;
       }
       for (var index = 0; index < body.candidates.length; index = index + 1) {
         if (body.candidates[index].id === response.candidate_id) {
           page.aiPick = response.candidate_id;
           page.featuredIndex = 0;
-          page.aiMessage = "AI 建议 · " + body.candidates[index].name;
+          vant.showToast("AI 建议 · " + body.candidates[index].name);
           return;
         }
       }
+      vant.showToast(failure);
     }
   }
 
@@ -425,7 +426,6 @@ function createHomeView() {
     this.searchRevision = this.searchRevision + 1;
     this.aiPick = "";
     this.aiWaiting = false;
-    this.aiMessage = "";
     this.homeRecipeLimit = settings.homeRecipePageSize;
   }
 

@@ -130,7 +130,7 @@ async function checkComputer(browser, serveLocal, loaded) {
   await page.getByLabel("移除香菇").click();
   await page.getByLabel("移除鸡蛋").click();
   await generate.click();
-  await target.getByText("先加一种想吃的食材").waitFor();
+  await page.locator(".van-toast--bottom").filter({ hasText: "先加一种想吃的食材" }).waitFor();
   assert.equal(calls.length, 0);
   await page.getByLabel("输入食材").fill("香菇，鸡蛋");
   await target.getByText("加入", { exact: true }).click();
@@ -172,7 +172,7 @@ async function checkComputer(browser, serveLocal, loaded) {
   await generate.click();
   await waiting;
   await target.getByText("停止等待").click();
-  await target.getByText("已停止等待").waitFor();
+  await page.locator(".van-toast--bottom").filter({ hasText: "已停止等待" }).waitFor();
   assert.equal(pending.length, 1);
   assert.equal((await page.evaluate(tutorialIds)).length, 2);
   assert.equal(await results.count(), 0);
@@ -322,7 +322,7 @@ async function checkImportPreference(browser, serveLocal, loaded) {
   assert.equal((await page.evaluate(tutorialIds)).length, 0);
   await page.evaluate(blockSave);
   await open.click();
-  await target.locator(".creation-message").filter({ hasText: "教程未保存" }).waitFor();
+  await page.locator(".van-toast--bottom").filter({ hasText: "教程未保存" }).waitFor();
   assert.equal((await page.evaluate(tutorialIds)).length, 0);
   await page.evaluate(restoreSave);
   await open.click();

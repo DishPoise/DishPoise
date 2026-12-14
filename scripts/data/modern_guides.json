@@ -960,7 +960,7 @@
       {
         "title": "切配菜",
         "heat": "常温",
-        "timerSeconds": 0,
+        "timerSeconds": 300,
         "clips": [
           "wash",
           "shred"
@@ -13020,12 +13020,12 @@
           "flip",
           "sear"
         ],
-        "action": "用锅铲托住翻面，继续煎到肉心达到 63℃，离火后静置至少 3 分钟。如果表面已经上色，中心还未熟，转小火加盖继续焖熟。"
+        "action": "用锅铲托住翻面，继续煎到最厚处中心达到 63℃。如果表面已经上色，中心还未熟，转小火加盖继续焖熟。"
       },
       {
         "title": "装盘",
         "heat": "关火",
-        "timerSeconds": 0,
+        "timerSeconds": 180,
         "clips": [
           "serve"
         ],
@@ -14796,7 +14796,7 @@
       {
         "title": "出炉",
         "heat": "关火",
-        "timerSeconds": 0,
+        "timerSeconds": 180,
         "clips": [
           "serve"
         ],
@@ -15018,7 +15018,7 @@
       {
         "title": "出炉",
         "heat": "关火",
-        "timerSeconds": 0,
+        "timerSeconds": 180,
         "clips": [
           "serve"
         ],
@@ -15090,7 +15090,7 @@
       {
         "title": "出炉",
         "heat": "关火",
-        "timerSeconds": 0,
+        "timerSeconds": 180,
         "clips": [
           "serve"
         ],
@@ -15300,7 +15300,7 @@
       {
         "title": "移架放凉",
         "heat": "关火",
-        "timerSeconds": 0,
+        "timerSeconds": 300,
         "clips": [
           "cool",
           "serve"
@@ -15767,7 +15767,7 @@
       {
         "title": "移架放凉",
         "heat": "关火",
-        "timerSeconds": 0,
+        "timerSeconds": 300,
         "clips": [
           "cool",
           "serve"
@@ -16003,7 +16003,7 @@
       {
         "title": "混合干湿料",
         "heat": "常温",
-        "timerSeconds": 0,
+        "timerSeconds": 300,
         "clips": [
           "mix",
           "wait"

@@ -1,0 +1,1517 @@
+{
+  "howtocook_dacc0e7e690a15f0": {
+    "name": "回锅肉",
+    "category": "荤菜",
+    "cuisine": "川菜",
+    "difficulty": 2,
+    "cookMinutes": 48,
+    "main": [
+      "五花肉",
+      "蒜苗",
+      "青椒"
+    ],
+    "tags": [
+      "香辣",
+      "咸鲜"
+    ],
+    "note": "煸到肥肉边缘透亮、肉片向内微卷，就是常说的灯盏窝。豆瓣酱和生抽都有咸味，不另放盐",
+    "steps": [
+      {
+        "title": "冷水下肉",
+        "heat": "大火",
+        "timerSeconds": 0,
+        "clips": [
+          "water",
+          "boil",
+          "skim"
+        ],
+        "action": "选厚约 3 厘米的带皮【五花肉 260 克】，放入小锅，加冷水没过肉两指，放切片的【生姜 10 克】、打结的【小葱 12 克】和【料酒 12 克】，煮开撇沫。"
+      },
+      {
+        "title": "煮透再晾",
+        "heat": "中小火",
+        "timerSeconds": 1500,
+        "clips": [
+          "simmer",
+          "cool"
+        ],
+        "action": "保持水面轻滚约 25 分钟。测最厚处中心到 71℃，不足就续煮。捞到干净盘中，晾到不烫手。"
+      },
+      {
+        "title": "分开梗叶",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "segment"
+        ],
+        "action": "【蒜苗 100 克】洗净，拍松白梗，斜切成 4 厘米段，梗叶分放。【青椒 70 克】去籽切片，【大蒜 8 克】切片。"
+      },
+      {
+        "title": "切薄片",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "dry",
+          "slice"
+        ],
+        "action": "吸干肉表面水分，肉皮朝下，在熟食板上横切成约 2 毫米厚、每片都带肥瘦的大片。"
+      },
+      {
+        "title": "煸出灯盏窝",
+        "heat": "中火",
+        "timerSeconds": 150,
+        "clips": [
+          "sear",
+          "flip"
+        ],
+        "action": "锅里加【食用油 4 克】，铺开肉片，勤翻约 2 分半。肉边开始卷就把肉拨到一侧，用勺舀出多余的油，锅底留薄薄一层。"
+      },
+      {
+        "title": "炒香豆瓣",
+        "heat": "小火",
+        "timerSeconds": 30,
+        "clips": [
+          "aroma",
+          "stir"
+        ],
+        "action": "在空出的锅底下剁细的【豆瓣酱 14 克】，炒到油变红，加蒜片和【甜面酱 6 克】，把肉拨回裹匀。"
+      },
+      {
+        "title": "先梗后叶",
+        "heat": "中大火",
+        "timerSeconds": 55,
+        "clips": [
+          "pepper",
+          "stir"
+        ],
+        "action": "先下青椒和蒜苗白梗翻炒约 40 秒，梗变软后沿锅边淋【生抽 5 克】，加蒜苗叶翻约 15 秒，叶片刚塌就关火装盘。"
+      }
+    ]
+  },
+  "sichuan_76d3c488d71a58d7": {
+    "name": "回锅肉",
+    "category": "荤菜",
+    "cuisine": "川菜",
+    "difficulty": 2,
+    "cookMinutes": 50,
+    "main": [
+      "带皮猪后腿肉",
+      "蒜苗"
+    ],
+    "tags": [
+      "酱香",
+      "咸鲜"
+    ],
+    "note": "用肥瘦相间的二刀肉，豆豉和豆瓣酱一起剁细，出香很快",
+    "steps": [
+      {
+        "title": "煮肉撇沫",
+        "heat": "大火",
+        "timerSeconds": 0,
+        "clips": [
+          "water",
+          "boil",
+          "skim"
+        ],
+        "action": "【带皮猪后腿肉 280 克】选厚约 3 厘米的一条，加水没过，煮开撇去浮沫。"
+      },
+      {
+        "title": "小火煮透",
+        "heat": "中小火",
+        "timerSeconds": 1500,
+        "clips": [
+          "simmer",
+          "cool"
+        ],
+        "action": "保持微沸约 25 分钟，肉皮能扎透且最厚处中心达到 71℃再捞出，晾到不烫手。"
+      },
+      {
+        "title": "备好蒜苗和酱",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "segment",
+          "mince"
+        ],
+        "action": "【蒜苗 150 克】洗净，拍松梗，斜切寸段，梗叶分开。【豆瓣酱 12 克】和【豆豉 5 克】一起剁细。"
+      },
+      {
+        "title": "切片煸油",
+        "heat": "中火",
+        "timerSeconds": 180,
+        "clips": [
+          "slice",
+          "sear"
+        ],
+        "action": "熟肉擦干，切成约 2 毫米的薄片。锅里加【食用油 5 克】，下肉片翻煸约 3 分钟，肉边微卷后舀出多余的油。"
+      },
+      {
+        "title": "炒出酱香",
+        "heat": "小火",
+        "timerSeconds": 35,
+        "clips": [
+          "aroma",
+          "stir"
+        ],
+        "action": "把肉推开，在锅底余油里炒香豆瓣酱和豆豉。油色转红时加【甜面酱 8 克】和【生抽 4 克】，把肉拨回炒匀。"
+      },
+      {
+        "title": "下蒜苗",
+        "heat": "中大火",
+        "timerSeconds": 55,
+        "clips": [
+          "stir",
+          "serve"
+        ],
+        "action": "先放蒜苗梗，炒约 40 秒至断生后放叶子，再翻约 15 秒，叶片变亮、酱汁裹住肉片就起锅。"
+      }
+    ],
+    "displayName": "蒜苗回锅肉"
+  },
+  "sichuan_aba5b62d09411b4c": {
+    "name": "旱蒸回锅肉",
+    "category": "荤菜",
+    "cuisine": "川菜",
+    "difficulty": 2,
+    "cookMinutes": 65,
+    "main": [
+      "五花肉",
+      "蒜苗"
+    ],
+    "tags": [
+      "酱香",
+      "微辣"
+    ],
+    "note": "用深盘接住蒸出的肉汁，煸炒前要把肉擦干",
+    "steps": [
+      {
+        "title": "焯去浮沫",
+        "heat": "大火",
+        "timerSeconds": 120,
+        "clips": [
+          "boil",
+          "skim"
+        ],
+        "action": "【五花肉 260 克】切成厚约 3 厘米的长条，放冷水里煮开，撇去浮沫，沸腾后再煮 2 分钟，夹到深盘中。"
+      },
+      {
+        "title": "拌醪糟",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mix"
+        ],
+        "action": "在肉上抹【食盐 0.6 克】和【醪糟 22 克】，铺切片的【生姜 8 克】和打结的【小葱 10 克】。"
+      },
+      {
+        "title": "隔水蒸熟",
+        "heat": "中大火",
+        "timerSeconds": 2100,
+        "clips": [
+          "steam"
+        ],
+        "action": "蒸锅加足水，水开后放入深盘，保持连续上汽约 35 分钟。肉皮能被筷子扎透且肉心达 71℃再取出。"
+      },
+      {
+        "title": "晾肉切片",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "cool",
+          "slice"
+        ],
+        "action": "去掉葱姜，把肉晾到不烫手，吸干表面水分，切成约 2 毫米厚的片。【蒜苗 120 克】洗净拍梗，切段，梗叶分开。"
+      },
+      {
+        "title": "煸出油",
+        "heat": "中火",
+        "timerSeconds": 140,
+        "clips": [
+          "sear"
+        ],
+        "action": "锅中抹【食用油 4 克】，肉片摊开煸约 2 分 20 秒，边缘微黄、肥肉透亮后，舀去多余油脂。"
+      },
+      {
+        "title": "酱香收尾",
+        "heat": "小火转中大火",
+        "timerSeconds": 80,
+        "clips": [
+          "aroma",
+          "stir"
+        ],
+        "action": "小火下【豆瓣酱 13 克】和【甜面酱 6 克】炒出红油。转中大火下蒜苗梗，梗软后放叶子，淋【生抽 4 克】，炒到叶片刚软即出锅。"
+      }
+    ]
+  },
+  "xcf_961907dd02490747": {
+    "name": "土豆回锅肉",
+    "category": "荤菜",
+    "cuisine": "川菜",
+    "difficulty": 2,
+    "cookMinutes": 50,
+    "main": [
+      "五花肉",
+      "土豆"
+    ],
+    "tags": [
+      "香辣",
+      "咸鲜"
+    ],
+    "note": "土豆片要先煮到刚能穿透，入锅才不会外焦里硬",
+    "steps": [
+      {
+        "title": "煮肉",
+        "heat": "中小火",
+        "timerSeconds": 1500,
+        "clips": [
+          "boil",
+          "skim",
+          "simmer"
+        ],
+        "action": "【五花肉 230 克】选厚约 3 厘米的肉条，加冷水没过肉，放切片的【生姜 8 克】和【料酒 10 克】。煮开撇沫后计时，微沸约 25 分钟，中心达 71℃再捞出晾凉。"
+      },
+      {
+        "title": "备土豆",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "peel",
+          "slice"
+        ],
+        "action": "【土豆 240 克】去皮切约 3 毫米厚的半圆片，用清水冲洗到水变清。【大蒜 9 克】切片，熟肉擦干切约 2 毫米厚的片。"
+      },
+      {
+        "title": "烫土豆",
+        "heat": "中火",
+        "timerSeconds": 150,
+        "clips": [
+          "blanch",
+          "drain"
+        ],
+        "action": "另烧一锅水，下土豆片煮约 2 分半，筷子刚能穿透、片还没碎就捞出，摊开沥干。"
+      },
+      {
+        "title": "煸肉",
+        "heat": "中火",
+        "timerSeconds": 150,
+        "clips": [
+          "sear"
+        ],
+        "action": "锅中下【食用油 5 克】和肉片，煸至肉片微卷。把肉拨到一边，只留能润锅底的油。"
+      },
+      {
+        "title": "炒豆瓣",
+        "heat": "小火",
+        "timerSeconds": 35,
+        "clips": [
+          "aroma"
+        ],
+        "action": "下【花椒 0.5 克】和蒜片，闻到香味后加入【豆瓣酱 15 克】及【豆豉 4 克】，炒到油色变红。"
+      },
+      {
+        "title": "翻匀上色",
+        "heat": "中火",
+        "timerSeconds": 80,
+        "clips": [
+          "stir",
+          "serve"
+        ],
+        "action": "把肉和酱翻匀，放土豆片，淋【老抽 2 克】和【清水 15 克】。用锅铲从底下轻轻翻到土豆透熟、汁水收干。"
+      }
+    ]
+  },
+  "xcf_dbd1d37297b3fc3c": {
+    "name": "家常回锅肉",
+    "category": "荤菜",
+    "cuisine": "川菜",
+    "difficulty": 2,
+    "cookMinutes": 46,
+    "main": [
+      "五花肉",
+      "红椒"
+    ],
+    "tags": [
+      "微辣",
+      "酱香"
+    ],
+    "note": "红椒用甜椒，辣味来自小米椒和豆瓣酱",
+    "steps": [
+      {
+        "title": "煮透五花肉",
+        "heat": "中小火",
+        "timerSeconds": 1500,
+        "clips": [
+          "boil",
+          "skim",
+          "simmer"
+        ],
+        "action": "把约 3 厘米厚的【五花肉 250 克】放进锅，加水没过，放【生姜 10 克】切的片和【料酒 12 克】。煮开撇沫后保持微沸 25 分钟，中心达 71℃再捞出。"
+      },
+      {
+        "title": "切椒和肉片",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "slice"
+        ],
+        "action": "【红椒 160 克】洗净去籽切菱形片，【小米椒 3 克】切圈，【大蒜 10 克】切片。肉晾到不烫手，擦干后在熟食板上切薄片。"
+      },
+      {
+        "title": "调好甜咸汁",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mix"
+        ],
+        "action": "把【白糖 2 克】、【生抽 7 克】和【清水 10 克】搅到糖化开。"
+      },
+      {
+        "title": "煸肉片",
+        "heat": "中火",
+        "timerSeconds": 150,
+        "clips": [
+          "sear"
+        ],
+        "action": "热锅倒【食用油 5 克】，肉片摊开，翻到肥肉透亮、边缘卷起，舀出多余油脂。"
+      },
+      {
+        "title": "炒豆瓣红椒",
+        "heat": "小火转中火",
+        "timerSeconds": 90,
+        "clips": [
+          "aroma",
+          "pepper"
+        ],
+        "action": "把肉拨开，下【花椒 0.4 克】、蒜片和小米椒，闻到香味后加【豆瓣酱 12 克】炒出红油。转中火下红椒炒到边缘略软。"
+      },
+      {
+        "title": "淋汁出锅",
+        "heat": "中大火",
+        "timerSeconds": 25,
+        "clips": [
+          "pour",
+          "stir"
+        ],
+        "action": "把调好的汁沿锅边淋入，快炒到肉片和红椒均匀挂汁，锅底没有水洼就盛出。"
+      }
+    ]
+  },
+  "cook_253": {
+    "name": "回锅肉炒包菜",
+    "category": "荤菜",
+    "cuisine": "家常",
+    "difficulty": 2,
+    "cookMinutes": 46,
+    "main": [
+      "五花肉",
+      "包菜"
+    ],
+    "tags": [
+      "香辣",
+      "下饭"
+    ],
+    "note": "包菜洗后要沥干，最后才加叶片，炒出来更脆",
+    "steps": [
+      {
+        "title": "煮熟五花肉",
+        "heat": "中小火",
+        "timerSeconds": 1500,
+        "clips": [
+          "boil",
+          "skim",
+          "simmer"
+        ],
+        "action": "【五花肉 200 克】选厚约 3 厘米的肉条，冷水没过，放切片的【生姜 8 克】。煮开撇沫后计时，保持微沸约 25 分钟，肉心达 71℃才捞出。"
+      },
+      {
+        "title": "撕包菜",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "segment"
+        ],
+        "action": "【包菜 300 克】分片洗净，撕成一口大的片。厚梗斜切薄片，和叶子分开沥干。【大蒜 9 克】拍碎，【干辣椒 2 克】剪段。"
+      },
+      {
+        "title": "切肉煸香",
+        "heat": "中火",
+        "timerSeconds": 150,
+        "clips": [
+          "slice",
+          "sear"
+        ],
+        "action": "把晾到不烫手的肉擦干，横切成约 2 毫米薄片。锅中加【食用油 5 克】，煸到肉边微卷，舀掉多余的油。"
+      },
+      {
+        "title": "炒香底料",
+        "heat": "小火",
+        "timerSeconds": 30,
+        "clips": [
+          "aroma"
+        ],
+        "action": "肉拨到一侧，下蒜和干辣椒翻几下，放【豆瓣酱 12 克】炒出红油，和肉片拌匀。"
+      },
+      {
+        "title": "梗叶分炒",
+        "heat": "大火",
+        "timerSeconds": 100,
+        "clips": [
+          "stir"
+        ],
+        "action": "先放菜梗炒约 40 秒，梗边缘半透明后再放菜叶。沿锅边淋【生抽 6 克】，再翻炒约 1 分钟至叶片变软、菜梗熟脆。"
+      },
+      {
+        "title": "淋醋出锅",
+        "heat": "关火",
+        "timerSeconds": 0,
+        "clips": [
+          "season",
+          "serve"
+        ],
+        "action": "关火后沿锅边淋【香醋 5 克】，趁热翻两下，马上盛盘。"
+      }
+    ]
+  },
+  "howtocook_39425dec38664a3b": {
+    "name": "糖醋排骨",
+    "category": "荤菜",
+    "cuisine": "家常",
+    "difficulty": 2,
+    "cookMinutes": 65,
+    "main": [
+      "猪小排"
+    ],
+    "tags": [
+      "酸甜",
+      "酱香"
+    ],
+    "note": "醋分两次放，炖的时候给底味，临出锅再补香气",
+    "steps": [
+      {
+        "title": "焯排骨",
+        "heat": "大火",
+        "timerSeconds": 120,
+        "clips": [
+          "boil",
+          "skim"
+        ],
+        "action": "【猪小排 450 克】请肉摊切成 4 厘米段，冷水下锅，加【料酒 12 克】。煮开撇沫后再煮 2 分钟，捞出沥干，厨房纸吸去表面水分。"
+      },
+      {
+        "title": "调糖醋汁",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mix"
+        ],
+        "action": "将【白糖 24 克】、【香醋 20 克】、【生抽 18 克】和【老抽 3 克】搅匀。"
+      },
+      {
+        "title": "煎香两面",
+        "heat": "中火",
+        "timerSeconds": 240,
+        "clips": [
+          "sear",
+          "flip"
+        ],
+        "action": "锅里加【食用油 9 克】，下排骨摊平。底面微黄再翻，约 4 分钟后加入切片的【生姜 10 克】炒香。"
+      },
+      {
+        "title": "炖软排骨",
+        "heat": "小火",
+        "timerSeconds": 2400,
+        "clips": [
+          "pour",
+          "simmer"
+        ],
+        "action": "倒入糖醋汁，翻匀后加【热水 550 克】至刚没过排骨。烧开后转小火加盖计时，炖约 40 分钟至筷子能轻松穿透肉厚处。若中途汤快干了就补热水。"
+      },
+      {
+        "title": "收浓酱汁",
+        "heat": "中火",
+        "timerSeconds": 240,
+        "clips": [
+          "reduce"
+        ],
+        "action": "揭盖后转中火，边翻边收汁，锅底只剩薄薄一层酱汁、能挂在排骨上就转小火。"
+      },
+      {
+        "title": "补醋装盘",
+        "heat": "小火",
+        "timerSeconds": 15,
+        "clips": [
+          "season",
+          "serve"
+        ],
+        "action": "淋【香醋 7 克】，翻几下就关火，撒上【熟白芝麻 3 克】。"
+      }
+    ]
+  },
+  "howtocook_fba50d40b0800bbf": {
+    "name": "蚂蚁上树",
+    "category": "荤菜",
+    "cuisine": "川菜",
+    "difficulty": 2,
+    "cookMinutes": 30,
+    "main": [
+      "红薯粉丝",
+      "猪肉末"
+    ],
+    "tags": [
+      "香辣",
+      "下饭"
+    ],
+    "note": "选细红薯粉丝，泡软后能弯曲就够了，留一点汤汁给粉丝吸",
+    "steps": [
+      {
+        "title": "泡软粉丝",
+        "heat": "常温",
+        "timerSeconds": 900,
+        "clips": [
+          "soak",
+          "drain"
+        ],
+        "action": "【红薯粉丝 100 克】放入温水，按包装说明浸泡约 15 分钟。能弯曲后剪成约 15 厘米长，捞出沥水。"
+      },
+      {
+        "title": "切香料",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mince"
+        ],
+        "action": "【生姜 6 克】、【大蒜 8 克】切末，【小葱 10 克】切成葱花。"
+      },
+      {
+        "title": "炒散肉末",
+        "heat": "中火",
+        "timerSeconds": 180,
+        "clips": [
+          "oil",
+          "stir"
+        ],
+        "action": "热锅倒【食用油 10 克】，下【猪肉末 130 克】。铲背压散肉团，炒到肉粒熟透，中心达到 71℃。"
+      },
+      {
+        "title": "炒红油",
+        "heat": "小火",
+        "timerSeconds": 35,
+        "clips": [
+          "aroma"
+        ],
+        "action": "拨开肉末，放姜蒜末和【豆瓣酱 14 克】，炒到油变红就和肉末翻匀。"
+      },
+      {
+        "title": "煮粉丝",
+        "heat": "中火",
+        "timerSeconds": 240,
+        "clips": [
+          "boil",
+          "simmer"
+        ],
+        "action": "倒【清水 300 克】，加【生抽 8 克】、【老抽 2 克】和【白糖 2 克】。烧开下粉丝，筷子拨散，边煮边翻约 4 分钟至无硬芯。"
+      },
+      {
+        "title": "留汁出锅",
+        "heat": "关火",
+        "timerSeconds": 0,
+        "clips": [
+          "serve"
+        ],
+        "action": "锅底还有少量汤汁时关火，撒葱花拌匀，让肉末粘在粉丝上，趁热盛出。"
+      }
+    ]
+  },
+  "howtocook_41754f839cbffa65": {
+    "name": "辣椒炒肉",
+    "category": "荤菜",
+    "cuisine": "湘菜",
+    "difficulty": 2,
+    "cookMinutes": 25,
+    "main": [
+      "猪里脊",
+      "青椒"
+    ],
+    "tags": [
+      "香辣",
+      "锅气"
+    ],
+    "note": "青椒先干煸再与肉合炒，椒香足，也不容易出水",
+    "steps": [
+      {
+        "title": "切椒备蒜",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "slice"
+        ],
+        "action": "选细长的【青椒 220 克】，去蒂洗净擦干，斜切大片。【大蒜 12 克】拍松切片。"
+      },
+      {
+        "title": "腌肉",
+        "heat": "冷藏",
+        "timerSeconds": 600,
+        "clips": [
+          "slice",
+          "marinate"
+        ],
+        "action": "【猪里脊 240 克】逆纹切约 2 毫米厚的片，加【生抽 9 克】、【料酒 6 克】和【玉米淀粉 4 克】抓匀，冷藏 10 分钟。"
+      },
+      {
+        "title": "干煸青椒",
+        "heat": "中火",
+        "timerSeconds": 150,
+        "clips": [
+          "pepper"
+        ],
+        "action": "擦干炒锅放青椒，铲背轻压，不断翻动。表面起皱、边缘有浅褐斑时盛出。"
+      },
+      {
+        "title": "滑炒肉片",
+        "heat": "中大火",
+        "timerSeconds": 150,
+        "clips": [
+          "oil",
+          "stir"
+        ],
+        "action": "锅里加【食用油 18 克】，放肉片摊开，底面变色后翻散，炒到最厚的肉片也熟透。"
+      },
+      {
+        "title": "蒜香合炒",
+        "heat": "中火",
+        "timerSeconds": 45,
+        "clips": [
+          "aroma",
+          "pepper_pork"
+        ],
+        "action": "下蒜片和【豆豉 6 克】炒香，倒回青椒，加【生抽 6 克】和【食盐 0.8 克】一起炒匀，青椒断生就盛出。"
+      }
+    ]
+  },
+  "howtocook_e38c861fa4b779d7": {
+    "name": "黑椒牛柳",
+    "category": "荤菜",
+    "cuisine": "粤菜",
+    "difficulty": 2,
+    "cookMinutes": 28,
+    "main": [
+      "牛里脊",
+      "洋葱",
+      "青椒"
+    ],
+    "tags": [
+      "咸鲜",
+      "黑椒"
+    ],
+    "note": "肉丝别顺着纹路切，锅小就分批炒",
+    "steps": [
+      {
+        "title": "切配蔬菜",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "slice"
+        ],
+        "action": "【洋葱 100 克】和【青椒 100 克】洗净，洋葱剥皮、青椒去籽，切宽约 1 厘米的条。"
+      },
+      {
+        "title": "抓浆",
+        "heat": "冷藏",
+        "timerSeconds": 600,
+        "clips": [
+          "slice",
+          "marinate"
+        ],
+        "action": "【牛里脊 250 克】逆纹切约半厘米粗的条，拌入【生抽 8 克】、【清水 15 克】、【玉米淀粉 5 克】，抓到水分吸收，冷藏 10 分钟。"
+      },
+      {
+        "title": "调黑椒汁",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mix"
+        ],
+        "action": "把【黑胡椒粉 1.5 克】、【蚝油 12 克】、【白糖 3 克】、【生抽 5 克】、【清水 35 克】和【玉米淀粉 2 克】调匀。"
+      },
+      {
+        "title": "煎炒牛柳",
+        "heat": "中大火",
+        "timerSeconds": 160,
+        "clips": [
+          "sear",
+          "stir"
+        ],
+        "action": "热锅放【食用油 14 克】，铺开牛柳，等底面定形再翻炒，肉条里外熟透后盛进干净的盘子。"
+      },
+      {
+        "title": "炒蔬菜",
+        "heat": "中火",
+        "timerSeconds": 90,
+        "clips": [
+          "pepper",
+          "stir"
+        ],
+        "action": "锅中补【食用油 5 克】，洋葱炒到边缘透明，放入青椒炒到断生。"
+      },
+      {
+        "title": "挂汁",
+        "heat": "中火",
+        "timerSeconds": 40,
+        "clips": [
+          "thicken",
+          "serve"
+        ],
+        "action": "倒回牛柳，把沉底的淀粉重新搅起，淋入黑椒汁。翻炒到汁水沸腾、薄薄挂住牛肉，马上出锅。"
+      }
+    ]
+  },
+  "howtocook_832e8ac5e9aae360": {
+    "name": "黄焖鸡",
+    "category": "荤菜",
+    "cuisine": "鲁菜",
+    "difficulty": 2,
+    "cookMinutes": 45,
+    "main": [
+      "去骨鸡腿肉",
+      "香菇",
+      "土豆"
+    ],
+    "tags": [
+      "酱香",
+      "下饭"
+    ],
+    "note": "鸡块和土豆切得差不多大，最后留些汤汁拌饭",
+    "steps": [
+      {
+        "title": "备配菜",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "cubes"
+        ],
+        "action": "【香菇 100 克】洗净去硬根切厚片，【土豆 210 克】去皮切约 3 厘米块。【青椒 65 克】去籽切片。"
+      },
+      {
+        "title": "拌鸡块",
+        "heat": "冷藏",
+        "timerSeconds": 600,
+        "clips": [
+          "cubes",
+          "marinate"
+        ],
+        "action": "用生肉板把【去骨鸡腿肉 350 克】切成约 3 厘米的块，加【料酒 10 克】和【生抽 10 克】，抓匀后冷藏 10 分钟。"
+      },
+      {
+        "title": "煎香鸡皮",
+        "heat": "中火",
+        "timerSeconds": 240,
+        "clips": [
+          "sear",
+          "flip"
+        ],
+        "action": "把鸡块沥干，倒掉腌汁。锅里加【食用油 8 克】，鸡皮朝下煎，微黄后翻面，加入切片的【生姜 10 克】炒香。"
+      },
+      {
+        "title": "加酱翻匀",
+        "heat": "小火",
+        "timerSeconds": 45,
+        "clips": [
+          "aroma",
+          "stir"
+        ],
+        "action": "放【黄豆酱 12 克】、【老抽 4 克】和【白糖 4 克】，炒到鸡块上色，倒入香菇和土豆拌匀。"
+      },
+      {
+        "title": "加水焖熟",
+        "heat": "中小火",
+        "timerSeconds": 1080,
+        "clips": [
+          "water",
+          "simmer"
+        ],
+        "action": "倒入【热水 360 克】，烧开转中小火，加盖焖约 18 分钟。中途翻一次，汤快干时补热水。最大鸡块中心到 74℃、土豆能扎透再揭盖。"
+      },
+      {
+        "title": "放青椒",
+        "heat": "中大火",
+        "timerSeconds": 90,
+        "clips": [
+          "pepper",
+          "reduce"
+        ],
+        "action": "放青椒，翻炒到青椒刚断生、汤汁渐浓，锅底还留一层汤时关火。"
+      }
+    ]
+  },
+  "howtocook_8ad51751e8b63ae2": {
+    "name": "小米粥",
+    "category": "主食",
+    "cuisine": "家常",
+    "difficulty": 1,
+    "cookMinutes": 40,
+    "main": [
+      "小米"
+    ],
+    "tags": [
+      "清淡",
+      "米香"
+    ],
+    "note": "用深锅，粥沸腾后容易涨起，锅盖留一道缝",
+    "steps": [
+      {
+        "title": "淘米",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "drain"
+        ],
+        "action": "【小米 85 克】挑掉杂质，清水轻轻淘洗一遍，用细筛沥干。"
+      },
+      {
+        "title": "开水下米",
+        "heat": "大火",
+        "timerSeconds": 0,
+        "clips": [
+          "boil",
+          "add"
+        ],
+        "action": "深锅加【清水 900 克】烧开，慢慢撒入小米，沿锅底搅动，等水重新沸腾。"
+      },
+      {
+        "title": "慢煮开花",
+        "heat": "小火",
+        "timerSeconds": 1500,
+        "clips": [
+          "simmer"
+        ],
+        "action": "转小火，盖子留一条缝。煮约 25 分钟，每隔几分钟用勺刮一下锅底，防止粘锅。"
+      },
+      {
+        "title": "看米芯",
+        "heat": "小火",
+        "timerSeconds": 300,
+        "clips": [
+          "simmer"
+        ],
+        "action": "再煮约 5 分钟，舀几粒小米放凉后压一下，能压成糊、中心没有硬芯才关火。"
+      },
+      {
+        "title": "焖出米香",
+        "heat": "关火",
+        "timerSeconds": 180,
+        "clips": [
+          "rest",
+          "serve"
+        ],
+        "action": "盖上锅盖焖 3 分钟，让米汤变稠。从锅底搅匀后分碗。"
+      }
+    ]
+  },
+  "howtocook_648523905ae1f658": {
+    "name": "皮蛋瘦肉粥",
+    "category": "主食",
+    "cuisine": "粤菜",
+    "difficulty": 2,
+    "cookMinutes": 55,
+    "main": [
+      "大米",
+      "猪里脊",
+      "松花蛋"
+    ],
+    "tags": [
+      "咸鲜",
+      "绵滑"
+    ],
+    "note": "肉丝下锅时要一小撮一小撮地放，方便拨散",
+    "steps": [
+      {
+        "title": "煮白粥",
+        "heat": "小火",
+        "timerSeconds": 1800,
+        "clips": [
+          "wash",
+          "boil",
+          "simmer"
+        ],
+        "action": "【大米 100 克】淘净沥干，锅中加【清水 1100 克】煮开，放入大米搅匀。重新煮沸后小火煮约 30 分钟，锅盖留缝，间隔几分钟搅底。"
+      },
+      {
+        "title": "切蛋备姜",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "dice",
+          "shred"
+        ],
+        "action": "【松花蛋 110 克】去壳切小丁。【生姜 6 克】切细丝，【小葱 8 克】切葱花。"
+      },
+      {
+        "title": "腌里脊丝",
+        "heat": "冷藏",
+        "timerSeconds": 600,
+        "clips": [
+          "shred",
+          "marinate"
+        ],
+        "action": "【猪里脊 120 克】逆纹切细丝，拌入【食盐 0.8 克】和【玉米淀粉 3 克】，盖好冷藏 10 分钟。"
+      },
+      {
+        "title": "放松花蛋",
+        "heat": "小火",
+        "timerSeconds": 240,
+        "clips": [
+          "add",
+          "simmer"
+        ],
+        "action": "粥里放姜丝和松花蛋丁，轻轻搅开，小火煮 4 分钟，让蛋香融进粥里。"
+      },
+      {
+        "title": "下肉丝",
+        "heat": "中火",
+        "timerSeconds": 240,
+        "clips": [
+          "boil",
+          "stir"
+        ],
+        "action": "把粥煮到冒泡，下肉丝马上用筷子拨散。保持小滚约 4 分钟，肉丝全部熟透，没有粘在一起的生肉团。"
+      },
+      {
+        "title": "调味",
+        "heat": "关火",
+        "timerSeconds": 0,
+        "clips": [
+          "season",
+          "serve"
+        ],
+        "action": "加【食盐 1.2 克】和【白胡椒粉 0.3 克】搅匀，关火后淋【香油 3 克】，撒葱花。"
+      }
+    ]
+  },
+  "howtocook_b435c11c8067498b": {
+    "name": "紫菜蛋花汤",
+    "category": "汤羹",
+    "cuisine": "家常",
+    "difficulty": 1,
+    "cookMinutes": 12,
+    "main": [
+      "紫菜",
+      "鸡蛋"
+    ],
+    "tags": [
+      "咸鲜",
+      "清淡"
+    ],
+    "note": "水面轻轻冒泡时淋蛋液，蛋花成片后再搅",
+    "steps": [
+      {
+        "title": "撕紫菜",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash"
+        ],
+        "action": "【紫菜 7 克】撕成小片，按包装说明冲洗沥干，【小葱 5 克】切葱花。"
+      },
+      {
+        "title": "打蛋",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "whisk"
+        ],
+        "action": "把【鸡蛋 105 克】打进有嘴的小碗，筷子打散到看不到大块蛋清。"
+      },
+      {
+        "title": "煮紫菜",
+        "heat": "中火",
+        "timerSeconds": 60,
+        "clips": [
+          "boil",
+          "simmer"
+        ],
+        "action": "锅里加【清水 720 克】烧开，下紫菜，转中火煮约 1 分钟，等紫菜完全散开。"
+      },
+      {
+        "title": "调味淋蛋",
+        "heat": "小火",
+        "timerSeconds": 45,
+        "clips": [
+          "season",
+          "pour"
+        ],
+        "action": "加【食盐 2 克】和【白胡椒粉 0.3 克】搅匀。调到水面微沸，用约 35 秒把蛋液沿锅边细细绕圈倒入，等约 10 秒再轻推开。"
+      },
+      {
+        "title": "煮透出锅",
+        "heat": "中火",
+        "timerSeconds": 35,
+        "clips": [
+          "boil",
+          "serve"
+        ],
+        "action": "再煮至汤重新冒泡、蛋花完全凝固。关火淋【香油 3 克】，撒上葱花。"
+      }
+    ]
+  },
+  "howtocook_a05b627440bbbb05": {
+    "name": "上汤娃娃菜",
+    "category": "素菜",
+    "cuisine": "粤菜",
+    "difficulty": 1,
+    "cookMinutes": 20,
+    "main": [
+      "娃娃菜",
+      "松花蛋"
+    ],
+    "tags": [
+      "咸鲜",
+      "清爽"
+    ],
+    "note": "用无盐鸡汤，换成调过味的汤时先尝再决定放多少盐",
+    "steps": [
+      {
+        "title": "切洗菜心",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "slice"
+        ],
+        "action": "【娃娃菜 350 克】去老叶，每棵纵切成六瓣，保留一点根让叶片连在一起，扒开叶缝冲净沥干。"
+      },
+      {
+        "title": "备配料",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "dice"
+        ],
+        "action": "【松花蛋 55 克】剥壳切小丁，【大蒜 15 克】剥皮，每瓣一切两半。"
+      },
+      {
+        "title": "炒香蒜瓣",
+        "heat": "小火",
+        "timerSeconds": 100,
+        "clips": [
+          "oil",
+          "aroma"
+        ],
+        "action": "锅里加【食用油 9 克】，下蒜瓣慢慢翻炒约 1 分半。蒜瓣边缘微黄时放松花蛋丁，轻推几下。"
+      },
+      {
+        "title": "煮娃娃菜",
+        "heat": "中火",
+        "timerSeconds": 300,
+        "clips": [
+          "boil",
+          "simmer"
+        ],
+        "action": "加【无盐鸡汤 430 克】烧开。放入娃娃菜，把菜梗浸在汤里，加盖煮约 5 分钟，中途翻一次，菜梗能轻松扎透时夹到深盘里。"
+      },
+      {
+        "title": "调味浇汤",
+        "heat": "中火",
+        "timerSeconds": 30,
+        "clips": [
+          "season",
+          "pour"
+        ],
+        "action": "锅里放【食盐 1.6 克】和【白胡椒粉 0.3 克】，煮开后把汤、蒜瓣和松花蛋丁一起浇在菜上。"
+      }
+    ]
+  },
+  "howtocook_12a0f2535a3d3305": {
+    "name": "奥利奥冰淇淋",
+    "category": "甜点",
+    "cuisine": "家常",
+    "difficulty": 1,
+    "cookMinutes": 380,
+    "main": [
+      "淡奶油",
+      "奥利奥饼干"
+    ],
+    "tags": [
+      "奶香",
+      "甜香"
+    ],
+    "note": "用冷藏过、乳脂约 35% 的可打发淡奶油，准备带盖浅盒",
+    "steps": [
+      {
+        "title": "压碎饼干",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "crush"
+        ],
+        "action": "【奥利奥饼干 45 克】连夹心装进食品袋，用擀面杖压成黄豆大小的碎块。"
+      },
+      {
+        "title": "打发奶油",
+        "heat": "冷藏备料",
+        "timerSeconds": 0,
+        "clips": [
+          "whip"
+        ],
+        "action": "从冰箱取出【淡奶油 180 克】，倒进干净的冷盆，电动打蛋器中速打到提起打蛋头时奶油能拉出弯钩，马上停。"
+      },
+      {
+        "title": "加炼乳",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mix"
+        ],
+        "action": "加入【甜炼乳 36 克】，用刮刀从盆底翻起，拌到颜色均匀，避免长时间搅打。"
+      },
+      {
+        "title": "拌入饼干",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "combine"
+        ],
+        "action": "倒进饼干碎，翻拌几下，分到两个干净浅盒里，表面抹平，盖严。"
+      },
+      {
+        "title": "冷冻定形",
+        "heat": "冷冻",
+        "timerSeconds": 21600,
+        "clips": [
+          "wait"
+        ],
+        "action": "放入零下 18℃ 的冷冻室约 6 小时，中心也冻实后取出。室温稍放几分钟，勺子能挖动就可以吃。"
+      }
+    ]
+  },
+  "howtocook_322c053e9c0d5664": {
+    "name": "虎皮青椒",
+    "category": "素菜",
+    "cuisine": "家常",
+    "difficulty": 1,
+    "cookMinutes": 18,
+    "main": [
+      "青椒"
+    ],
+    "tags": [
+      "酸甜",
+      "微辣"
+    ],
+    "note": "青椒一定擦干，表皮起皱有褐斑再放调味汁",
+    "steps": [
+      {
+        "title": "处理青椒",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "dry"
+        ],
+        "action": "【青椒 300 克】选薄皮的，洗净去蒂去籽，长的切成两段，拍扁擦干。把【大蒜 12 克】切末。"
+      },
+      {
+        "title": "调汁",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mix"
+        ],
+        "action": "【生抽 14 克】、【香醋 10 克】、【白糖 5 克】和【清水 25 克】搅匀至糖粒化开。"
+      },
+      {
+        "title": "煎出虎皮",
+        "heat": "中火",
+        "timerSeconds": 300,
+        "clips": [
+          "pepper",
+          "flip"
+        ],
+        "action": "锅内放【食用油 12 克】，青椒铺一层，用锅铲轻压。煎到一面起泡有褐斑再翻，约 5 分钟两面都起皱。"
+      },
+      {
+        "title": "炒香蒜末",
+        "heat": "小火",
+        "timerSeconds": 20,
+        "clips": [
+          "aroma"
+        ],
+        "action": "把青椒拨到一边，蒜末下到锅底余油中炒出香味，趁蒜末还没变褐就拌入青椒。"
+      },
+      {
+        "title": "收汁",
+        "heat": "中火",
+        "timerSeconds": 80,
+        "clips": [
+          "pour",
+          "reduce"
+        ],
+        "action": "沿锅边倒调好的汁，翻到青椒变软熟透，锅里只剩少量亮汁就装盘。"
+      }
+    ]
+  },
+  "howtocook_35b2e221aa1e478b": {
+    "name": "蒜蓉炒芹菜",
+    "category": "素菜",
+    "cuisine": "家常",
+    "difficulty": 1,
+    "cookMinutes": 12,
+    "main": [
+      "芹菜"
+    ],
+    "tags": [
+      "蒜香",
+      "清爽"
+    ],
+    "note": "粗芹菜先顺长切开，粗细接近更容易同时炒熟",
+    "steps": [
+      {
+        "title": "摘洗",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash"
+        ],
+        "action": "【芹菜 320 克】去根去老叶，掰断梗的末端撕去粗筋，逐根洗净。"
+      },
+      {
+        "title": "切段剁蒜",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "segment",
+          "mince"
+        ],
+        "action": "芹菜切成 4 厘米长的段，粗梗纵向剖开，沥干。【大蒜 18 克】拍碎剁末。"
+      },
+      {
+        "title": "炒香蒜末",
+        "heat": "小火",
+        "timerSeconds": 20,
+        "clips": [
+          "oil",
+          "aroma"
+        ],
+        "action": "热锅下【食用油 12 克】和蒜末，小火炒约 20 秒，蒜香出来就转大火。"
+      },
+      {
+        "title": "先炒粗梗",
+        "heat": "大火",
+        "timerSeconds": 100,
+        "clips": [
+          "stir"
+        ],
+        "action": "先下比较粗的芹菜段，翻约 30 秒再下细段。沿锅边淋【清水 18 克】，再炒约 70 秒到芹菜颜色变亮。"
+      },
+      {
+        "title": "撒盐出锅",
+        "heat": "中大火",
+        "timerSeconds": 35,
+        "clips": [
+          "season",
+          "serve"
+        ],
+        "action": "撒入【食盐 1.8 克】翻匀，芹菜弯得动但仍脆、没有生青味时关火。"
+      }
+    ]
+  },
+  "howtocook_61ffbcb05ceb03ee": {
+    "name": "白灼虾",
+    "category": "水产",
+    "cuisine": "粤菜",
+    "difficulty": 1,
+    "cookMinutes": 18,
+    "main": [
+      "鲜虾"
+    ],
+    "tags": [
+      "清鲜",
+      "姜香"
+    ],
+    "note": "选大小接近的中等带壳虾，不要只看虾壳有没有变红",
+    "steps": [
+      {
+        "title": "处理鲜虾",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "drain"
+        ],
+        "action": "【鲜虾 360 克】剪去长须和额剑，挑去虾线，冲净沥水。清洁双手和接触过生虾的工具。"
+      },
+      {
+        "title": "备蘸汁",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mince",
+          "mix"
+        ],
+        "action": "【大蒜 6 克】切末，放入小碗，加【生抽 12 克】和【香醋 6 克】拌匀。蘸汁单独上桌。"
+      },
+      {
+        "title": "煮姜葱水",
+        "heat": "大火",
+        "timerSeconds": 90,
+        "clips": [
+          "boil"
+        ],
+        "action": "锅中加水至能没过虾，放【生姜 12 克】切的片、打结的【小葱 15 克】和【料酒 10 克】，沸腾后煮约 90 秒。"
+      },
+      {
+        "title": "灼虾",
+        "heat": "大火转中火",
+        "timerSeconds": 150,
+        "clips": [
+          "boil"
+        ],
+        "action": "下虾立即拨散，水重新沸腾后转中火，约 2 分半钟后捞出最大的一只检查。"
+      },
+      {
+        "title": "检查虾肉",
+        "heat": "关火",
+        "timerSeconds": 0,
+        "clips": [
+          "drain",
+          "serve"
+        ],
+        "action": "剥开最厚处，虾肉应紧实、通体乳白不透明。仍有透明部分就放回继续煮，熟透后沥干装盘，配蘸汁吃。"
+      }
+    ]
+  },
+  "howtocook_5fa782ab3b20344d": {
+    "name": "红烧茄子",
+    "category": "素菜",
+    "cuisine": "家常",
+    "difficulty": 2,
+    "cookMinutes": 24,
+    "main": [
+      "长茄子"
+    ],
+    "tags": [
+      "酱香",
+      "下饭"
+    ],
+    "note": "先蒸软再烧，茄子容易吸汁，翻动时从锅底往上托",
+    "steps": [
+      {
+        "title": "切滚刀块",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "cubes"
+        ],
+        "action": "【长茄子 400 克】去蒂洗净，切约 3 厘米的滚刀块，平铺在蒸盘上。【大蒜 12 克】剁末。"
+      },
+      {
+        "title": "蒸至半软",
+        "heat": "大火",
+        "timerSeconds": 360,
+        "clips": [
+          "steam"
+        ],
+        "action": "水开后放入蒸盘，加盖蒸约 6 分钟，茄块能按出凹痕但仍成形时取出，倒掉盘底的水。"
+      },
+      {
+        "title": "调红烧汁",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mix"
+        ],
+        "action": "小碗里加【生抽 16 克】、【老抽 3 克】、【香醋 5 克】、【白糖 5 克】、【玉米淀粉 4 克】和【清水 65 克】，搅至无结块。"
+      },
+      {
+        "title": "蒜香煎茄子",
+        "heat": "中火",
+        "timerSeconds": 120,
+        "clips": [
+          "aroma",
+          "stir"
+        ],
+        "action": "锅内倒【食用油 14 克】，蒜末炒香，倒入茄块煎约 2 分钟，轻轻翻到边缘略黄。"
+      },
+      {
+        "title": "淋汁烧透",
+        "heat": "中火",
+        "timerSeconds": 150,
+        "clips": [
+          "thicken",
+          "serve"
+        ],
+        "action": "重新搅匀碗汁，沿锅边淋入。烧至茄子芯也软透，酱汁裹住茄块，撒【小葱 6 克】切的葱花装盘。"
+      }
+    ]
+  },
+  "howtocook_65787a402898eee6": {
+    "name": "蒜香黄油虾",
+    "category": "水产",
+    "cuisine": "家常",
+    "difficulty": 1,
+    "cookMinutes": 18,
+    "main": [
+      "大虾"
+    ],
+    "tags": [
+      "蒜香",
+      "奶香"
+    ],
+    "note": "把虾先煎熟再炒蒜末，黄油不容易焦",
+    "steps": [
+      {
+        "title": "清理大虾",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "wash",
+          "dry"
+        ],
+        "action": "【大虾 200 克】按去头去壳后的净重称，挑去虾线，洗净后两面吸干。清洗手和刀板。"
+      },
+      {
+        "title": "备蒜和柠檬",
+        "heat": "常温",
+        "timerSeconds": 0,
+        "clips": [
+          "mince",
+          "squeeze"
+        ],
+        "action": "把【大蒜 20 克】剁成粗末，另用小碗接【柠檬汁 8 克】，滤掉籽。"
+      },
+      {
+        "title": "煎虾",
+        "heat": "中火",
+        "timerSeconds": 150,
+        "clips": [
+          "sear",
+          "prawn"
+        ],
+        "action": "平底锅放【橄榄油 9 克】，铺开大虾，每面煎约 1 分钟，虾肉中心乳白不透明后夹到净盘。"
+      },
+      {
+        "title": "小火炒蒜",
+        "heat": "小火",
+        "timerSeconds": 40,
+        "clips": [
+          "aroma"
+        ],
+        "action": "转小火，放【无盐黄油 20 克】，刚融化就下蒜末，炒到蒜香出来、边缘泛浅黄。"
+      },
+      {
+        "title": "裹汁",
+        "heat": "小火",
+        "timerSeconds": 40,
+        "clips": [
+          "stir",
+          "season"
+        ],
+        "action": "倒回大虾，加【食盐 1 克】翻匀，虾身沾满蒜蓉后关火，淋上备好的柠檬汁拌匀装盘。"
+      }
+    ]
+  }
+}

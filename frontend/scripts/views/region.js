@@ -18,7 +18,6 @@ function createRegionView() {
       showInlineRegionPicker: false,
       regionSearchQuery: "",
       locatingRegion: false,
-      regionLocateMessage: "",
       chinaRegions: CHINA_REGIONS_LIST
     };
   }
@@ -113,7 +112,6 @@ function createRegionView() {
     this.accountState.regionSource = "manual";
     this.showInlineRegionPicker = false;
     this.regionSearchQuery = "";
-    this.regionLocateMessage = "";
     saveUserAccountState(this.accountState);
     vant.showToast("已切换地区：" + cityObj.name);
   }
@@ -138,7 +136,7 @@ function createRegionView() {
   function showLocationFailure(message) {
     this.locatingRegion = false;
     this.showInlineRegionPicker = true;
-    this.regionLocateMessage = message;
+    vant.showToast(message);
   }
 
   /* 浏览器和手机都返回经纬度，用同一套逻辑填入最近的城市 */
@@ -168,7 +166,6 @@ function createRegionView() {
     this.selectedRegionProvinceName = matched.province;
     this.locatingRegion = false;
     this.showInlineRegionPicker = false;
-    this.regionLocateMessage = "";
     saveUserAccountState(this.accountState);
     vant.showToast("已定位到 " + matched.city);
   }
@@ -246,7 +243,6 @@ function createRegionView() {
       return;
     }
     this.locatingRegion = true;
-    this.regionLocateMessage = "正在定位…";
     locationRevision = locationRevision + 1;
     var request = locationRevision;
     watchLocation(this, request);
@@ -290,7 +286,6 @@ function createRegionView() {
     activeLocator = null;
     locationRevision = locationRevision + 1;
     this.locatingRegion = false;
-    this.regionLocateMessage = "";
     if (locator && typeof locator.cancel === "function") {
       try {
         await locator.cancel();

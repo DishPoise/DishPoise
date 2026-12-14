@@ -957,13 +957,6 @@ body {
   font-weight: 700;
 }
 
-.profile-saved-hint {
-  margin: 8px 0 0;
-  text-align: center;
-  font-size: 11px;
-  color: var(--zw-ink-muted);
-}
-
 .profile-logged-row {
   padding: 10px 12px;
   border-radius: 12px;
@@ -1218,8 +1211,14 @@ body {
   width: 100%;
 }
 
-/* 设置气泡提示样式，让按钮文字保持单行 */
-.van-toast {
+/* 避开底部导航和手机手势区，不拦截正在进行的下厨操作 */
+.van-toast.van-toast--bottom {
+  --van-toast-position-bottom-distance: calc(76px + env(safe-area-inset-bottom, 0px));
+  transform: none;
+  pointer-events: none;
+  max-width: min(78vw, 360px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
   border: none;
   font-weight: 500;
   border-radius: 8px;

@@ -108,8 +108,7 @@ var DEFAULT_ACCOUNT_STATE = {
   dietaryGoal: "balanced",
   allowAnonymousStats: true,
   defaultServings: 2,
-  dailyBudgetYuan: 35,
-  updatedAtText: ""
+  dailyBudgetYuan: 35
 };
 
 // 初次打开时用来展示记录样式，开启厨房同步时会跳过这些示例
@@ -365,9 +364,6 @@ function normalizeUserAccountState(rawAccount) {
   }
   result.defaultServings = validServingCount(rawAccount.defaultServings);
   result.dailyBudgetYuan = validDailyBudget(rawAccount.dailyBudgetYuan);
-  if (typeof rawAccount.updatedAtText === "string") {
-    result.updatedAtText = rawAccount.updatedAtText;
-  }
   return result;
 }
 

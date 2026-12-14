@@ -53,8 +53,7 @@ function createFoodPickerView() {
       foodPickerOpen: false,
       foodSearch: "",
       foodSection: "",
-      pendingFoods: [],
-      pickerNotice: ""
+      pendingFoods: []
     };
   }
 
@@ -116,26 +115,23 @@ function createFoodPickerView() {
     this.pendingFoods = this.creationFoods.slice();
     this.foodSection = this.foodSections[0].label;
     this.foodSearch = "";
-    this.pickerNotice = "";
     this.foodPickerOpen = true;
   }
 
   /* 在不同类别间切换时从第一行开始看 */
   function pickSection(label) {
     this.foodSection = label;
-    this.pickerNotice = "";
   }
 
   /* 已选的可以再次点掉，满额时仍可移除和搜索 */
   function togglePendingFood(name) {
-    this.pickerNotice = "";
     var selected = selectedCreationName(this.pendingFoods, name);
     if (selected) {
       this.pendingFoods.splice(this.pendingFoods.indexOf(selected), 1);
       return;
     }
     if (this.pendingFoods.length >= CREATION_RULES.maxFoods) {
-      this.pickerNotice = "最多选 " + CREATION_RULES.maxFoods + " 种，先去掉一种再选";
+      vant.showToast("最多选 " + CREATION_RULES.maxFoods + " 种，先去掉一种再选");
       return;
     }
     this.pendingFoods.push(name);
@@ -153,7 +149,6 @@ function createFoodPickerView() {
   /* 清空暂选列表后，用户仍能取消整次更改 */
   function clearPendingFoods() {
     this.pendingFoods = [];
-    this.pickerNotice = "";
   }
 
   /* 没改动时保留现有教程预览 */
@@ -169,7 +164,6 @@ function createFoodPickerView() {
   function discardFoodPicker() {
     this.foodPickerOpen = false;
     this.pendingFoods = [];
-    this.pickerNotice = "";
     this.foodSearch = "";
   }
 

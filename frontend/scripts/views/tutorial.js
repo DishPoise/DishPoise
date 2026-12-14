@@ -49,7 +49,6 @@ function createTutorialView() {
       this.creationMessage = "";
       this.handleOpenRecipe(linked[0].id);
     } catch (error) {
-      this.creationMessage = error.message;
       vant.showToast(error.message);
     }
   }

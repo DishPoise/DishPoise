@@ -43,6 +43,7 @@ var COVER_FORMS = [
 /* 先找成菜，再看辅料。虾仁炒饭、虾仁蒸蛋和西芹炒虾仁各有自己的配图 */
 var DISH_COVER_ROOT = "assets/images/covers/cover_dish_";
 var DISH_COVERS = [
+  { key: "twice_cooked_pork", pattern: /回锅肉/ },
   { key: "fried_rice", pattern: /炒饭$/ },
   { key: "custard", pattern: /蒸水?蛋$|水蒸蛋$|鸡蛋羹$|蒸鸡蛋$/ },
   { key: "egg", pattern: /炒鸡?蛋$|滑蛋$|炒土鸡蛋$/ },

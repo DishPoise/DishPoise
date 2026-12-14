@@ -104,9 +104,7 @@ function checkCoverage(context) {
   let matchedSteps = 0;
   let completeDishes = 0;
   for (const recipe of recipes) {
-    if (!recipe.steps.length) {
-      continue;
-    }
+    assert.ok(recipe.steps.length, "缺少文字步骤 " + recipe.name);
     dishCount = dishCount + 1;
     let matched = 0;
     for (const step of recipe.steps) {
@@ -131,6 +129,7 @@ function checkCoverage(context) {
       completeDishes = completeDishes + 1;
     }
   }
+  assert.equal(completeDishes, dishCount, "每道菜的每一步都应有演示");
   console.log("自动匹配菜谱", matchedDishes, "/", dishCount, "全部步骤匹配", completeDishes);
   console.log("自动匹配步骤", matchedSteps, "/", stepCount);
   const featured = context.RECIPES_DATA.concat(context.AI_EXTENDED_RECIPE_KB);

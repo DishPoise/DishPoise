@@ -1,5 +1,6 @@
 """导入现代菜谱时恢复用量，检查食材、调味和步骤是否对应"""
 
+import math
 import re
 
 from beginner_guides import GUIDES, apply_guide, read_catalog
@@ -123,7 +124,7 @@ def food_in_steps(name, actions):
 def missing_seasoning(names, text):
     """检查步骤中明确出现、食材表中缺失的常用调料"""
     # 配方中明确要求干煎、无油时不补油
-    cooking = re.sub("不要放油|不放油|不用放油|不加油", "", text)
+    cooking = re.sub("不要放油|不放油|不用放油|不加油|不用再加油", "", text)
     if "酱油" in text and not SAUCE_NAMES.search(names):
         return "酱油"
     if "芝麻" in text and "芝麻" not in names:
@@ -214,14 +215,88 @@ def check_total_time(recipe):
 
 
 def review_recipes(recipes):
-    """把筛查结果写入导入数据，保留原编号供收藏和手动查找"""
+    """原始资料先补能确认的用量，改写过的家用版也要重新检查正文"""
     catalog = read_catalog()
     for recipe in recipes:
         if recipe.get("id") in GUIDES:
             apply_guide(recipe, catalog)
-            continue
-        check_total_time(recipe)
-        recover_amounts(recipe)
-        recover_explicit_additions(recipe)
-        reason = review_reason(recipe)
-        recipe["reviewReason"] = reason
+        else:
+            check_total_time(recipe)
+            recover_amounts(recipe)
+            recover_explicit_additions(recipe)
+        recipe["reviewReason"] = review_reason(recipe)
+
+
+def positive_amount(value):
+    """只接受有限的正数，避免把空值、布尔值或无穷大写入备料表"""
+    return type(value) in (int, float) and math.isfinite(value) and value > 0
+
+
+def validate_instructions(dish):
+    """逐步对照备料表、下料克数和计时，发现错误时指出具体菜名和步骤"""
+    name = dish["name"]
+    reason = review_reason(dish)
+    if reason:
+        raise ValueError(name + "：" + reason)
+    if not positive_amount(dish.get("cookMinutes")):
+        raise ValueError(name + "没有总时长")
+    totals = {}
+    names = {}
+    for food in dish["ingredients"]:
+        key = food["id"]
+        if key in totals or not positive_amount(food.get("grams")):
+            raise ValueError(name + "的食材重复或用量不明：" + food["name"])
+        totals[key] = 0
+        names[key] = food["name"]
+
+    seconds = 0
+    for index, step in enumerate(dish["steps"], start=1):
+        label = name + "第 " + str(index) + " 步"
+        if not step.get("title") or not step.get("heat") or not step["action"].strip():
+            raise ValueError(label + "缺少标题、火候或操作")
+        if "适量" in step["action"] or "少许" in step["action"]:
+            raise ValueError(label + "需写明实际用量")
+        timer = step.get("timerSeconds")
+        if type(timer) is not int or timer < 0:
+            raise ValueError(label + "计时不正确")
+        seconds = seconds + timer
+        for key, amount in step["addGrams"].items():
+            if key not in totals or not positive_amount(amount):
+                raise ValueError(label + "下料与备料表不符：" + key)
+            portion = names[key] + " " + format(amount, "g") + " 克"
+            if portion not in step["action"]:
+                raise ValueError(label + "正文没有写出本次用量：" + portion)
+            totals[key] = round(totals[key] + amount, 2)
+    if seconds > dish["cookMinutes"] * 60:
+        raise ValueError(name + "分步计时超过总时长")
+    for item in dish["ingredients"]:
+        if totals[item["id"]] != item["grams"]:
+            raise ValueError(name + "的分步用量不等于备料总量：" + item["name"])
+
+
+def select_home_recipes(recipes, reviewed):
+    """整库导入和离线更新共用这一关，只打包已编写并通过复查的家用做法"""
+    selected = []
+    for dish in recipes:
+        if dish["id"] in GUIDES:
+            selected.append(dish)
+    review_recipes(selected)
+    for dish in selected:
+        key = dish["id"]
+        if key in reviewed:
+            raise ValueError("菜谱编号重复：" + key)
+        validate_instructions(dish)
+        # 原版配方的份量和烹调顺序可能不同，应用只保留来源链接和统一后的做法
+        dish["originalAmountLines"] = []
+        dish["originalIngredients"] = ""
+        dish["originalMethod"] = ""
+        dish["variants"] = []
+        reviewed[key] = dish
+    return selected
+
+
+def check_guide_ids(reviewed):
+    """上游改名或删除原菜谱时停下来核对，避免误删已有的家用做法"""
+    missing = set(GUIDES).difference(reviewed)
+    if missing:
+        raise ValueError("以下菜谱找不到原始编号：" + "、".join(sorted(missing)))

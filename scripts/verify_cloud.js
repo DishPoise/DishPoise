@@ -61,7 +61,8 @@ async function checkCloud(page) {
   await scope.locator("summary").click();
   var password = page.locator(".login-fields input[type=password]");
   var submit = page.locator(".login-actions button");
-  var message = page.locator(".login-actions [role=status]");
+  var message = page.locator(".van-toast--bottom");
+  assert.equal(await page.locator(".login-actions [role=status]").count(), 0);
   await page.locator(".login-fields input").first().fill("烧饭ＡＢＣ");
   await page.getByPlaceholder("给自己起个厨房昵称").fill("小葱");
   await password.fill("short");

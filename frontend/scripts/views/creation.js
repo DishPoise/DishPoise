@@ -71,11 +71,11 @@ function createCreationView() {
         continue;
       }
       if (!validCreationName(name)) {
-        this.creationMessage = "请只填写食材名称，每种最多 " + CREATION_RULES.maxName + " 个字";
+        vant.showToast("请只填写食材名称，每种最多 " + CREATION_RULES.maxName + " 个字");
         return false;
       }
       if (creationAvoided(name, this.userTasteProfile.avoidIngredientIds)) {
-        this.creationMessage = name + " 和当前忌口冲突，请换一种食材";
+        vant.showToast(name + " 和当前忌口冲突，请换一种食材");
         return false;
       }
       if (!selectedCreationName(next, name)) {
@@ -83,7 +83,7 @@ function createCreationView() {
       }
     }
     if (next.length > CREATION_RULES.maxFoods) {
-      this.creationMessage = "一次最多选 " + CREATION_RULES.maxFoods + " 种食材";
+      vant.showToast("一次最多选 " + CREATION_RULES.maxFoods + " 种食材");
       return false;
     }
     this.clearCreationResult();
@@ -114,7 +114,7 @@ function createCreationView() {
         }
       }
       if (list.length >= limit) {
-        this.creationMessage = "这一项最多选 " + limit + " 种";
+        vant.showToast("这一项最多选 " + limit + " 种");
         return;
       }
       list.push(value);
@@ -224,13 +224,13 @@ function createCreationView() {
       return false;
     }
     if (!this.creationFoods.length) {
-      this.creationMessage = "先加一种想吃的食材";
+      vant.showToast("先加一种想吃的食材");
       return false;
     }
     try {
       checkCreationInput(this.creationFoods, this.creationFlavors, this.userTasteProfile.avoidIngredientIds);
     } catch (error) {
-      this.creationMessage = error.message;
+      vant.showToast(error.message);
       return false;
     }
     return true;
@@ -319,13 +319,15 @@ function createCreationView() {
       running.abort();
       running = null;
       this.creationBusy = false;
-      this.creationMessage = "已停止等待";
+      this.creationMessage = "";
+      var message = "已停止等待";
       if (this.creationPhone) {
         if (!this.creationQuota || !this.creationQuota.unlimited) {
           this.creationQuota = null;
-          this.creationMessage = "已停止等待，已提交的菜谱仍可能占用次数";
+          message = "已停止等待，已提交的菜谱仍可能占用次数";
         }
       }
+      vant.showToast(message);
     }
   }
 
@@ -362,7 +364,7 @@ function createCreationView() {
       if (!creationAvoided(food, this.userTasteProfile.avoidIngredientIds)) {
         this.creationFoods.push(food);
       } else {
-        this.creationMessage = "已去掉和当前账号忌口冲突的食材";
+        vant.showToast("已去掉和当前账号忌口冲突的食材");
       }
     }
   }

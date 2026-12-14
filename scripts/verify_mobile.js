@@ -210,7 +210,7 @@ async function verifyCityWait(page, locate) {
   const city = page.locator(".profile-region-main");
   await city.filter({ hasText: "成都市" }).waitFor();
   await locate.click();
-  await page.getByText(/暂时没收到位置/).waitFor({ timeout: 17000 });
+  await page.locator(".van-toast--bottom").filter({ hasText: "暂时没收到位置" }).waitFor({ timeout: 17000 });
   assert.equal(await page.evaluate(finishLateLookup), true);
   assert.match(await city.innerText(), /成都市/);
 }
@@ -424,7 +424,8 @@ async function checkDishPreferences(browser) {
   const search = page.locator("#home-recipe-search");
   await search.fill("回锅肉");
   await page.locator(".recipe-row-title").getByText("回锅肉", { exact: true }).first().waitFor();
-  assert.equal(await page.locator(".pick-ribbon").count(), 0);
+  assert.equal(await page.locator(".recipe-row-title").count(), 6);
+  assert.equal(await page.locator(".recipe-review").count(), 0);
   await search.fill("西芹炒虾仁");
   await page.locator(".daily-content h2").filter({ hasText: "西芹炒虾仁" }).waitFor();
   await page.locator(".start-dish").click();

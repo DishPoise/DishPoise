@@ -14,7 +14,7 @@
   <img src="docs/screenshots/creation.png" width="31%" alt="自创一道，给同一组食材选两种菜系">
 </p>
 
-[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.16.2-27.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 420 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
+[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.16.2-27.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
 
 ## 从冰箱到餐桌
 
@@ -48,9 +48,9 @@
 
 ## 近期更新
 
+- **1.19.0**　内置的 451 道菜都有文字步骤和分步用量，回锅肉有 6 种做法可选。操作提示改在屏幕下方短暂显示。
 - **1.18.0**　首页合并成一份菜谱列表。你可以标记爱吃的菜和爱做的菜，做完私房菜也会更新推荐。
 - **1.17.0**　新增 300 道家常菜，拆细了 27 道菜的步骤。点开西芹炒虾仁，腌虾和回锅时各放多少盐都能分开看。
-- **1.16.2**　同步、注册和做菜页面的说明更简短。想了解匿名统计涉及哪些内容，可以在个人设置里展开查看。
 
 [查看完整更新日志](CHANGELOG.md)
 

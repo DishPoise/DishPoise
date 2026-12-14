@@ -15,6 +15,7 @@ AMOUNT_MARKER = re.compile(r"【([^【】\d]+) (\d+(?:\.\d+)?) 克】")
 BASE_SERVINGS = 2
 REGIONAL_FILE = FOLDER / "data" / "regional_guides.json"
 MODERN_FILE = FOLDER / "data" / "modern_guides.json"
+REVISED_FILE = FOLDER / "data" / "revised_guides.json"
 DIFFICULTY_NAMES = {1: "新手", 2: "适中", 3: "进阶"}
 
 # 烹调中的切法、部位和制品名称，沿用菜价和忌口使用的编号
@@ -33,6 +34,7 @@ WATER_NAMES = ("清水", "开水", "凉开水", "饮用水", "热水", "温水")
 # 紫薯和红薯会同时出现在一道菜里，备料和库存要分开记
 SEPARATE_FOODS = ("紫薯", "熟米饭", "面包粉", "全麦粉", "熟猪血", "水牛奶", "龙利鱼")
 AVOID_OVERRIDES = {
+    "带皮猪后腿肉": "pork_loin", "蒜苗": "garlic", "猪里脊": "pork_loin",
     "熟鱼丸": "sea_bass", "水浸金枪鱼": "sea_bass", "干虾籽": "shrimp",
     "熟排骨": "pork_loin", "熟红肠": "pork_loin", "速冻猪肉云吞": "pork_loin",
     "小米椒": "green_pepper", "青椒": "green_pepper", "泡椒": "green_pepper",
@@ -68,7 +70,10 @@ MODERN = json.loads(MODERN_FILE.read_text(encoding="utf-8"))
 if set(GUIDES).intersection(MODERN):
     raise ValueError("新菜谱与原有编号重复")
 GUIDES.update(MODERN)
-
+REVISED = json.loads(REVISED_FILE.read_text(encoding="utf-8"))
+if set(GUIDES).intersection(REVISED):
+    raise ValueError("补全的菜谱与原有编号重复")
+GUIDES.update(REVISED)
 
 
 def food_id(name, catalog):
@@ -164,7 +169,7 @@ def apply_guide(recipe, catalog):
         recipe["flavorTags"] = ["甜点", "甜香"]
     if recipe["category"] == "饮品" and "素菜" in recipe["flavorTags"]:
         recipe["flavorTags"] = ["饮品"]
-    if recipe["id"] in MODERN or recipe["id"] in REGIONAL or recipe["category"] in ("甜点", "饮品"):
+    if recipe["id"] in MODERN or recipe["id"] in REVISED or recipe["id"] in REGIONAL or recipe["category"] in ("甜点", "饮品"):
         recipe["tasteVector"] = create_taste_vector(recipe["flavorTags"], recipe["name"], ingredients)
         if recipe["category"] == "甜点":
             recipe["tasteVector"]["sweetSour"] = 80
@@ -176,7 +181,7 @@ def apply_guide(recipe, catalog):
     recipe["baseServings"] = BASE_SERVINGS
     recipe["cookMinutes"] = guide["cookMinutes"]
     recipe["guideNote"] = guide.get("note", "")
-    recipe["servingAmountsVerified"] = recipe["id"] in MODERN
+    recipe["servingAmountsVerified"] = True
     recipe["reviewReason"] = ""
     recipe["cookable"] = True
     recipe["notes"] = ["两人份家用改编，时间含备料和等待"]

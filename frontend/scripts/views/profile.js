@@ -207,20 +207,16 @@ function createProfileView() {
     this.accountState.bio = biography.slice(0, PROFILE_LIMITS.biography);
     this.currentServings = this.accountState.defaultServings;
 
-    var saveTime = formatLocalTime(new Date());
-    var previousTime = this.accountState.updatedAtText;
     try {
       if (this.accountState.isLoggedIn) {
         await this.saveOnlineProfile();
       }
-      this.accountState.updatedAtText = saveTime + " 已保存";
       if (!saveUserAccountState(this.accountState)) {
         throw new Error("本机设置保存失败，请检查可用空间");
       }
       this.handleCloseProfileSettings();
       vant.showToast("个人设置已保存");
     } catch (error) {
-      this.accountState.updatedAtText = previousTime;
       vant.showToast(error.message || "保存失败，请重试");
     } finally {
       this.savingProfile = false;
@@ -243,7 +239,6 @@ function createProfileView() {
       page.accountState = fresh;
       page.currentServings = fresh.defaultServings;
       page.selectedRegionProvinceName = fresh.regionProvince;
-      page.regionLocateMessage = "";
       saveUserAccountState(fresh);
       vant.showToast("个人设置已恢复默认");
     }

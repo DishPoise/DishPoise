@@ -10,7 +10,6 @@ function createMarketView() {
       marketPrices: mergePersonalPrices(MARKET_PRICES_LIST, prices),
       marketUrl: MARKET_SOURCE_URL,
       scanBusy: false,
-      scanMessage: "",
       scanText: "",
       marketPriceDate: MARKET_PRICES_DATE,
       marketPricesEdited: false,
@@ -173,7 +172,6 @@ function createMarketView() {
     if (!this.scanBusy) {
       this.releasePricePreview();
       this.scanText = "";
-      this.scanMessage = "";
       this.scanForm = { activeSampleId: "", ingredientId: "", priceYuan: "", weightGrams: "", previewUrl: "" };
     }
     this.showScanPopup = true;
@@ -185,7 +183,6 @@ function createMarketView() {
    */
   function methodPickScanSample(sample) {
     this.releasePricePreview();
-    this.scanMessage = "示例价签";
     this.scanText = "";
     this.scanBusy = false;
     this.scanForm.activeSampleId = sample.id;
@@ -213,7 +210,7 @@ function createMarketView() {
     }
     event.target.value = "";
     if (file.size > OCR_MAX_BYTES) {
-      this.scanMessage = "图片过大，请选择小于 15 MB 的照片";
+      vant.showToast("图片过大，请选择小于 15 MB 的照片");
       return;
     }
     this.releasePricePreview();
@@ -225,14 +222,13 @@ function createMarketView() {
     this.scanForm.ingredientId = "";
     this.scanBusy = true;
     this.scanText = "";
-    this.scanMessage = "正在识别价签…";
     var page = this;
 
     /* 慢设备上允许用户切换手动录入，迟到的识别结果不再覆盖表单 */
     function allowManualEntry() {
       if (page.scanForm.previewUrl === url) {
         page.scanBusy = false;
-        page.scanMessage = "识别超时，请手动填写";
+        vant.showToast("识别超时，请手动填写");
       }
     }
 
@@ -247,10 +243,10 @@ function createMarketView() {
       this.scanForm.priceYuan = result.price;
       this.scanForm.weightGrams = result.grams;
       this.scanForm.ingredientId = result.ingredientId;
-      this.scanMessage = "请核对食材、价格和重量";
+      vant.showToast("请核对食材、价格和重量");
     } catch (error) {
       if (this.scanForm.previewUrl === url) {
-        this.scanMessage = "无法读取照片，请手动填写";
+        vant.showToast("无法读取照片，请手动填写");
       }
     } finally {
       window.clearTimeout(timeout);

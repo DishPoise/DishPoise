@@ -14,7 +14,7 @@ import import_howtocook
 import recipe_vocab_data
 from recipe_quality import clean_food_rows
 from recipe_flavor import create_taste_vector
-from recipe_review import review_recipes
+from recipe_review import check_guide_ids, select_home_recipes
 from modern_catalog import rebuild_modern_pool, review_photo, source_notice
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -1299,9 +1299,14 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
     )
     INGREDIENT_ALIASES_OUTPUT_FILE.write_text(aliases_content, encoding="utf-8")
 
-    # 4. 第一层：现代精选互动菜谱（695 道）
+    # 两批数据先一起核对，缺少任意一份家用做法就停止导出
     clean_food_rows(curated_recipes)
-    review_recipes(curated_recipes)
+    clean_food_rows(search_pool_recipes)
+    reviewed = {}
+    curated_recipes = select_home_recipes(curated_recipes, reviewed)
+    pool = rebuild_modern_pool(search_pool_recipes)
+    search_pool_recipes = select_home_recipes(pool, reviewed)
+    check_guide_ids(reviewed)
     for dish in curated_recipes:
         review_photo(dish)
     curated_json = json.dumps(curated_recipes, ensure_ascii=False, separators=(",", ":"))
@@ -1311,10 +1316,7 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
         encoding="utf-8"
     )
 
-    # 第二批加载家用新菜、下厨房公开语料和食用手册的视频索引
-    clean_food_rows(search_pool_recipes)
-    review_recipes(search_pool_recipes)
-    search_pool_recipes = rebuild_modern_pool(search_pool_recipes)
+    # 第二批只包含有完整文字做法的菜，视频作为补充
     pool_json = json.dumps(search_pool_recipes, ensure_ascii=False, separators=(",", ":"))
     SEARCH_POOL_OUTPUT_FILE.write_text(
         "/* 第二层：现代家常菜、下厨房公开语料和食用手册视频索引 */\n"
@@ -1343,7 +1345,7 @@ def write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search
     for old_path in LEGACY_FILES_TO_REMOVE:
         if old_path.is_file():
             old_path.unlink()
-    return len(search_pool_recipes)
+    return len(curated_recipes), len(search_pool_recipes)
 
 
 def main():
@@ -1374,13 +1376,13 @@ def main():
     search_pool_recipes.extend(xcf_recipes)
     search_pool_recipes.extend(yunyoujun_pool)
 
-    total = write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search_pool_recipes)
+    curated_count, pool_count = write_outputs(nutrition_table, kitchen_units, vocab, curated_recipes, search_pool_recipes)
 
     print("BUILD_SUCCESS:")
     print("  Nutrition items:", len(nutrition_table))
     print("  Kitchen units:", len(kitchen_units))
-    print("  Curated Tier 1:", len(curated_recipes))
-    print("  Search Pool Tier 2:", total)
+    print("  Curated Tier 1:", curated_count)
+    print("  Search Pool Tier 2:", pool_count)
 
 
 if __name__ == "__main__":

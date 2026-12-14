@@ -7,8 +7,7 @@ function createAccountView() {
   function createAccountState() {
     return {
       accountConfigured: false,
-      authBusy: false,
-      authMessage: ""
+      authBusy: false
     };
   }
 
@@ -40,7 +39,6 @@ function createAccountView() {
     this.joinKitchen(info.id, cloud.kitchen);
     this.authForm.username = "";
     this.authForm.nickname = "";
-    this.authMessage = "";
     reconnect = false;
   }
 
@@ -52,7 +50,7 @@ function createAccountView() {
       window.addEventListener("online", this.reconnectAccount);
       this.restoreAccount();
     } catch (error) {
-      this.authMessage = "暂时无法登录，请重新打开应用";
+      this.accountConfigured = false;
     }
   }
 
@@ -81,7 +79,7 @@ function createAccountView() {
       }
     } catch (error) {
       reconnect = error.status !== 401;
-      this.authMessage = error.message || "暂时无法恢复登录";
+      vant.showToast(error.message || "暂时无法恢复登录");
     } finally {
       this.authBusy = false;
     }
@@ -96,29 +94,28 @@ function createAccountView() {
     var password = this.authForm.password;
     var name = this.authForm.nickname.trim();
     if (!CLOUD_ACCOUNT.usernamePattern.test(username)) {
-      this.authMessage = "用户名用 3 至 15 个汉字、英文字母、数字或下划线";
+      vant.showToast("用户名用 3 至 15 个汉字、英文字母、数字或下划线");
       return;
     }
     var size = new TextEncoder().encode(password).length;
     // 表情等字符可能占两个编码单元，按实际字符数检查下限
     if (Array.from(password).length < PROFILE_LIMITS.minPasswordLength || !password.trim()) {
-      this.authMessage = "密码至少需要 " + PROFILE_LIMITS.minPasswordLength + " 个字符";
+      vant.showToast("密码至少需要 " + PROFILE_LIMITS.minPasswordLength + " 个字符");
       return;
     }
     if (size > CLOUD_ACCOUNT.maxPasswordBytes) {
-      this.authMessage = "密码太长，请缩短后重试";
+      vant.showToast("密码太长，请缩短后重试");
       return;
     }
     if (this.authTabMode === "register" && !name) {
-      this.authMessage = "请填写厨房昵称";
+      vant.showToast("请填写厨房昵称");
       return;
     }
     if (navigator.onLine === false) {
-      this.authMessage = "当前离线，联网后即可登录";
+      vant.showToast("当前离线，联网后即可登录");
       return;
     }
     this.authBusy = true;
-    this.authMessage = "";
     var registered = false;
     try {
       var body = { username: username, password: password, nickname: name };
@@ -131,11 +128,12 @@ function createAccountView() {
       this.handleCloseProfileSettings();
       vant.showToast("欢迎，" + info.nickname);
     } catch (error) {
-      this.authMessage = error.message || "登录失败，请稍后重试";
+      var message = error.message || "登录失败，请稍后重试";
       if (registered) {
         this.authTabMode = "login";
-        this.authMessage = "注册成功，请输入密码登录";
+        message = "注册成功，请输入密码登录";
       }
+      vant.showToast(message);
     } finally {
       this.authForm.password = "";
       this.authBusy = false;
@@ -152,7 +150,7 @@ function createAccountView() {
         this.leaveKitchen();
         this.accountState.isLoggedIn = false;
         this.accountState.username = "";
-        this.authMessage = "登录已过期，请重新登录";
+        throw new Error("登录已过期，请重新登录");
       }
       throw error;
     }
@@ -171,7 +169,6 @@ function createAccountView() {
       this.accountState = loadUserAccountState();
       this.currentServings = this.accountState.defaultServings;
       this.authTabMode = "login";
-      this.authMessage = "";
       vant.showToast("已退出登录");
     } catch (error) {
       vant.showToast(error.message);

@@ -1,3 +1,6 @@
+// 短消息固定在底部，时长单位为毫秒。提示显示时仍能操作页面
+var TOAST_OPTIONS = { position: "bottom", duration: 2600, forbidClick: false };
+
 /* 各页共用的菜谱、当前选择和用户信息只读一次，避免页面之间出现不同的副本 */
 function createInitialAppData() {
   var loadedRecipes = loadUserRecipesList();
@@ -66,6 +69,7 @@ var zaoweiAppConfig = {
 
 var zaoweiVueApp = Vue.createApp(zaoweiAppConfig);
 zaoweiVueApp.use(vant);
+vant.setToastDefaultOptions(TOAST_OPTIONS);
 zaoweiVueApp.component("meal-rating", createRatingControl());
 zaoweiVueApp.component("md-text", createMarkdownText());
 zaoweiVueApp.component("seasoning-dose", createSeasoningDose());

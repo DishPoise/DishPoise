@@ -101,8 +101,8 @@ function createFrontendSandbox() {
   var curatedRecipes = sandbox.RECIPE_CURATED_LIBRARY;
   var searchPoolRecipes = sandbox.RECIPE_SEARCH_POOL;
 
-  assertTrue(curatedRecipes.length === 695, "第一层精选库应包含 695 道菜谱");
-  assertTrue(searchPoolRecipes.length >= 2000, "第二层检索池应包含至少 2000 道现代菜谱");
+  assertTrue(curatedRecipes.length === 54, "第一层应包含 54 道完整做法");
+  assertTrue(searchPoolRecipes.length === 387, "第二层应包含 387 道完整做法");
   assertTrue(
     Object.keys(curatedRecipes[0]).length === Object.keys(searchPoolRecipes[0]).length,
     "第一层精选库与第二层检索池应使用完全相同的字段集"
@@ -110,7 +110,7 @@ function createFrontendSandbox() {
 
   var seenIds = Object.create(null);
   var allLayers = curatedRecipes.concat(searchPoolRecipes);
-  assertTrue(allLayers.length === 3136, "请核对现代菜谱总量");
+  assertTrue(allLayers.length === 441, "请核对现代菜谱总量");
   for (index = 0; index < allLayers.length; index = index + 1) {
     var rec = allLayers[index];
     assertTrue(rec.sourceType !== "historical", "现代菜谱库中不应包含古籍原文");
@@ -396,9 +396,7 @@ function verifyBeginnerGuides(context) {
   var count = 0;
   var steps = 0;
   for (var dish of library) {
-    if (dish.reviewReason) {
-      continue;
-    }
+    assertTrue(context.canRecommendRecipe(dish), "菜谱缺少完整做法 " + dish.name);
     count = count + 1;
     assertTrue(dish.baseServings === 2 && dish.cookMinutes > 0, "家用版缺少基准份量或时间 " + dish.name);
     var seconds = 0;
@@ -417,7 +415,12 @@ function verifyBeginnerGuides(context) {
       verifyGuideAmounts(context, cooking, dish, servings);
     }
   }
-  assertTrue(count === 420, "请逐一检查 420 道两人份家用菜谱");
+  for (var featured of context.RECIPES_DATA.concat(context.AI_EXTENDED_RECIPE_KB)) {
+    for (var size of [1, 2, 3, 4, 12]) {
+      verifyGuideAmounts(context, cooking, featured, size);
+    }
+  }
+  assertTrue(count === 441, "请逐一检查 441 道两人份家用菜谱");
   console.log("家用版菜谱", count, "核对步骤", steps);
 }
 
@@ -443,14 +446,15 @@ function verifyGuideAmounts(context, cooking, dish, servings) {
   }
 }
 
-/* 导入的待补菜谱可查看和收藏，但自动选菜只使用通过筛查的做法 */
+/* 用旧版收藏的副本验证待补做法不会混入菜单，正式数据必须完整 */
 function verifyRecipeReview(context) {
   var entries = context.buildRecipeSearchCatalog().items;
   for (var entry of entries) {
     assertTrue(context.canRecommendRecipe(entry.recipe), "相似菜谱候选含待补做法");
   }
-  var example = context.RECIPE_SEARCH_POOL[0];
-  assertTrue(Boolean(example.reviewReason), "漏写调料的样例应带上待补说明");
+  var example = context.clonePlainData(context.RECIPE_SEARCH_POOL[0]);
+  example.reviewReason = "食盐的使用步骤待补充";
+  assertTrue(!context.canRecommendRecipe(example), "不能推荐漏写调料的旧做法");
   var blocked = [{ recipe: example, totalScore: 999 }];
   var choice = context.chooseDinner(blocked, new Set(), {}, 35);
   assertTrue(choice === null, "待补的高分菜也不能入选自动菜单");
@@ -755,6 +759,11 @@ function runAllVerifications() {
   }
   assertTrue(yunRecipe !== null && ctx.findRecipeGuide(yunRecipe).videoId === yunRecipe.videoId, "食用手册视频菜谱应自动生成可播放参考指引");
 
+  var videoList = ctx.filterHomeRecipeEntries(rankedAll, "", "all", [], "视频教程");
+  assertTrue(videoList.length > 0, "有文字步骤的菜仍应支持视频筛选");
+  for (var item of videoList) {
+    assertTrue(ctx.canRecommendRecipe(item.recipe), "视频索引不能代替文字做法");
+  }
   var xcfSampleName = ctx.RECIPE_SEARCH_POOL[0].name;
   var xcfAiHit = ctx.resolveRecipeWithAiPipeline(xcfSampleName, "", ctx.RECIPES_DATA);
   assertTrue(xcfAiHit.ok && xcfAiHit.matchSource === "catalog_search" && xcfAiHit.recognizedName === xcfSampleName, "AI 搜谱应能直接命中第二层下厨房精选菜谱");
@@ -791,8 +800,8 @@ function runAllVerifications() {
     return null;
   }
   assertTrue(
-    ctx.resolveRecipeDisplayImage(findCuratedByName("回锅肉")) === "assets/images/covers/cover_sichuan_wok.webp",
-    "缺图川式荤菜应匹配川菜爆炒水彩封面"
+    ctx.resolveRecipeDisplayImage(findCuratedByName("回锅肉")) === "assets/images/covers/cover_dish_twice_cooked_pork.webp",
+    "回锅肉应匹配薄肉片和蒜苗的插画"
   );
   assertTrue(
     ctx.resolveRecipeDisplayImage(findCuratedByName("水煮鱼")) === "assets/images/covers/cover_seafood.webp",

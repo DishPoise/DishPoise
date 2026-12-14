@@ -60,7 +60,14 @@ async function verifyFoodPicker(page) {
   for (var index = 0; index < 11; index = index + 1) {
     await buttons.nth(index).click();
   }
-  await panel.getByText(/最多选 10 种/).waitFor();
+  const notice = page.locator(".van-toast--bottom").filter({ hasText: "最多选 10 种" });
+  await notice.waitFor();
+  const toast = await notice.boundingBox();
+  const screen = page.viewportSize();
+  assert.ok(toast.y > screen.height * 0.6 && toast.y + toast.height < screen.height, "底部提示超出显示范围");
+  assert.ok(Math.abs(toast.x + toast.width / 2 - screen.width / 2) <= 1, "底部提示应水平居中");
+  assert.ok(toast.x >= 0 && toast.x + toast.width <= screen.width, "提示应在屏幕内换行");
+  assert.equal(await panel.getByText(/最多选 10 种/).count(), 0);
   assert.equal(await panel.locator(".food-basket button").count(), 10);
   await buttons.first().click();
   await buttons.nth(10).click();

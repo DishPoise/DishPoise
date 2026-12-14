@@ -237,7 +237,12 @@ function filterHomeRecipeEntries(rankedEntries, searchQuery, quickFilter, savedI
     if (personal === "custom" && !recipe.isCustom) {
       continue;
     }
-    if (category && category !== "全部" && recipe.category !== category && recipeCuisine(recipe) !== category) {
+    if (category === "视频教程") {
+      var guide = findRecipeGuide(recipe);
+      if (!recipe.videoId && (!guide || !guide.videoId)) {
+        continue;
+      }
+    } else if (category && category !== "全部" && recipe.category !== category && recipeCuisine(recipe) !== category) {
       continue;
     }
 

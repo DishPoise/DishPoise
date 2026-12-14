@@ -1,11 +1,12 @@
 """检查导入菜谱的调味步骤和发布到手机的筛查结果"""
 
 import json
+from copy import deepcopy
 from pathlib import Path
 
 from beginner_guides import GUIDES, MODERN
 from modern_catalog import SOURCE_TYPE
-from recipe_review import review_reason, review_recipes
+from recipe_review import review_recipes, select_home_recipes, validate_instructions
 
 
 DATA_FOLDER = Path(__file__).resolve().parents[1] / "frontend" / "data"
@@ -44,50 +45,66 @@ def check_seasoning():
     assert recipe["reviewReason"] == "食材表缺少生抽"
 
 
-def check_new_recipe(dish):
-    """核对新增配方里的用量、调味时机、计时和来源，避免只检查生成文件的一致性"""
-    key = dish["id"]
-    name = dish["name"]
-    assert key in MODERN and dish["sourceId"] == MODERN[key]["sourceId"], name
-    assert not review_reason(dish), (name, review_reason(dish))
-    assert dish["servingAmountsVerified"] and dish["baseServings"] == 2, name
-    assert len(dish["steps"]) >= 5, name
-    seen = set()
-    for food in dish["ingredients"]:
-        assert food["grams"] > 0 and food["id"] not in seen, name
-        seen.add(food["id"])
-    total = 0
-    for step in dish["steps"]:
-        assert step["clips"] and step["title"] and step["heat"], name
-        assert step["timerSeconds"] >= 0, name
-        assert "适量" not in step["action"] and "少许" not in step["action"], name
-        total = total + step["timerSeconds"]
-    assert total <= dish["cookMinutes"] * 60, name
+def check_incomplete_examples(example):
+    """用损坏的副本验证缺步骤、错分量和超时都会被挡住，不改正式菜谱"""
+    missing = deepcopy(example)
+    missing["steps"] = []
+    mismatch = deepcopy(example)
+    mismatch["ingredients"][0]["grams"] = mismatch["ingredients"][0]["grams"] + 1
+    wrong_time = deepcopy(example)
+    wrong_time["steps"][0]["timerSeconds"] = wrong_time["cookMinutes"] * 60 + 1
+    for invalid in (missing, mismatch, wrong_time):
+        try:
+            validate_instructions(invalid)
+        except ValueError:
+            continue
+        raise AssertionError("错误的配方通过了检查：" + invalid["name"])
+
+    video = {"id": "test_video", "name": "仅供查阅", "videoId": "video", "steps": []}
+    assert select_home_recipes([video], {}) == [], "单独的视频索引不能作为完整菜谱"
+
+
+def check_featured():
+    """两组招牌菜也复查正文和分次下料，避免只检查从网上导入的菜"""
+    text = (DATA_FOLDER / "recipes.js").read_text(encoding="utf-8")
+    decoder = json.JSONDecoder()
+    count = 0
+    for name in ("RECIPES_DATA", "AI_EXTENDED_RECIPE_KB"):
+        start = text.index("[", text.index("var " + name + " ="))
+        recipes, end = decoder.raw_decode(text, start)
+        for dish in recipes:
+            validate_instructions(dish)
+            count = count + 1
+    assert count == 10
+    print("招牌菜", count)
 
 
 def check_library(filename, reviewed):
-    """逐条重新检查打包的数据，确保发布的标记与当前规则一致"""
+    """核对离线重建结果和包内数据，不允许资料不完整的条目被静默跳过"""
     text = (DATA_FOLDER / filename).read_text(encoding="utf-8")
     payload = text[text.index("["):text.rindex("]") + 1]
-    recipes = json.loads(payload)
-    review_recipes(recipes)
     expected = json.loads(payload)
-    ready = 0
+    recipes = select_home_recipes(json.loads(payload), reviewed)
+    assert len(recipes) == len(expected), "请移除未核对的导入条目"
     for index in range(len(recipes)):
         dish = recipes[index]
-        assert dish == expected[index], "请更新菜谱筛查结果 " + dish["name"]
+        key = dish["id"]
+        assert dish == expected[index], "请更新家用菜谱 " + dish["name"]
+        assert not dish["reviewReason"] and dish["cookable"], dish["name"]
+        assert dish["servingAmountsVerified"] and dish["baseServings"] == 2, key
+        for step in dish["steps"]:
+            assert step["clips"], key
         if dish["sourceType"] == SOURCE_TYPE:
-            check_new_recipe(dish)
-        if not dish["reviewReason"]:
-            assert dish["id"] in GUIDES, "精选菜谱需要对应的家用版做法"
-            reviewed.add(dish["id"])
-            ready = ready + 1
-    print(filename, "可推荐", ready, "总计", len(recipes))
+            assert dish["sourceId"] == MODERN[key]["sourceId"], key
+            assert len(dish["steps"]) >= 5, key
+    print(filename, "可跟做", len(recipes))
 
 
 if __name__ == "__main__":
     check_seasoning()
-    reviewed_ids = set()
+    check_featured()
+    reviewed_ids = {}
     for library in LIBRARIES:
         check_library(library, reviewed_ids)
-    assert reviewed_ids == set(GUIDES), "请检查是否遗漏家用版菜谱"
+    check_incomplete_examples(reviewed_ids["howtocook_dacc0e7e690a15f0"])
+    assert set(reviewed_ids) == set(GUIDES), "请检查是否遗漏家用版菜谱"

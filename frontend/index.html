@@ -10,7 +10,7 @@
   <link rel="preload" href="assets/fonts/KitchenBrush.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
-  <link rel="stylesheet" href="styles/app_custom.css?v=1.18.0">
+  <link rel="stylesheet" href="styles/app_custom.css?v=1.19.0">
   <link rel="stylesheet" href="styles/page_details.css?v=1.16.2">
   <link rel="stylesheet" href="styles/kitchen.css?v=1.17.0">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.14.1">
@@ -279,7 +279,7 @@
           <span>{{ mealRequest.summary || '按菜名或食材搜索' }}</span>
           <button class="row-action" :disabled="aiWaiting || loadedLibraries < 2" @click="askForMeal">AI 帮选</button>
           <small>DeepSeek 会收到搜索词和候选菜谱摘要</small>
-          <small v-if="aiWaiting">正在比较做法…</small><small v-else-if="aiMessage">{{ aiMessage }}</small>
+          <small v-if="aiWaiting">正在比较做法…</small>
         </div>
         <div v-if="libraryError" class="search-detail">
           {{ libraryError }} <button class="row-action" @click="requestAll">重试</button>
@@ -1285,7 +1285,6 @@
               </van-button>
             </div>
 
-            <p v-if="regionLocateMessage" class="profile-inline-note" role="status">{{ regionLocateMessage }}</p>
 
             <!-- 省市选择器 -->
             <div v-if="showInlineRegionPicker" class="profile-region-picker-box">
@@ -1436,9 +1435,6 @@
               @click="handleSaveProfileSettings">
               保存个人设置
             </van-button>
-            <p v-if="accountState.updatedAtText" class="profile-saved-hint">
-              最近保存：{{ accountState.updatedAtText }}
-            </p>
           </div>
 
           <!-- 卡片 5：账号登录与本机数据管理 -->
@@ -1446,7 +1442,7 @@
             <div class="profile-section-header">
               <div>
                 <div class="profile-section-title">账号与设置</div>
-                <div v-if="!accountConfigured && authMessage" class="profile-section-sub">{{ authMessage }}</div>
+                <div v-if="!accountConfigured" class="profile-section-sub">暂时无法登录，请重新打开应用</div>
               </div>
             </div>
 
@@ -1472,7 +1468,6 @@
                 暂不支持找回密码，请妥善保存
               </p>
               <div class="login-actions">
-                <p v-if="authMessage" class="profile-inline-note" role="status">{{ authMessage }}</p>
                 <van-button type="primary" block round size="small" :loading="authBusy" :disabled="savingProfile"
                   @click="handleSubmitAuthForm">
                   {{ authSubmitButtonText }}
@@ -1571,7 +1566,7 @@
       <div class="food-search">
         <van-icon name="search" aria-hidden="true"></van-icon>
         <input v-model="foodSearch" type="search" aria-label="搜索全部食材" placeholder="搜食材，比如西红柿"
-          :maxlength="creationRules.maxName" @input="pickerNotice = ''">
+          :maxlength="creationRules.maxName">
         <button v-if="foodSearch" type="button" aria-label="清空搜索" @click="foodSearch = ''"><van-icon
             name="clear"></van-icon></button>
       </div>
@@ -1605,7 +1600,6 @@
             {{ name }} <van-icon name="cross"></van-icon>
           </button>
         </div>
-        <p v-if="pickerNotice" role="status" class="creation-message">{{ pickerNotice }}</p>
         <div class="food-picker-actions">
           <span aria-live="polite">已选 {{ pendingFoods.length }} / {{ creationRules.maxFoods }}</span>
           <button v-if="pendingFoods.length" type="button" @click="clearPendingFoods">清空</button>
@@ -1939,7 +1933,7 @@
 
         <button type="button" class="row-action" :disabled="scanBusy" @click="$refs.pricePhoto.click()">从相册选择价签</button>
         <input ref="pricePhoto" type="file" accept="image/*" hidden @change="handleScanFileChange">
-        <p v-if="scanMessage" class="helper" role="status">{{ scanMessage }}</p>
+        <p v-if="scanBusy" class="helper" role="status">正在识别价签…</p>
         <details v-if="scanText">
           <summary>查看识别原文</summary>{{ scanText }}
         </details>
@@ -2018,8 +2012,8 @@
   <script src="data/kitchen_units.js?v=20261212m"></script>
   <script src="data/recipes.js?v=1.17.0"></script>
   <script src="data/recipe_guides.js?v=20261212m"></script>
-  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.17.0"></script>
-  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.17.0"></script>
+  <script type="application/x-recipe" data-library="data/recipe_curated_library.js?v=1.19.0"></script>
+  <script type="application/x-recipe" data-library="data/recipe_search_pool.js?v=1.19.0"></script>
 
   <script src="data/photo_credits.js"></script>
   <script src="scripts/services/kitchen_service.js?v=1.15.0"></script>
@@ -2039,8 +2033,8 @@
   <script src="scripts/services/taste_preferences.js?v=1.18.0"></script>
   <script src="scripts/services/reminder_access.js?v=1.16.1"></script>
   <script src="scripts/services/cook_timer.js?v=1.12.1"></script>
-  <script src="scripts/services/recipe_service.js?v=1.18.0"></script>
-  <script src="scripts/services/cover_service.js?v=1.17.0"></script>
+  <script src="scripts/services/recipe_service.js?v=1.19.0"></script>
+  <script src="scripts/services/cover_service.js?v=1.19.0"></script>
   <script src="scripts/services/editor_service.js?v=1.14.0"></script>
   <script src="scripts/services/recipe_studio.js?v=1.9.0"></script>
   <script src="data/creation_foods.js?v=1.12.0"></script>
@@ -2054,7 +2048,7 @@
   <script src="scripts/services/cloud_account.js?v=1.16.2"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.16.2"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.15.0"></script>
+  <script src="scripts/services/storage_service.js?v=1.19.0"></script>
   <script src="scripts/services/kitchen_extra_schema.js?v=1.15.0"></script>
   <script src="scripts/services/kitchen_extras.js?v=1.15.0"></script>
   <script src="scripts/services/kitchen_merge.js?v=1.18.0"></script>
@@ -2072,15 +2066,15 @@
   <script src="scripts/views/kitchen.js?v=1.18.0"></script>
   <script src="scripts/views/navigation.js?v=1.14.1"></script>
   <script src="scripts/views/updates.js?v=1.16.1"></script>
-  <script src="scripts/views/home.js?v=1.18.0"></script>
+  <script src="scripts/views/home.js?v=1.19.0"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
-  <script src="scripts/views/tutorial.js?v=1.15.0"></script>
-  <script src="scripts/views/creation.js?v=1.15.0"></script>
-  <script src="scripts/views/food_picker.js?v=1.14.0"></script>
-  <script src="scripts/views/market.js?v=1.16.2"></script>
+  <script src="scripts/views/tutorial.js?v=1.19.0"></script>
+  <script src="scripts/views/creation.js?v=1.19.0"></script>
+  <script src="scripts/views/food_picker.js?v=1.19.0"></script>
+  <script src="scripts/views/market.js?v=1.19.0"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
-  <script src="scripts/views/cooking.js?v=1.17.0"></script>
+  <script src="scripts/views/cooking.js?v=1.19.0"></script>
   <script src="scripts/views/timer.js?v=1.18.0"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
@@ -2090,11 +2084,11 @@
   <script src="scripts/views/kitchen_backup.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_extras.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.16.2"></script>
-  <script src="scripts/views/account.js?v=1.16.2"></script>
-  <script src="scripts/views/profile.js?v=1.17.0"></script>
-  <script src="scripts/views/region.js?v=1.16.2"></script>
+  <script src="scripts/views/account.js?v=1.19.0"></script>
+  <script src="scripts/views/profile.js?v=1.19.0"></script>
+  <script src="scripts/views/region.js?v=1.19.0"></script>
   <script src="scripts/views/editor.js?v=1.16.2"></script>
-  <script src="scripts/app.js?v=1.15.0"></script>
+  <script src="scripts/app.js?v=1.19.0"></script>
 </body>
 
 </html>

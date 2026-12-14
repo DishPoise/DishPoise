@@ -18,7 +18,7 @@ DishPoise/
 │   ├── data/
 │   │   ├── recipes.js                内置招牌菜
 │   │   ├── recipe_curated_library.js 第一批加载的现代菜谱
-│   │   └── recipe_search_pool.js     扩展菜谱和视频索引
+│   │   └── recipe_search_pool.js     扩展菜谱和随附视频
 │   ├── assets/                       图片、图标、字体和烹饪短片
 │   └── libs/                         随应用打包的第三方库和文字识别模型
 ├── android/
@@ -86,7 +86,7 @@ DishPoise/
 
 | 想改的功能 | 页面交互 | 计算逻辑或数据 |
 | --- | --- | --- |
-| 菜谱与配图 | [家用菜谱手册](beginner_recipes.md) | [新菜配方](../scripts/data/modern_guides.json) · [插画匹配](../frontend/scripts/services/cover_service.js) · [家用做法检查](../scripts/verify_recipe_review.py) |
+| 菜谱与配图 | [家用菜谱手册](beginner_recipes.md) | [新菜配方](../scripts/data/modern_guides.json) · [补全的配方](../scripts/data/revised_guides.json) · [插画匹配](../frontend/scripts/services/cover_service.js) · [家用做法检查](../scripts/verify_recipe_review.py) |
 | 首页选菜和推荐 | [首页](../frontend/scripts/views/home.js) | [搜索条件](../frontend/scripts/services/search_intent.js) · [推荐排序](../frontend/scripts/services/recipe_ranking.js) · [喜好学习](../frontend/scripts/services/recipe_interests.js) · [口味与估价](../frontend/scripts/services/taste_engine.js) |
 | 分类选食材 | [选料面板和搜索](../frontend/scripts/views/food_picker.js) | [食材分类和别名](../frontend/data/creation_foods.js) · [选料面板样式](../frontend/styles/food_picker.css) |
 | Markdown | [预览与阅读](../frontend/scripts/services/markdown.js) | [排版样式](../frontend/styles/markdown.css) |
@@ -100,4 +100,4 @@ DishPoise/
 | 动作示范与火候 | [短片播放器](../frontend/scripts/views/cooking_film.js) | [动作匹配](../frontend/scripts/services/cooking_motion.js) · [火力判断](../frontend/scripts/services/heat_guide.js) |
 | 厨房云同步 | [同步设置](../frontend/scripts/views/kitchen_cloud.js) | [增量读写](../frontend/scripts/services/kitchen_sync.js) · [多设备合并](../frontend/scripts/services/kitchen_merge.js) · [扩展同步](../frontend/scripts/views/kitchen_extras.js) · [字段校验](../frontend/scripts/services/kitchen_extra_schema.js) |
 
-要修改家用菜谱的用量或步骤，先在[基础配方](../scripts/data/beginner_guides.json)或[地方风味配方](../scripts/data/regional_guides.json)里找到菜名。改好后，在项目根目录运行 `python -B scripts/refresh_guides.py`，应用里的菜谱和[家用菜谱手册](beginner_recipes.md)就会一起更新。
+要修改家用菜谱的用量或步骤，先在 [scripts/data](../scripts/data/) 的配方文件中找到菜名。改好后，在项目根目录运行 `python -B scripts/refresh_guides.py`，应用里的菜谱和[家用菜谱手册](beginner_recipes.md)就会一起更新。

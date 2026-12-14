@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from beginner_guides import MODERN, apply_guide, read_catalog
+from beginner_guides import MODERN
 
 # 固定上游版本，日后来源变动时仍然能按 sourceId 查回每道菜
 SOURCE_COMMIT = "02a54789f23bad9790d5c66b8cc10916e084afa8"
@@ -48,7 +48,7 @@ def review_photo(dish):
             step["images"] = []
 
 
-def modern_recipe(key, guide, catalog):
+def modern_recipe(key, guide):
     """按应用统一格式生成两人份菜谱，营养和花费由实际用量另算"""
     dish = {
         "id": key, "name": guide["name"], "aliases": [], "image": "",
@@ -60,13 +60,11 @@ def modern_recipe(key, guide, catalog):
         "variants": [], "photos": [], "originalAmountLines": [],
         "originalIngredients": "", "originalMethod": ""
     }
-    apply_guide(dish, catalog)
     return dish
 
 
 def rebuild_modern_pool(recipes):
     """先去掉上一次导出的条目，再追加新版，重复执行不会把同一批菜添加两次"""
-    catalog = read_catalog()
     result = []
     names = set()
     for recipe in recipes:
@@ -77,5 +75,5 @@ def rebuild_modern_pool(recipes):
         if guide["name"] in names:
             raise ValueError("检索池菜名重复：" + guide["name"])
         names.add(guide["name"])
-        result.append(modern_recipe(key, guide, catalog))
+        result.append(modern_recipe(key, guide))
     return result
