@@ -34,7 +34,7 @@ function createProfileView() {
    */
   function computeAccountTopLabel() {
     if (this.accountState.isLoggedIn) {
-      return markdownText(this.accountState.nickname);
+      return markdownText(this.accountState.nickname) || this.accountState.username;
     }
     if (this.accountState.regionCity) {
       return this.accountState.regionCity.replace("市", "");
@@ -187,12 +187,15 @@ function createProfileView() {
 
   /* 标题跟随当前弹窗的内容 */
   function panelHeading() {
+    if (this.profileContent === "feedback") {
+      return this.feedbackTitle;
+    }
     return headings[this.profileContent] || "";
   }
 
   /* 记录和设置主页可以直接关闭，其他页面支持返回上一层 */
   function showSettingsBack() {
-    return ["settings", "account", "sync"].includes(this.profileContent);
+    return ["settings", "account", "sync", "feedback"].includes(this.profileContent);
   }
 
   /* 手机返回键与弹窗返回键采用相同的层级 */

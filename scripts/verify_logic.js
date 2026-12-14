@@ -187,6 +187,51 @@ function verifyHomeView(context) {
 
 }
 
+/* 模拟只筛到一道菜时继续换一道，逐一核对所有抽签位置和不能推荐的菜 */
+function verifyRandomFeature(app) {
+  var home = app.createHomeView();
+  var page = home.data();
+  page.userTasteProfile = app.clonePlainData(app.DEFAULT_USER_TASTE_PROFILE);
+  page.loadedLibraries = 2;
+  page.recipes = app.RECIPES_DATA;
+  var library = app.createLibraryView();
+  page.modernRecipes = library.computed.modernRecipes.call(page);
+  page.randomCandidates = home.computed.randomCandidates.call(page);
+  assertTrue(page.randomCandidates.length === 451, "随机范围应包含全部可跟做菜谱");
+  page.featuredEntry = { recipe: page.randomCandidates[0] };
+  page.filteredHomeEntries = [page.featuredEntry];
+  page.homeSearchQuery = page.featuredEntry.recipe.name;
+  var count = page.randomCandidates.length - 1;
+  var picks = new Set();
+  var savedRandom = app.Math.random;
+  var position = 0;
+
+  /* 使用每个区间的中点，测试结果不会因随机种子不同而变化 */
+  function sample() {
+    return (position + 0.5) / count;
+  }
+
+  try {
+    app.Math.random = sample;
+    for (position = 0; position < count; position = position + 1) {
+      home.methods.nextFeature.call(page);
+      picks.add(page.randomDishId);
+    }
+  } finally {
+    app.Math.random = savedRandom;
+  }
+  assertTrue(picks.size === count, "临时筛选和首页分页不应限制换一道");
+  assertTrue(!picks.has(page.featuredEntry.recipe.id), "不能连续抽到当前菜");
+  assertTrue(page.homeSearchQuery === page.featuredEntry.recipe.name, "抽签不改搜索条件");
+  page.userTasteProfile.avoidIngredientIds = ["tomato"];
+  var invalid = { name: "待补步骤", steps: [], id: "incomplete" };
+  page.modernRecipes.push(invalid);
+  var choices = home.computed.randomCandidates.call(page);
+  for (var dish of choices) {
+    assertTrue(dish !== invalid && !app.hasAvoidedIngredient(dish, ["tomato"]), "换一道要遵守忌口和完整性要求");
+  }
+}
+
 /* 验证价签修改能保留用户录入的价格，且不影响其他食材 */
 function verifyMarketView(context) {
   var market = context.createMarketView();
@@ -561,6 +606,7 @@ function runAllVerifications() {
   verifyStudio(ctx, verifyGuideAmounts);
   verifyGeneratedRecipe(ctx);
   verifyHomeView(ctx);
+  verifyRandomFeature(ctx);
   verifyJournalLogic(ctx);
   verifyMarkdownLogic(ctx);
   verifyMarketView(ctx);

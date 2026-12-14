@@ -31,6 +31,82 @@
   padding-bottom: 14px;
 }
 
+.feedback-panel {
+  padding: 18px var(--gutter) 8px;
+  min-height: 240px;
+  color: var(--zw-ink);
+}
+
+.feedback-panel label {
+  font: 700 18px/1.5 var(--book);
+}
+
+.feedback-panel textarea {
+  display: block;
+  width: 100%;
+  margin: 12px 0 6px;
+  padding: 12px;
+  font: inherit;
+  line-height: 1.65;
+  border: 1px solid var(--zw-border);
+  border-radius: 8px;
+  background: var(--zw-surface);
+  color: inherit;
+  resize: vertical;
+}
+
+.feedback-panel textarea:focus {
+  outline: 2px solid var(--leaf);
+}
+
+.feedback-panel .van-button {
+  margin-top: 16px;
+}
+
+.feedback-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.feedback-letter {
+  border-top: 1px solid var(--zw-border);
+}
+
+.feedback-letter summary {
+  list-style: none;
+  padding: 14px 0;
+  cursor: pointer;
+}
+
+.feedback-letter time {
+  color: var(--zw-ink-sub);
+  font-size: 13px;
+}
+
+.feedback-error,
+.feedback-letter strong {
+  color: var(--tomato);
+  font-size: 13px;
+}
+
+.feedback-summary {
+  display: block;
+  margin-top: 6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.feedback-letter[open] .feedback-summary {
+  display: none;
+}
+
+.feedback-letter .md-copy {
+  padding-bottom: 16px;
+}
+
 .account-maintenance {
   margin-top: 16px;
   color: var(--zw-ink-sub);

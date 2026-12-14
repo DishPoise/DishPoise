@@ -60,6 +60,7 @@ var zaoweiAppConfig = {
     createExtraSyncView(),
     createKitchenBackupView(),
     createAccountView(),
+    createFeedbackView(),
     createRegionView(),
     createStudioView(),
     createTutorialView(),
@@ -74,6 +75,7 @@ var zaoweiAppConfig = {
 var zaoweiVueApp = Vue.createApp(zaoweiAppConfig);
 zaoweiVueApp.use(vant);
 zaoweiVueApp.directive("sheet-motion", sheetMotion);
+zaoweiVueApp.directive("nav-name", navNameDirective);
 vant.setToastDefaultOptions(TOAST_OPTIONS);
 zaoweiVueApp.component("meal-rating", createRatingControl());
 zaoweiVueApp.component("md-text", createMarkdownText());

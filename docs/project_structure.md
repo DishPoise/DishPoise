@@ -45,7 +45,7 @@ DishPoise/
 │   ├── functions/register-username/   用户名注册服务
 │   ├── functions/android-publisher/   只管理更新桶的发布接口
 │   ├── functions/create-recipe/       手机端云创作
-│   └── migrations/                   厨房同步、访问规则和创作额度
+│   └── migrations/                   厨房同步、反馈收件权限和创作额度
 ├── scripts/
 │   ├── build_cloud_tutorial.py        打包云端教程检查模块
 │   ├── dev_server.py                 启动本地网页和接口服务
@@ -64,6 +64,7 @@ DishPoise/
 │   ├── tests/
 │   │   ├── logic/                    菜谱、推荐、备份与同步的逻辑测试
 │   │   └── mobile/                   手机页面、原生能力和操作流程测试
+│   ├── verify_feedback.mjs            验证问题反馈和收件权限
 │   ├── verify_logic.js               核心功能测试入口
 │   ├── verify_recipe_quota.mjs        管理员和普通账号配额测试
 │   ├── verify_cloud_creation.mjs      云创作接口离线测试

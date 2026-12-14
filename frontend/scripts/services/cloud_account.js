@@ -236,6 +236,7 @@ function createCloudAccount() {
     save: save,
     logout: logout,
     createDish: createDish,
+    feedback: createFeedbackApi(client),
     kitchen: createKitchenApi(client)
   };
 }

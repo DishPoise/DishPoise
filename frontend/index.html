@@ -14,8 +14,8 @@
   <link rel="preload" href="assets/fonts/KitchenBrush.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
-  <link rel="stylesheet" href="styles/app_custom.css?v=1.24.0">
-  <link rel="stylesheet" href="styles/page_details.css?v=1.22.0">
+  <link rel="stylesheet" href="styles/app_custom.css?v=1.25.0">
+  <link rel="stylesheet" href="styles/page_details.css?v=1.25.0">
   <link rel="stylesheet" href="styles/kitchen.css?v=1.22.0">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.14.1">
   <link rel="stylesheet" href="styles/cooking_film.css?v=1.2.0">
@@ -246,7 +246,9 @@
         <button type="button" class="user-pill-trigger" @click="handleOpenProfilePage"
           :aria-label="'个人主页，' + accountTopLabel">
           <van-icon name="user-o" size="19"></van-icon>
-          <span>{{ accountTopLabel }}</span>
+          <span v-nav-name :key="accountTopLabel" class="nav-name-window" aria-hidden="true">
+            <span class="nav-name-text">{{ accountTopLabel }}</span>
+          </span>
         </button>
         <time class="nav-clock" :datetime="navigationClock.timestamp" :aria-label="navigationClock.label">
           <span>{{ navigationClock.date }}</span>
@@ -294,7 +296,9 @@
         <article v-if="featuredEntry" class="daily-dish">
           <div class="daily-head">
             <h1>今天吃点什么？</h1>
-            <button @click="nextFeature" aria-label="换一道推荐"><van-icon name="exchange"></van-icon> 换一道</button>
+            <button @click="nextFeature" aria-label="换一道推荐" :disabled="waitingForPick">
+              <van-icon name="exchange"></van-icon> <span v-if="waitingForPick">选菜中</span><span v-else>换一道</span>
+            </button>
           </div>
           <button class="daily-photo" @click="openSearchRecipe(featuredEntry.recipe.id)">
             <img :key="featuredEntry.recipe.id" :src="getRecipeCoverImage(featuredEntry.recipe)"
@@ -1174,6 +1178,10 @@
           <button v-if="accountState.isLoggedIn" type="button" class="settings-item" @click="openProfilePanel('sync')">
             <van-icon name="exchange"></van-icon><span>厨房云同步</span><van-icon name="arrow"></van-icon>
           </button>
+          <button type="button" class="settings-item" @click="openProfilePanel('feedback')">
+            <van-icon name="comment-o"></van-icon><span>{{ feedbackTitle }}</span>
+            <van-icon name="arrow"></van-icon>
+          </button>
           <div v-if="updatesEnabled" class="update-line">
             <van-icon name="upgrade"></van-icon>
             <button type="button" @click="openUpdatesFromSettings">检查更新<small>当前 {{ installedVersion }}</small></button>
@@ -1451,6 +1459,43 @@
             </details>
           </div>
         </div>
+        <section v-if="profileContent === 'feedback'" class="feedback-panel">
+          <template v-if="readingFeedback">
+            <div class="feedback-heading">
+              <strong>收件箱</strong>
+              <button type="button" class="row-action" :disabled="feedbackLoading" @click="loadFeedback(false)">
+                <van-icon name="replay"></van-icon> 刷新
+              </button>
+            </div>
+            <p v-if="!feedbackLoading && !feedbackError && !feedbackRows.length" class="helper">还没有收到反馈</p>
+            <details v-for="row in feedbackRows" :key="row.id" class="feedback-letter" @toggle="readFeedback(row, $event)">
+              <summary>
+                <span class="feedback-heading">
+                  <time :datetime="row.created_at">{{ feedbackDate(row) }}</time>
+                  <strong v-if="!row.is_read">未读</strong>
+                </span>
+                <span class="feedback-summary">{{ feedbackSummary(row) }}</span>
+              </summary>
+              <md-text :text="row.body"></md-text>
+            </details>
+            <p v-if="feedbackLoading && !feedbackRows.length" class="helper" role="status">正在收取反馈…</p>
+            <button v-if="feedbackMore" type="button" class="row-action" :disabled="feedbackLoading"
+              @click="loadFeedback(true)">查看更早的反馈</button>
+          </template>
+          <template v-else>
+            <label for="feedback-body">遇到了什么问题？</label>
+            <textarea id="feedback-body" v-model="feedbackDraft" rows="6" :maxlength="feedbackLimit"
+              :disabled="feedbackSending" placeholder="比如在哪一步遇到了问题，原本希望看到什么"></textarea>
+            <div class="feedback-heading helper">
+              <span>支持 Markdown 实时预览</span>
+              <span>{{ feedbackDraft.length }} / {{ feedbackLimit }}</span>
+            </div>
+            <md-text preview :text="feedbackDraft"></md-text>
+            <van-button block round type="primary" :loading="feedbackSending" :disabled="!feedbackDraft.trim()"
+              @click="sendFeedback">发送反馈</van-button>
+          </template>
+          <p v-if="feedbackError" role="status" class="feedback-error">{{ feedbackError }}</p>
+        </section>
         <div v-if="profileContent === 'sync'">
           <section v-if="accountState.isLoggedIn" class="kitchen-sync" aria-label="厨房云同步">
             <div class="account-heading">
@@ -2231,7 +2276,8 @@
   <script src="scripts/services/market_reports.js?v=1.24.0"></script>
   <script src="scripts/services/market_service.js?v=1.24.0"></script>
   <script src="scripts/services/api_client.js?v=1.24.0"></script>
-  <script src="scripts/services/cloud_account.js?v=1.24.0"></script>
+  <script src="scripts/services/feedback_service.js?v=1.25.0"></script>
+  <script src="scripts/services/cloud_account.js?v=1.25.0"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.24.0"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
   <script src="scripts/services/storage_service.js?v=1.22.1"></script>
@@ -2257,7 +2303,7 @@
   <script src="scripts/views/updates.js?v=1.16.1"></script>
   <script src="scripts/views/home_search.js?v=1.24.0"></script>
   <script src="scripts/views/dish_art.js?v=1.24.0"></script>
-  <script src="scripts/views/home.js?v=1.24.0"></script>
+  <script src="scripts/views/home.js?v=1.25.0"></script>
   <script src="scripts/views/studio.js?v=1.13.0"></script>
   <script src="scripts/views/tutorial.js?v=1.19.0"></script>
   <script src="scripts/views/creation.js?v=1.24.0"></script>
@@ -2267,6 +2313,7 @@
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
   <script src="scripts/views/cooking.js?v=1.24.0"></script>
   <script src="scripts/views/timer.js?v=1.24.0"></script>
+  <script src="scripts/views/nav_name.js?v=1.25.0"></script>
   <script src="scripts/views/step_marquee.js?v=20261212m"></script>
   <script src="scripts/views/taste_radar.js?v=1.22.1"></script>
   <script src="scripts/views/taste_range.js?v=20261213a"></script>
@@ -2276,12 +2323,13 @@
   <script src="scripts/views/kitchen_backup.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_extras.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.24.0"></script>
-  <script src="scripts/views/account.js?v=1.24.0"></script>
-  <script src="scripts/views/profile.js?v=1.24.0"></script>
+  <script src="scripts/views/feedback.js?v=1.25.0"></script>
+  <script src="scripts/views/account.js?v=1.25.0"></script>
+  <script src="scripts/views/profile.js?v=1.25.0"></script>
   <script src="scripts/views/region.js?v=1.24.0"></script>
   <script src="scripts/views/editor.js?v=1.24.0"></script>
   <script src="scripts/views/sheet_motion.js?v=1.22.2"></script>
-  <script src="scripts/app.js?v=1.22.2"></script>
+  <script src="scripts/app.js?v=1.25.0"></script>
 </body>
 
 </html>

@@ -50,6 +50,7 @@ function createAccountView() {
   function mountAccount() {
     try {
       cloud = createCloudAccount();
+      this.feedbackApi = cloud.feedback;
       this.accountConfigured = true;
       window.addEventListener("online", this.reconnectAccount);
       document.addEventListener("visibilitychange", this.reconnectAccount);

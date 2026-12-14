@@ -45,7 +45,8 @@ function createHomeView() {
   /* 初次打开时创建首页搜索、推荐和收藏的页面状态 */
   function createHomeState() {
     return {
-      featuredIndex: 0,
+      randomDishId: "",
+      waitingForPick: false,
       aiPick: "",
       aiWaiting: false,
       onlineSearch: hasOnlineSearch(),
@@ -271,7 +272,7 @@ function createHomeView() {
         }
       }
       page.aiPick = best.id;
-      page.featuredIndex = 0;
+      page.randomDishId = "";
       vant.showToast("本机帮选 · " + best.name);
     }
 
@@ -288,7 +289,7 @@ function createHomeView() {
       for (var index = 0; index < body.candidates.length; index = index + 1) {
         if (body.candidates[index].id === response.candidate_id) {
           page.aiPick = response.candidate_id;
-          page.featuredIndex = 0;
+          page.randomDishId = "";
           vant.showToast("AI 建议 · " + body.candidates[index].name);
           return;
         }
@@ -329,11 +330,57 @@ function createHomeView() {
     return selected.concat(remaining);
   }
 
-  /* 轮换推荐卡，不修改原有排序 */
+  /* 随机选菜不受列表的排序、分页和临时筛选影响，始终遵守忌口 */
+  function randomCandidates() {
+    var choices = [];
+    var avoid = this.userTasteProfile.avoidIngredientIds;
+    for (var dish of this.modernRecipes) {
+      if (canRecommendRecipe(dish) && !hasAvoidedIngredient(dish, avoid)) {
+        choices.push(dish);
+      }
+    }
+    return choices;
+  }
+
+  /* 在完整菜谱库里等概率抽取，跳过当前这道，列表和搜索条件保持原样 */
   function nextFeature() {
-    var length = this.featuredChoices.length;
-    if (length) {
-      this.featuredIndex = (this.featuredIndex + 1) % length;
+    if (this.loadedLibraries < 2) {
+      this.waitingForPick = true;
+      this.requestAll();
+      return;
+    }
+    this.waitingForPick = false;
+    var currentId = "";
+    if (this.featuredEntry) {
+      currentId = this.featuredEntry.recipe.id;
+    }
+    var others = [];
+    for (var recipe of this.randomCandidates) {
+      if (recipe.id !== currentId) {
+        others.push(recipe);
+      }
+    }
+    if (!others.length) {
+      vant.showToast("暂时没有其他符合忌口的菜");
+      return;
+    }
+    // 用户已主动换菜，较早发出的帮选请求不应把它换回去
+    this.searchRevision = this.searchRevision + 1;
+    this.aiWaiting = false;
+    var index = Math.floor(Math.random() * others.length);
+    this.randomDishId = others[index].id;
+  }
+
+  /* 启动后立刻点换一道时等两批库到齐再抽，避免只在几道招牌菜中循环 */
+  function finishPendingPick() {
+    if (!this.waitingForPick) {
+      return;
+    }
+    if (this.libraryError) {
+      this.waitingForPick = false;
+      vant.showToast("菜谱库还没加载完整，请重试");
+    } else if (this.loadedLibraries === 2) {
+      this.nextFeature();
     }
   }
 
@@ -384,9 +431,16 @@ function createHomeView() {
    * 计算首页顶部最契合焦点菜谱条目
    */
   function computeFeaturedEntry() {
+    if (this.randomDishId) {
+      var dish = this.dishIndex[this.randomDishId];
+      if (dish && canRecommendRecipe(dish) && !hasAvoidedIngredient(dish, this.userTasteProfile.avoidIngredientIds)) {
+        var entry = { recipe: dish, stockMatch: stockMatch(dish, this.stockIndex, this.searchServings) };
+        return ensureWrappedRecipeEntry(entry, this.userTasteProfile, this.marketPrices, this.searchServings);
+      }
+    }
     if (this.featuredChoices.length > 0) {
       return ensureWrappedRecipeEntry(
-        this.featuredChoices[this.featuredIndex % this.featuredChoices.length],
+        this.featuredChoices[0],
         this.userTasteProfile,
         this.marketPrices,
         this.searchServings
@@ -431,7 +485,8 @@ function createHomeView() {
 
   /* 搜索词或筛选变化时自动回到第 1 页 */
   function resetHomeRecipeLimit() {
-    this.featuredIndex = 0;
+    this.randomDishId = "";
+    this.waitingForPick = false;
     this.searchRevision = this.searchRevision + 1;
     this.aiPick = "";
     this.aiWaiting = false;
@@ -566,6 +621,8 @@ function createHomeView() {
   return {
     data: createHomeState,
     watch: {
+      loadedLibraries: finishPendingPick,
+      libraryError: finishPendingPick,
       "accountState.dietaryGoal": resetHomeRecipeLimit,
       "accountState.cookingSkillLevel": resetHomeRecipeLimit,
       personalized: resetHomeRecipeLimit,
@@ -589,6 +646,7 @@ function createHomeView() {
       hasMoreHomeRecipes: computeHasMoreHomeRecipes,
       featuredEntry: computeFeaturedEntry,
       featuredChoices: featuredChoices,
+      randomCandidates: randomCandidates,
       dailyCaption: dailyCaption,
       homeEmptyDescription: computeHomeEmptyDescription
     },

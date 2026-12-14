@@ -160,11 +160,37 @@ body {
   font-weight: 650;
 }
 
-.user-pill-trigger span {
+.nav-name-window {
   max-width: min(14vw, 72px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.nav-name-text {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .name-overflow .nav-name-text {
+    animation: readNavName var(--name-duration) linear infinite alternate;
+  }
+
+  .user-pill-trigger:active .nav-name-text {
+    animation-play-state: paused;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-name-text {
+    display: inline;
+  }
+}
+
+@keyframes readNavName {
+  0%, 15% { transform: translateX(0); }
+  85%, 100% { transform: translateX(var(--name-distance)); }
 }
 
 @media (max-width: 425px) {
