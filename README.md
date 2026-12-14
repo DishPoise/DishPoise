@@ -14,7 +14,7 @@
   <img src="docs/screenshots/creation.png" width="31%" alt="自创一道，给同一组食材选两种菜系">
 </p>
 
-[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.16.2-27.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
+[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.22.1-34.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
 
 ## 从冰箱到餐桌
 
