@@ -73,9 +73,15 @@ async function chooseDinner(page, panel) {
   await page.locator(".van-dialog").getByText("取消").click();
   assert.equal((await page.evaluate(savedKitchenState)).stock[0].grams, 120);
   await panel.getByText(/放进冰箱/).click();
-  await page.getByText("确认入库", { exact: true }).click();
+  const dialog = page.locator(".van-dialog");
+  const weight = dialog.getByLabel("实购总重（克）");
+  assert.equal(await weight.inputValue(), "180");
+  await weight.fill("500");
+  await dialog.getByLabel("包装规格").fill("250g×2盒");
+  await dialog.getByLabel("实付（元）").fill("6.00");
+  await dialog.getByText("确认入库", { exact: true }).click();
   await panel.getByText(/放进冰箱/).waitFor({ state: "hidden" });
-  assert.equal((await page.evaluate(savedKitchenState)).stock[0].grams, 300);
+  assert.equal((await page.evaluate(savedKitchenState)).stock[0].grams, 620);
 }
 
 /* 提醒属于具体日期，开饭时间更改或提前开做时不应再响 */
@@ -110,7 +116,7 @@ async function checkPlannedCooking(page, panel) {
   await page.evaluate(finishPlannedDish);
   await page.getByText("确认扣除", { exact: true }).click();
   const state = await page.evaluate(savedKitchenState);
-  assert.equal(state.stock.length, 0);
+  assert.equal(state.stock[0].grams, 320);
   assert.equal(state.history.length, 1);
   await page.getByLabel("关闭个人弹窗").click();
   await page.locator(".van-tabbar-item").first().click();
@@ -120,6 +126,8 @@ async function checkPlannedCooking(page, panel) {
   assert.equal(await panel.locator(".schedule-task").count(), 0);
   await panel.locator(".van-tab").nth(2).click();
   assert.equal(await panel.locator(".purchase").count(), 0);
+  await panel.getByText("最近入库（本机）").click();
+  assert.match(await panel.locator(".receipt-history").innerText(), /500 克.*250g×2盒.*实付 ¥6\.00/);
 }
 
 /* 独立检查整条路径，避免和其他测试的菜单、账号、通知相互影响 */

@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
   <link rel="stylesheet" href="styles/app_custom.css?v=1.24.1">
   <link rel="stylesheet" href="styles/page_details.css?v=1.24.1">
-  <link rel="stylesheet" href="styles/kitchen.css?v=1.22.0">
+  <link rel="stylesheet" href="styles/kitchen.css?v=1.24.1-purchase">
   <link rel="stylesheet" href="styles/cookbook.css?v=1.14.1">
   <link rel="stylesheet" href="styles/cooking_film.css?v=1.2.0">
   <link rel="stylesheet" href="styles/taste.css?v=20261213a">
@@ -2033,6 +2033,14 @@
                 <van-icon name="cross"></van-icon>
               </button>
             </div>
+            <details v-if="receipts.length" class="receipt-history">
+              <summary>最近入库（本机）</summary>
+              <div v-for="(record, index) in receipts" :key="index">
+                {{ record.date }} · {{ record.name }} {{ record.actualGrams }} 克
+                <span v-if="record.pack"> · {{ record.pack }}</span>
+                <span v-if="record.paidFen !== null"> · 实付 ¥{{ (record.paidFen / 100).toFixed(2) }}</span>
+              </div>
+            </details>
             <div class="kitchen-links">
               <button @click="kitchenTab = 'plan'">调整菜单</button>
               <button @click="handleOpenScanPopup">拍价签</button>
@@ -2140,6 +2148,25 @@
       </div>
     </van-popup>
 
+    <van-dialog v-if="beforeReceive" v-model:show="receiptOpen" title="核对入库" show-cancel-button
+      confirm-button-text="确认入库" :before-close="beforeReceive" @closed="clearReceipt">
+      <div class="receipt-form">
+        <fieldset v-for="row in receiptRows" :key="row.id">
+          <legend>{{ row.name }} · 清单缺 {{ row.missing }} 克</legend>
+          <label>实购总重（克）
+            <input v-model="row.actualGrams" inputmode="decimal" type="number"
+              :min="stockStep" :step="stockStep" :max="stockLimit" required>
+          </label>
+          <label>包装规格
+            <input v-model.trim="row.pack" maxlength="40" placeholder="选填，如 250g×2盒">
+          </label>
+          <label>实付（元）
+            <input v-model.trim="row.paidYuan" inputmode="decimal" maxlength="14" placeholder="选填，填总价">
+          </label>
+        </fieldset>
+      </div>
+    </van-dialog>
+
     <!-- ==================== 弹层 2：拍价签折算 ==================== -->
     <van-popup v-model:show="showScanPopup" position="bottom" round closeable class="scan-panel">
       <div class="popup-inner">
@@ -2163,6 +2190,12 @@
         <details v-if="scanText">
           <summary>查看识别原文</summary>{{ scanText }}
         </details>
+        <p v-if="scanHint" class="helper" role="status">{{ scanHint }}</p>
+        <div v-if="scanOffers.length > 1" class="tag-offers" role="group" aria-label="选择价签报价">
+          <button v-for="offer in scanOffers" :key="offer.label" type="button" class="scan-ing-chip"
+            :aria-pressed="Number(scanForm.priceYuan) === offer.price && scanForm.weightGrams === offer.grams"
+            @click="pickTagOffer(offer)">{{ offer.label }}</button>
+        </div>
         <div class="scan-sample-grid">
           <button v-for="sample in scanTagSamples" :key="sample.id" type="button" class="scan-sample-tile"
             :class="{ 'is-active': scanForm.activeSampleId === sample.id }" @click="handlePickScanSample(sample)">
@@ -2185,7 +2218,7 @@
         <van-cell-group inset class="popup-fields">
           <van-field :disabled="scanBusy" v-model.number="scanForm.priceYuan" type="number" label="价签标价(元)"
             placeholder="例如 2.4"></van-field>
-          <van-field :disabled="scanBusy" v-model.number="scanForm.weightGrams" type="number" label="包装克重(g)"
+          <van-field :disabled="scanBusy" v-model.number="scanForm.weightGrams" type="number" label="对应总重(g)"
             placeholder="例如 350"></van-field>
         </van-cell-group>
 
@@ -2244,12 +2277,12 @@
 
   <script src="data/photo_credits.js"></script>
   <script src="scripts/services/kitchen_context.js?v=1.22.1"></script>
-  <script src="scripts/services/kitchen_flow.js?v=1.24.0"></script>
+  <script src="scripts/services/kitchen_flow.js?v=1.24.1-purchase"></script>
   <script src="scripts/services/kitchen_service.js?v=1.24.0"></script>
   <script src="scripts/services/recipe_picks.js?v=1.17.0"></script>
   <script src="data/request_rules.js?v=1.22.1"></script>
   <script src="scripts/services/search_intent.js?v=1.24.0"></script>
-  <script src="scripts/services/tag_reader.js?v=1.23.0"></script>
+  <script src="scripts/services/tag_reader.js?v=1.24.1-purchase"></script>
 
   <!-- 核心业务与持久化服务 -->
   <script src="scripts/services/heat_guide.js?v=1.14.0"></script>
@@ -2296,8 +2329,8 @@
   <!-- 各功能先提供 Vue 配置，最后由入口组合并挂载 -->
   <script src="scripts/views/library.js?v=1.22.1"></script>
   <script src="scripts/views/meal_reminders.js?v=1.22.0"></script>
-  <script src="scripts/views/kitchen_flow.js?v=1.24.0"></script>
-  <script src="scripts/views/kitchen_tools.js?v=1.24.0"></script>
+  <script src="scripts/views/kitchen_flow.js?v=1.24.1-purchase"></script>
+  <script src="scripts/views/kitchen_tools.js?v=1.24.1-purchase"></script>
   <script src="scripts/views/kitchen.js?v=1.24.0"></script>
   <script src="scripts/views/navigation.js?v=1.24.0"></script>
   <script src="scripts/views/updates.js?v=1.16.1"></script>
@@ -2308,7 +2341,7 @@
   <script src="scripts/views/tutorial.js?v=1.19.0"></script>
   <script src="scripts/views/creation.js?v=1.24.0"></script>
   <script src="scripts/views/food_picker.js?v=1.19.0"></script>
-  <script src="scripts/views/market.js?v=1.24.0"></script>
+  <script src="scripts/views/market.js?v=1.24.1-purchase"></script>
   <script src="scripts/views/seasoning_dose.js?v=1.2.0"></script>
   <script src="scripts/views/cooking_film.js?v=1.14.0"></script>
   <script src="scripts/views/cooking.js?v=1.24.0"></script>

@@ -9,7 +9,10 @@ function createKitchenFlowView() {
 
   /* 挑菜时保留首页原来的搜索条件，两个输入框互不干扰 */
   function flowState() {
-    return { choosingMeal: false, planSearch: "", planScope: "all", planScopes: scopes };
+    return {
+      choosingMeal: false, planSearch: "", planScope: "all", planScopes: scopes,
+      receiptOpen: false, receiptRows: [], beforeReceive: null
+    };
   }
 
   /* 从首页回到今天的时间表，不受上次查看的日期影响 */
@@ -139,7 +142,7 @@ function createKitchenFlowView() {
     return true;
   }
 
-  /* 清单上的勾选只表示买过，用户确认后才按缺口累加库存 */
+  /* 缺口只用于预填，用户可以按整包到手重量修改每一种食材 */
   function storePurchases() {
     var page = this;
     var selection = this.shoppingSummary;
@@ -147,48 +150,65 @@ function createKitchenFlowView() {
     var localKey = this.toolsKey;
     var scope = this.shoppingKey;
     var items = selection.purchases;
-    if (!items.length) {
+    if (!items.length || this.receiptOpen) {
       return;
     }
-    var labels = [];
+    this.receiptRows = [];
     for (var row of items) {
-      labels.push(row.name + " " + row.missing + " 克");
+      this.receiptRows.push({
+        id: row.id, name: row.name, missing: row.missing, actualGrams: row.missing, pack: "", paidYuan: ""
+      });
     }
-    confirmChange("把已买的食材放进冰箱？", labels.join("、"), "确认入库", receive);
+    this.beforeReceive = receive;
+    this.receiptOpen = true;
 
-    /* 另一台设备可能刚刚改过菜单，也可能在确认期间切换了账号 */
-    function receive() {
+    /* 确认时再检查账号和清单，取消或超限时不改变勾选及库存 */
+    function receive(action) {
+      if (action !== "confirm") {
+        return true;
+      }
       if (activeKitchen !== owner || page.toolsKey !== localKey || page.shoppingSummary !== selection || page.shoppingKey !== scope) {
         vant.showToast("清单有变化，请重新确认");
-        return;
+        return true;
       }
-      var stock = receivePurchases(page.stock, items);
+      var records = purchaseReceipt(items, page.receiptRows, buildMealDays()[0].key);
+      if (!records) {
+        vant.showToast("请核对实购克数和金额，最多两位小数");
+        return false;
+      }
+      var stock = receivePurchases(page.stock, records);
       if (!stock) {
-        vant.showToast("库存超出范围，请到冰箱核对克数");
-        return;
+        vant.showToast("库存超出范围，请核对克数");
+        return false;
       }
       var checks = Object.assign({}, page.checks);
-      var received = new Set();
       for (var row of items) {
         delete checks[scope + row.checkKey];
-        received.add(row.id);
       }
-      var previous = page.handwritten;
-      var rest = [];
-      for (var food of previous) {
-        if (!received.has(food.id)) {
-          rest.push(food);
+      var rest = remainingPurchases(page.handwritten, records);
+      var history = records.concat(page.receipts).slice(0, RECEIPT_LIMIT);
+      var previous = { shopping: page.handwritten, schedule: page.quickMeals, receipts: page.receipts };
+      if (!writeStoredJson(localKey, { shopping: rest, schedule: page.quickMeals, receipts: history })) {
+        vant.showToast("未保存，请检查本机空间");
+        return false;
+      }
+      if (!page.commitKitchenPair("stock", stock, checks)) {
+        if (!writeStoredJson(localKey, previous)) {
+          vant.showToast("入库未完成，请重新核对本机清单");
         }
+        return false;
       }
-      var changed = rest.length !== previous.length;
-      if (changed && !page.saveTools(rest, page.quickMeals)) {
-        return;
-      }
-      if (page.commitKitchenPair("stock", stock, checks)) {
-        vant.showToast("已放入冰箱，清单已更新");
-      } else if (changed) {
-        page.saveTools(previous, page.quickMeals);
-      }
+      page.applyTools(rest, page.quickMeals, history);
+      vant.showToast("已放入冰箱，清单已更新");
+      return true;
+    }
+  }
+
+  /* 不让上一次弹窗的关闭动画清除下一次的草稿 */
+  function clearReceipt() {
+    if (!this.receiptOpen) {
+      this.receiptRows = [];
+      this.beforeReceive = null;
     }
   }
 
@@ -277,7 +297,7 @@ function createKitchenFlowView() {
     methods: {
       openTodayMenu: openTodayMenu, chooseStockMeal: chooseStockMeal,
       createFromStock: createFromStock, shopForDay: shopForDay, rememberDinner: rememberDinner,
-      commitKitchenPair: commitKitchenPair, storePurchases: storePurchases,
+      commitKitchenPair: commitKitchenPair, storePurchases: storePurchases, clearReceipt: clearReceipt,
       completeKitchenMeal: completeKitchenMeal
     }
   };

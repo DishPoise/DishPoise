@@ -287,6 +287,24 @@ function verifyKitchenFlowLogic(context) {
   assertTrue(rows[0].carry === 180 && rows[0].missing === 480, "同一份库存不能重复抵扣");
   rows = context.priceShoppingRows(rows, [{ id: "tomato", pricePerJin: 5 }]);
   assertTrue(rows[0].cost === 4.8, "买菜金额应按缺口折算");
+  var today = context.buildShoppingList([first], available);
+  var draft = { id: today[0].id, actualGrams: 500, pack: "250g×2盒", paidYuan: "6.00" };
+  var records = context.purchaseReceipt(today, [draft], dates[0]);
+  assertTrue(records[0].missing === 180 && records[0].paidFen === 600 && records[0].pack === "250g×2盒", "实购明细应保留缺口与实付");
+  var received = context.receivePurchases(stock, records);
+  assertTrue(received[0].grams === 620 && context.usedStock(received, dish, 2).stock[0].grams === 320, "整包入库后只扣菜谱用量");
+  var note = { id: draft.id, grams: 700, checkedGrams: 700 };
+  var rest = context.remainingPurchases([note], records);
+  assertTrue(rest[0].grams === 200 && !rest[0].checkedGrams && note.grams === 700, "未买足的手写需求应保留并取消勾选");
+  draft.paidYuan = "6.123";
+  assertTrue(context.purchaseReceipt(today, [draft], dates[0]) === null, "金额最多两位小数");
+  draft.paidYuan = "";
+  draft.actualGrams = 100;
+  var partial = context.purchaseReceipt(today, [draft], dates[0]);
+  var less = context.receivePurchases(stock, partial);
+  assertTrue(partial[0].paidFen === null && context.buildShoppingList([first], context.indexStock(less))[0].missing === 80, "少买后应只显示剩余缺口");
+  draft.actualGrams = 0;
+  assertTrue(context.purchaseReceipt(today, [draft], dates[0]) === null, "实购重量必须大于零");
   var updated = context.receivePurchases(stock, rows);
   assertTrue(stock[0].grams === 120 && updated[0].grams === 600, "确认前不能修改原库存");
   assertTrue(context.buildShoppingList(meals, context.indexStock(updated)).length === 0, "入库后不应重复采购");
@@ -408,6 +426,20 @@ function verifyTagsAndImages(context) {
   assertTrue(tag.ingredientId === "tomato" && tag.price === 12.5 && tag.grams === 500, "盒装价签解析失败");
   var kilo = context.parsePriceTag("青椒 7.60元/公斤", prices);
   assertTrue(kilo.grams === 1000 && kilo.price === 7.6, "每公斤单价解析失败");
+  var packs = ["250g×2盒", "2盒 * 250克", "０．２５ＫＧ ｘ ２袋", "500g"];
+  for (var pack of packs) {
+    var combo = context.parsePriceTag("西红柿 " + pack + "，合计6元", prices);
+    assertTrue(combo.grams === 500 && context.convertTagToPricePerJin(combo.price, combo.grams) === 6, "组合装重量错误 " + pack);
+  }
+  var small = context.parsePriceTag("西红柿 400g，5.75 元", prices);
+  assertTrue(context.convertTagToPricePerJin(small.price, small.grams) === 7.19, "散装单价应按分取整");
+  var choice = context.parsePriceTag("番茄 250g×2盒 原价9元 折扣价7元 会员价12元/公斤", prices);
+  assertTrue(choice.price === "" && choice.grams === "" && choice.offers.length === 3, "价格有歧义时应等待选择");
+  assertTrue(choice.offers[1].grams === 500 && choice.offers[2].grams === 1000, "选择报价时应保留对应单位");
+  var gift = context.parsePriceTag("番茄 250g 买二送一 6元", prices);
+  assertTrue(gift.price === "" && gift.grams === "" && gift.hint.includes("买赠"), "不能默认赠品与商品同重");
+  assertTrue(context.parsePriceTag("250g×2盒 6元/盒", prices).grams === "", "每盒价格不能套用到整组");
+  assertTrue(context.parsePriceTag("番茄 200g 500g 6元", prices).grams === "", "多个净重不能只取第一个");
   var unknown = context.parsePriceTag("未识别", prices);
   assertTrue(unknown.price === "" && unknown.grams === "", "未知重量和单价必须留空");
   var shrimp = context.findRecipeInList(context.RECIPE_CURATED_LIBRARY, "howtocook_65787a402898eee6");

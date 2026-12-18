@@ -76,11 +76,68 @@ function summarizeShopping(rows, checks, scope) {
   return { purchases: purchases, amount: total.toFixed(2), priced: priced, remaining: remaining };
 }
 
+// 每个账号只保留本机最近一百条食材入库明细
+var RECEIPT_LIMIT = 100;
+
+/* 逐行校验实购总重和可选的实付款，金额按分保存，避免把留空当成免费 */
+function purchaseReceipt(items, drafts, date) {
+  var records = [];
+  if (items.length !== drafts.length) {
+    return null;
+  }
+  for (var i = 0; i < items.length; i = i + 1) {
+    var item = items[i];
+    var draft = drafts[i];
+    var grams = Number(draft.actualGrams);
+    var paidFen = null;
+    var pack = String(draft.pack || "").trim();
+    if (draft.id !== item.id || !Number.isFinite(grams) || grams <= 0 || grams > STOCK_GRAMS_LIMIT ||
+        grams !== roundStockGrams(grams) || pack.length > 40) {
+      return null;
+    }
+    if (draft.paidYuan !== "") {
+      if (!/^\d+(?:\.\d{1,2})?$/.test(String(draft.paidYuan))) {
+        return null;
+      }
+      paidFen = Math.round(Number(draft.paidYuan) * 100);
+      if (!Number.isSafeInteger(paidFen)) {
+        return null;
+      }
+    }
+    records.push({
+      id: item.id, name: item.name, date: date, missing: item.missing,
+      actualGrams: grams, pack: pack, paidFen: paidFen
+    });
+  }
+  return records;
+}
+
+/* 不足量时只扣掉已经买到的部分，手写清单的剩余需求仍可继续勾选 */
+function remainingPurchases(shopping, records) {
+  var rest = [];
+  for (var food of shopping) {
+    var row = findRecipeInList(records, food.id);
+    if (!row) {
+      rest.push(food);
+    } else if (food.grams > row.actualGrams) {
+      var left = Object.assign({}, food);
+      left.grams = roundStockGrams(food.grams - row.actualGrams);
+      delete left.checkedGrams;
+      rest.push(left);
+    }
+  }
+  return rest;
+}
+
 /* 在副本中累加这次买到的克重。任何一项超过限制都不写入，避免只转入一部分 */
 function receivePurchases(stock, purchases) {
   var result = stockByForm(stock);
   for (var row of purchases) {
-    if (!Number.isFinite(row.missing) || row.missing <= 0) {
+    var grams = row.actualGrams;
+    if (grams === undefined) {
+      grams = row.missing;
+    }
+    if (!Number.isFinite(grams) || grams <= 0 || grams !== roundStockGrams(grams)) {
       return null;
     }
     var food = findRecipeInList(result, row.id);
@@ -88,7 +145,7 @@ function receivePurchases(stock, purchases) {
       food = { id: row.id, name: row.name, grams: 0 };
       result.push(food);
     }
-    food.grams = roundStockGrams(food.grams + row.missing);
+    food.grams = roundStockGrams(food.grams + grams);
     if (food.grams > STOCK_GRAMS_LIMIT) {
       return null;
     }

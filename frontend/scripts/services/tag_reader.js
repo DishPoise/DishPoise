@@ -53,31 +53,97 @@ async function recognizeTag(url) {
   }
 }
 
-/* 价签上可能同时出现总价、重量和单价，优先使用明确的单位报价 */
+/* 包装和单位价使用相同的重量换算，支持千克、克、市斤和小数 */
+function tagGrams(value, unit) {
+  var factors = { "公斤": 1000, "千克": 1000, kg: 1000, g: 1, "克": 1, "斤": 500 };
+  var grams = Number(value) * factors[unit];
+  if (Number.isSafeInteger(Math.round(grams * 100)) && grams >= 0.01) {
+    return Math.round(grams * 100) / 100;
+  }
+  return "";
+}
+
+/* 只相乘有明确乘号的规格，两个独立重量或赠品不能默认并到净重里 */
+function tagPackage(text) {
+  var weights = new Set();
+  var pattern = /(?:(\d+)(?:盒|袋|包|瓶|份)?×)?(\d+(?:\.\d+)?)(公斤|千克|kg|g|克|斤)(?:×(\d+))?/g;
+  for (var match of text.matchAll(pattern)) {
+    var count = Number(match[1] || match[4] || 1);
+    if (match[1] && match[4] || !Number.isSafeInteger(count) || count < 1) {
+      return "";
+    }
+    weights.add(tagGrams(Number(match[2]) * count, match[3]));
+  }
+  if (weights.size === 1) {
+    return weights.values().next().value;
+  }
+  return "";
+}
+
+/* 保留每个报价自己的计价单位，不能把每公斤的会员价套到整盒重量上 */
+function tagOffers(text) {
+  var offers = [];
+  var seen = new Set();
+  var pattern = /(?:(会员专享价|会员价|原价|折扣价|折后价|优惠价|促销价|特价|活动价|现价|总价|售价|合计|实付|金额|价格|单价|¥)[:¥元]*)?(\d+(?:\.\d+)?)(元)?(?:\/(\d+(?:\.\d+)?)?(公斤|千克|kg|斤|克|g|盒|袋|包|瓶|份))?/g;
+  for (var match of text.matchAll(pattern)) {
+    if (!match[1] && !match[3] && !match[5]) {
+      continue;
+    }
+    var price = Number(match[2]);
+    if (!Number.isFinite(price) || price <= 0) {
+      continue;
+    }
+    var unit = match[5] || "";
+    var grams = "";
+    if (unit && !/^(盒|袋|包|瓶|份)$/.test(unit)) {
+      grams = tagGrams(match[4] || 1, unit);
+    }
+    var label = match[1] || "标价";
+    var suffix = "";
+    if (unit) {
+      suffix = "/" + (match[4] || "") + unit;
+    }
+    var key = price + suffix;
+    if (!seen.has(key)) {
+      offers.push({ label: label + " " + price + " 元" + suffix, price: price, grams: grams, unit: unit });
+      seen.add(key);
+    }
+  }
+  return offers;
+}
+
+/* 会员资格、赠品归属和多个不同的净重都要由用户确认 */
 function parsePriceTag(rawText, market) {
-  var text = rawText.toLowerCase().replace(/[ \t]/g, "");
-  text = text.replace(/。/g, ".").replace(/：/g, ":");
-  var result = { price: "", grams: "", ingredientId: "" };
-  var unitPrice = text.match(/(\d+(?:\.\d+)?)元?\/(500克|500g|公斤|千克|kg|斤)/);
-  if (unitPrice) {
-    result.price = Number(unitPrice[1]);
-    result.grams = 500;
-    if (["公斤", "千克", "kg"].includes(unitPrice[2])) {
-      result.grams = 1000;
+  var text = rawText.normalize("NFKC").toLowerCase().replace(/。/g, ".");
+  text = text.replace(/(\d)\s+(?=\d)/g, "$1，").replace(/\s/g, "").replace(/[x*✕]/g, "×");
+  var offers = tagOffers(text);
+  var gift = /买.{1,5}[赠送]|赠|送[一二三四五六七八九十\d]/.test(text);
+  var weightText = text.replace(/\/(?:\d+(?:\.\d+)?)?(?:公斤|千克|kg|斤|克|g)/g, "");
+  var grams = tagPackage(weightText);
+  var result = { price: "", grams: grams, ingredientId: "", offers: offers, hint: "" };
+  for (var offer of offers) {
+    if (!offer.unit) {
+      offer.grams = grams;
+    } else if (!offer.grams && !weightText.includes("×")) {
+      offer.grams = grams;
     }
-  } else {
-    var price = text.match(/(?:总价|售价|合计|金额|¥|￥|价格)[:¥￥元]*(\d+(?:\.\d+)?)/);
-    if (!price) {
-      price = text.match(/(\d+(?:\.\d+)?)元/);
+    if (gift) {
+      offer.grams = "";
     }
-    if (price) {
-      result.price = Number(price[1]);
-    }
-    var weight = text.match(/(\d+(?:\.\d+)?)(公斤|千克|kg|g|克|斤)/);
-    if (weight) {
-      var multipliers = { "公斤": 1000, "千克": 1000, kg: 1000, g: 1, "克": 1, "斤": 500 };
-      result.grams = Math.round(Number(weight[1]) * multipliers[weight[2]]);
-    }
+  }
+  if (offers.length === 1) {
+    result.price = offers[0].price;
+    result.grams = offers[0].grams;
+  } else if (offers.length > 1) {
+    result.grams = "";
+    result.hint = "有多个价格，请选实际适用的一项，或手动填写。";
+  }
+  if (gift) {
+    result.grams = "";
+    result.price = "";
+    result.hint = result.hint + "含买赠活动，请填写实付总价与同种食材的到手总克数。";
+  } else if (!result.grams && offers.length <= 1) {
+    result.hint = "请核对包装数量，手动填写与标价对应的总克数。";
   }
   var normalized = normalizeSearchWords(text);
   // 先认出“小番茄”和“猪大排”等完整品名，再考虑较短的名称
