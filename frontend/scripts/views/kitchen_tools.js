@@ -4,7 +4,7 @@ function createKitchenToolsView() {
   function toolsState() {
     return {
       toolLimits: LOCAL_TOOLS, stockLimit: STOCK_GRAMS_LIMIT, stockStep: 1 / STOCK_PRECISION,
-      handwritten: [], quickMeals: [], purchaseName: "", purchaseGrams: "", editingPurchase: "",
+      handwritten: [], quickMeals: [], receipts: [], purchaseName: "", purchaseGrams: "", editingPurchase: "",
       quickName: "", quickMinutes: "", choosingDuration: false, shoppingOnly: false
     };
   }
@@ -21,6 +21,19 @@ function createKitchenToolsView() {
   /* 每次切换账号都清掉输入框，历史排时只保留今天之后仍用得上的部分 */
   function loadTools() {
     var saved = readStoredJson(this.toolsKey) || {};
+    this.receiptOpen = false;
+    this.receiptRows = [];
+    this.beforeReceive = null;
+    this.receipts = [];
+    if (Array.isArray(saved.receipts)) {
+      for (var row of saved.receipts.slice(0, RECEIPT_LIMIT)) {
+        if (row && validKitchenText(row.name) && validKitchenText(row.date) && typeof row.pack === "string" &&
+            Number.isFinite(row.actualGrams) && row.actualGrams > 0 && row.actualGrams <= STOCK_GRAMS_LIMIT &&
+            (row.paidFen === null || Number.isSafeInteger(row.paidFen) && row.paidFen >= 0)) {
+          this.receipts.push(row);
+        }
+      }
+    }
     this.handwritten = [];
     this.quickMeals = [];
     this.editingPurchase = "";
@@ -53,11 +66,18 @@ function createKitchenToolsView() {
 
   /* 两份独立清单共用一次本机写入，失败时保留原来的页面 */
   function saveTools(shopping, schedule) {
-    var next = { shopping: shopping, schedule: schedule };
+    var next = { shopping: shopping, schedule: schedule, receipts: this.receipts };
     if (!writeStoredJson(this.toolsKey, next)) {
       vant.showToast("未保存，请检查本机空间");
       return false;
     }
+    this.applyTools(shopping, schedule, this.receipts);
+    return true;
+  }
+
+  /* 等本机清单和相关库存都写入成功后，再更新页面和编辑状态 */
+  function applyTools(shopping, schedule, receipts) {
+    this.receipts = receipts;
     if (!shopping.length) {
       this.shoppingOnly = false;
     }
@@ -66,7 +86,6 @@ function createKitchenToolsView() {
     }
     this.handwritten = shopping;
     this.quickMeals = schedule;
-    return true;
   }
 
   /* 重复填写同一食材时更新计划购买量，空克重表示只记名称 */
@@ -254,7 +273,7 @@ function createKitchenToolsView() {
     computed: { durationLabel: durationLabel, toolsKey: toolsKey, timedMeals: timedMeals, timedDay: timedDay },
     methods: {
       toggleMealPicker: toggleMealPicker, toggleQuickDuration: toggleQuickDuration,
-      clearPurchaseDraft: clearPurchaseDraft, saveTools: saveTools,
+      clearPurchaseDraft: clearPurchaseDraft, saveTools: saveTools, applyTools: applyTools,
       addPurchase: addPurchase, editPurchase: editPurchase,
       removePurchase: removePurchase, findShoppingRecipes: findShoppingRecipes,
       addQuickTask: addQuickTask, removeQuickTask: removeQuickTask, chooseDish: chooseDish

@@ -637,3 +637,61 @@
 .kitchen-row .row-link {
   word-break: break-word;
 }
+
+/* 多个价签报价可以逐项核对，已选项同时用边框和底色标记 */
+.tag-offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px;
+}
+
+.tag-offers button[aria-pressed="true"] {
+  color: #fff;
+  background: #355840;
+  border-color: #355840;
+}
+
+/* 多种食材只滚动明细区，保留底部取消和确认操作 */
+.receipt-form,
+.receipt-history {
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  max-height: 48vh;
+  padding: 12px 16px;
+}
+
+.receipt-history {
+  padding-inline: 0;
+  line-height: 1.8;
+}
+
+.receipt-form fieldset {
+  margin: 8px 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+
+.receipt-form legend,
+.receipt-history summary {
+  font-weight: 700;
+  color: var(--zw-ink);
+}
+
+.receipt-form label {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  align-items: center;
+  font-size: 14px;
+  margin-block: 8px;
+}
+
+.receipt-form input {
+  min-width: 0;
+  border: 1px solid var(--zw-border);
+  border-radius: 8px;
+  padding: 10px 6px;
+  background: transparent;
+  color: var(--zw-ink);
+}

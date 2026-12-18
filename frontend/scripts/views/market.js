@@ -19,6 +19,8 @@ function createMarketView() {
       scanSearch: "",
       scanBusy: false,
       scanText: "",
+      scanHint: "",
+      scanOffers: [],
       marketPricesEdited: false,
       selectedMarketIngredientId: "",
       marketCategory: "all",
@@ -213,6 +215,8 @@ function createMarketView() {
     if (!this.scanBusy) {
       this.releasePricePreview();
       this.scanText = "";
+      this.scanHint = "";
+      this.scanOffers = [];
       this.scanSearch = "";
       this.scanForm = { activeSampleId: "", ingredientId: "", priceYuan: "", weightGrams: "", previewUrl: "" };
     }
@@ -226,12 +230,20 @@ function createMarketView() {
   function methodPickScanSample(sample) {
     this.releasePricePreview();
     this.scanText = "";
+    this.scanHint = "";
+    this.scanOffers = [];
     this.scanBusy = false;
     this.scanSearch = "";
     this.scanForm.activeSampleId = sample.id;
     this.scanForm.ingredientId = sample.ingredientId;
     this.scanForm.priceYuan = sample.priceYuan;
     this.scanForm.weightGrams = sample.weightGrams;
+  }
+
+  /* 选择报价时同时切换对应的重量，缺少重量时留给用户填写 */
+  function pickTagOffer(offer) {
+    this.scanForm.priceYuan = offer.price;
+    this.scanForm.weightGrams = offer.grams;
   }
 
   /*
@@ -274,6 +286,8 @@ function createMarketView() {
     this.scanForm.ingredientId = "";
     this.scanBusy = true;
     this.scanText = "";
+    this.scanHint = "";
+    this.scanOffers = [];
     var page = this;
 
     /* 慢设备上允许用户切换手动录入，迟到的识别结果不再覆盖表单 */
@@ -292,6 +306,8 @@ function createMarketView() {
       }
       var result = parsePriceTag(text, this.scanOptions);
       this.scanText = text.slice(0, previewChars);
+      this.scanHint = result.hint;
+      this.scanOffers = result.offers;
       this.scanForm.priceYuan = result.price;
       this.scanForm.weightGrams = result.grams;
       this.scanSearch = "";
@@ -381,6 +397,7 @@ function createMarketView() {
       restorePrice: restorePrice,
       handleOpenScanPopup: methodOpenScanPopup,
       handlePickScanSample: methodPickScanSample,
+      pickTagOffer: pickTagOffer,
       handleSelectScanIngredient: methodSelectScanIngredient,
       handleScanFileChange: methodScanFileChange,
       handleConfirmScanPrice: methodConfirmScanPrice,
