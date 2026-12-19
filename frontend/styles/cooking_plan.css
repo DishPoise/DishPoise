@@ -9,9 +9,9 @@
 .plan-picks,
 .plan-choice,
 .plan-choice label,
+.plan-setting,
 .plan-options label,
-.plan-running,
-.plan-card > .plan-picks {
+.plan-running {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -19,6 +19,7 @@
 }
 
 .plan-picks,
+.plan-setting,
 .plan-running {
   flex-wrap: wrap;
 }
@@ -28,6 +29,7 @@
 }
 
 .plan-choice,
+.plan-setting,
 .plan-options label {
   min-height: 44px;
   border-bottom: 1px solid var(--zw-border);
@@ -40,9 +42,8 @@
   padding-block: 10px;
 }
 
-.plan-options input,
-.plan-choice input,
-.plan-options select {
+.plan-options label input,
+.plan-choice input {
   accent-color: var(--leaf);
   font: inherit;
   color: inherit;
@@ -55,8 +56,8 @@
   margin: 0 4px 0 0;
 }
 
-.cooking-plan input[type="number"],
-.plan-options select {
+.plan-choice input[type="number"],
+.plan-options label input[type="number"] {
   width: 84px;
   border: 1px solid var(--zw-border);
   border-radius: 8px;

@@ -2061,12 +2061,23 @@
                 </button>
               </div>
               <div class="plan-options" v-if="showPlanSettings">
-                <label>可用锅具<select v-model.number="planOptions.pots"><option value="1">一口锅</option><option value="2">两口锅</option></select></label>
-                <label>灶眼<select v-model.number="planOptions.burners"><option value="1">一个</option><option value="2">两个</option></select></label>
-                <label>电饭煲主食<select v-model="planOptions.name"><option>米饭</option><option>杂粮饭</option></select></label>
+                <div class="plan-setting">可用锅具
+                  <van-stepper v-model="planOptions.pots" :min="1" :max="2" integer disable-input button-size="30" aria-label="可用锅具"></van-stepper>
+                </div>
+                <div class="plan-setting">灶眼
+                  <van-stepper v-model="planOptions.burners" :min="1" :max="2" integer disable-input button-size="30" aria-label="可用灶眼"></van-stepper>
+                </div>
+                <div class="plan-setting">主食
+                  <van-radio-group v-model="planOptions.name" direction="horizontal" icon-size="17" aria-label="电饭煲主食">
+                    <van-radio name="米饭">米饭</van-radio>
+                    <van-radio name="杂粮饭">杂粮饭</van-radio>
+                  </van-radio-group>
+                </div>
                 <label>淘米准备（分钟）<input type="number" v-model.number="planOptions.hands" min="1" inputmode="numeric"></label>
                 <label>机器运行（分钟）<input type="number" v-model.number="planOptions.machine" min="1" inputmode="numeric"></label>
-                <label>煮好后自动保温<input type="checkbox" v-model="planOptions.keepWarm"></label>
+                <div class="plan-setting">煮好后自动保温
+                  <van-switch size="22" v-model="planOptions.keepWarm" aria-label="煮好后自动保温"></van-switch>
+                </div>
                 <p class="helper">按一人下厨安排。电饭煲设置用于下次添加的主食。</p>
               </div>
               <p v-if="!planChoices.length" class="helper">选好要做的菜，就能看到整餐耗时和做菜顺序。也可以直接添加米饭。</p>
@@ -2100,6 +2111,8 @@
                     <template v-else-if="liveProgress.current">
                       <p class="plan-kicker">现在做 · {{ planOwner(displayedPlan, liveProgress.current).name }}</p>
                       <h3>{{ liveProgress.current.label }}</h3>
+                      <p v-if="displayedPlan.pots > 1 && liveProgress.current.kind !== 'prep' && liveProgress.current.kind !== 'load'"
+                        class="helper">使用 {{ planOwner(displayedPlan, liveProgress.current).pot + 1 }} 号锅</p>
                       <details v-if="liveProgress.current.to" :key="liveProgress.current.id" class="plan-method">
                         <summary>查看做法 · {{ planOwner(displayedPlan, liveProgress.current).servings }} 人份</summary>
                         <md-text v-for="(line, i) in planDirections(planOwner(displayedPlan, liveProgress.current), liveProgress.current)"
@@ -2113,7 +2126,8 @@
                         <span v-else>完成这一步</span>
                       </van-button>
                     </template>
-                    <p v-else-if="liveProgress.next" class="plan-wait">先留意锅里的情况，等提示再做下一步。<br>
+                    <p v-else-if="liveProgress.due" class="plan-wait">请先查看{{ planOwner(displayedPlan, liveProgress.due).name }}，确认状态或加时。</p>
+                    <p v-else-if="liveProgress.next" class="plan-wait">留意锅里的情况，等提示再做下一步。<br>
                       接下来 · {{ planOwner(displayedPlan, liveProgress.next).name }}，{{ liveProgress.next.label }}</p>
                     <p v-else>请确认正在计时的菜是否已经做好。</p>
                   </div>

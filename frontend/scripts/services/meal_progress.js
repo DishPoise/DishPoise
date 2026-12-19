@@ -56,6 +56,7 @@ function cookingProgress(plan, now) {
   var rows = planRows(plan);
   var done = new Set();
   var timers = [];
+  var due = null;
   var next = null;
   var current = null;
   for (var row of rows) {
@@ -63,6 +64,9 @@ function cookingProgress(plan, now) {
       done.add(row.id);
     } else if (row.running) {
       timers.push(row);
+      if (!due && row.until <= now) {
+        due = row;
+      }
     } else if (!planPassive(row) && !next) {
       next = row;
     }
@@ -70,7 +74,10 @@ function cookingProgress(plan, now) {
   if (next && next.at <= now && next.needs.every(done.has, done) && !plan.paused) {
     current = next;
   }
-  return { current: current, next: next, timers: timers, rows: rows, count: done.size, complete: done.size === rows.length };
+  return {
+    current: current, next: next, due: due, timers: timers, rows: rows,
+    count: done.size, complete: done.size === rows.length
+  };
 }
 
 /* 所有操作先在副本中试排。过期的按钮、重复确认和越过前置步骤都不改变进度 */
