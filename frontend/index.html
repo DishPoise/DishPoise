@@ -1725,6 +1725,10 @@
         <van-switch :model-value="backgroundUpdates" :loading="changingUpdates" size="22" aria-label="后台更新提醒"
           @update:model-value="changeReminders"></van-switch>
       </div>
+      <div v-if="reminderIssue" class="update-actions" role="status">
+        <small>{{ reminderIssue }}</small>
+        <button type="button" :disabled="changingUpdates" @click="changeReminders(true)">重试</button>
+      </div>
       <a :href="releasePage" target="_blank" rel="noopener noreferrer">查看 GitHub 发布页 ↗</a>
     </van-popup>
 
@@ -2527,7 +2531,7 @@
   <script src="scripts/views/cooking_plan.js?v=1.25.0"></script>
   <script src="scripts/views/kitchen.js?v=1.24.0"></script>
   <script src="scripts/views/navigation.js?v=1.24.0"></script>
-  <script src="scripts/views/updates.js?v=1.16.1"></script>
+  <script src="scripts/views/updates.js?v=1.26.1"></script>
   <script src="scripts/views/home_search.js?v=1.24.0"></script>
   <script src="scripts/views/dish_art.js?v=1.24.0"></script>
   <script src="scripts/views/home.js?v=1.24.1"></script>

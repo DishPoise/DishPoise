@@ -227,6 +227,8 @@ Android 的在线搜谱还需在 [api_client.js](../frontend/scripts/services/ap
 
 [下载模块](../android/app/src/main/java/com/zaowei/recipe/UpdateTransfer.java)优先从 GitHub 下载。连接失败、文件不完整或摘要不符时，应用会从公开桶重新下载一次。系统安装前还会核对应用包名、版本和签名。用户取消下载后，本次任务就结束。
 
+[更新提醒](../android/app/src/main/java/com/zaowei/recipe/UpdateSchedule.java)将本机开关和系统任务分开管理。应用启动或回到前台时，只有用户已开启提醒、通知可用且系统任务缺失，才会重新登记。系统限制会单独显示。关闭启动检查也会取消后台提醒，再次开启启动检查后，后台提醒仍需手动开启。
+
 ## 维护与打包
 
 [查询配置](../frontend/data/request_rules.js)集中维护列表分页、搜索长度和候选摘要。网页直接读取这些变量，Python 通过 [public_data.py](../backend/public_data.py) 读取相同的 JSON 内容。只在配置对象外写注释。首页的追加条数与接口的每页条数可以分别修改。

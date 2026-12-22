@@ -11,6 +11,7 @@ function mockAndroidUpdates() {
     installed: 0,
     automatic: localStorage.getItem("mock_automatic") !== "off",
     reminder: localStorage.getItem("mock_background") === "on",
+    reminderState: "READY",
     checks: 0,
     statusReads: 0
   };
@@ -44,6 +45,7 @@ function mockAndroidUpdates() {
       version: "1.3.0",
       automatic: state.automatic,
       background: state.reminder,
+      reminderState: state.reminderState,
       needsPermission: needsPermission
     };
   }
@@ -103,6 +105,7 @@ function mockAndroidUpdates() {
     } else {
       localStorage.setItem("mock_background", "off");
     }
+    return { background: options.enabled, reminderState: window.updateTest.reminderState };
   }
 
   /* 模拟手机保存总开关，同时停止已开启的后台任务 */
@@ -157,6 +160,68 @@ async function resumeTwice() {
   await app.resumeUpdates();
   await app.resumeUpdates();
   return window.updateTest;
+}
+
+/* 模拟后台任务在系统重启后暂时不可用 */
+async function changeSystemState(state) {
+  window.updateTest.reminderState = state;
+  var app = document.querySelector("#app")._vnode.component.proxy;
+  await app.resumeUpdates();
+}
+
+/* 用户已手动关闭时，迟到的旧状态不能把开关改回开启 */
+async function delayedResume() {
+  var app = document.querySelector("#app")._vnode.component.proxy;
+  var plugin = window.Capacitor.Plugins.DishUpdates;
+  var original = plugin.status;
+  var saved = original();
+  var finish;
+
+  /* 留到操作完成后再返回之前的状态 */
+  function hold(resolve) {
+    finish = resolve;
+  }
+
+  /* 模拟手机从授权页回到应用时读取状态较慢 */
+  function slowStatus() {
+    return new Promise(hold);
+  }
+
+  plugin.status = slowStatus;
+  try {
+    var pending = app.resumeUpdates();
+    await app.changeReminders(false);
+    finish(saved);
+    await pending;
+    return app.backgroundUpdates;
+  } finally {
+    plugin.status = original;
+  }
+}
+
+/* 重启后系统受限、恢复授权和主动关闭三种情况应能区分 */
+async function verifyReminderRecovery(page, sheet) {
+  await page.reload();
+  await page.locator(".update-line").waitFor({ state: "attached" });
+  await page.locator(".van-tabbar-item").filter({ hasText: "我的" }).click();
+  await page.getByLabel("个人信息设置", { exact: true }).click();
+  await page.locator(".update-line button").click();
+  var toggle = sheet.getByLabel("后台更新提醒");
+  await toggle.waitFor();
+  assert.equal(await toggle.getAttribute("aria-checked"), "true");
+  await page.evaluate(changeSystemState, "UNAVAILABLE");
+  await sheet.getByText(/系统暂未安排/).waitFor();
+  assert.equal(await toggle.getAttribute("aria-checked"), "true");
+  await page.evaluate(changeSystemState, "RESTRICTED");
+  await sheet.getByText(/后台运行受限/).waitFor();
+  await page.evaluate(changeSystemState, "NOTIFICATIONS_BLOCKED");
+  await sheet.getByText(/系统通知已关闭/).waitFor();
+  assert.equal(await toggle.getAttribute("aria-checked"), "true");
+  await page.evaluate(changeSystemState, "READY");
+  assert.equal(await sheet.getByText(/系统通知已关闭/).count(), 0);
+  assert.equal(await page.evaluate(delayedResume), false);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-checked"), "true");
 }
 
 /* 检查关闭后重启的状态、手动检查和恢复默认启动检查 */
@@ -277,6 +342,7 @@ async function checkUpdatePage(page) {
   await page.getByLabel("个人信息设置", { exact: true }).click();
   await page.locator(".update-line button").click();
   await sheet.getByText("已是最新版本").waitFor();
+  await verifyReminderRecovery(page, sheet);
   await verifyStartupSwitch(page, sheet);
   await verifyRecovery(page, sheet);
 }

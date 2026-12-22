@@ -30,7 +30,7 @@ public class ReminderSettingsPlugin extends Plugin {
     /** 更新通知和计时通知使用不同类别 */
     private String channelId(PluginCall call) {
         if ("updates".equals(call.getString("purpose"))) {
-            return UpdateJob.CHANNEL;
+            return UpdateSchedule.CHANNEL;
         }
         return TIMER_CHANNEL;
     }
@@ -69,7 +69,7 @@ public class ReminderSettingsPlugin extends Plugin {
     /** 后台任务和界面读取同一份系统状态，避免关闭通知后还显示已开启 */
     static boolean allowsUpdates(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        return canNotify(context, manager) && !channelBlocked(manager, UpdateJob.CHANNEL);
+        return canNotify(context, manager) && !channelBlocked(manager, UpdateSchedule.CHANNEL);
     }
 
     /** 返回 Android 实际允许发送通知的状态 */

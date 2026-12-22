@@ -25,11 +25,19 @@ public class DishUpdatesPlugin extends Plugin implements UpdateTransfer.Progress
     private volatile UpdateTransfer transfer;
     private volatile boolean closed;
     private UpdateInstaller installer;
+    private UpdateSchedule schedule;
 
     /** 初始化应用专用的安装器 */
     @Override
     public void load() {
         installer = new UpdateInstaller(getContext());
+        schedule = new UpdateSchedule(getContext());
+    }
+
+    /** 开关代表用户的选择，另一个字段说明系统目前能否发送提醒 */
+    private void putReminderState(JSObject result, UpdateReminder state) {
+        result.put("background", state != UpdateReminder.OFF);
+        result.put("reminderState", state.name());
     }
 
     /** 返回本机版本和提醒设置，首次打开和回到前台时使用 */
@@ -39,8 +47,8 @@ public class DishUpdatesPlugin extends Plugin implements UpdateTransfer.Progress
             PackageInfo current = installer.installed();
             JSObject result = new JSObject();
             result.put("version", current.versionName);
-            result.put("automatic", UpdateJob.automatic(getContext()));
-            result.put("background", UpdateJob.enabled(getContext()));
+            result.put("automatic", schedule.automatic());
+            putReminderState(result, schedule.restore());
             result.put("fromNotification", UpdateJob.consumeTap(getActivity().getIntent()));
             result.put("needsPermission", installer.needsPermission());
             call.resolve(result);
@@ -58,7 +66,7 @@ public class DishUpdatesPlugin extends Plugin implements UpdateTransfer.Progress
             return;
         }
         try {
-            UpdateJob.setAutomatic(getContext(), enabled);
+            schedule.setAutomatic(enabled);
             call.resolve();
         } catch (RuntimeException error) {
             call.reject("未能保存自动更新提示设置");
@@ -68,13 +76,15 @@ public class DishUpdatesPlugin extends Plugin implements UpdateTransfer.Progress
     /** 根据手机上的开关启用或停用定时检查 */
     @PluginMethod
     public void reminders(PluginCall call) {
-        boolean enabled = call.getBoolean("enabled", false);
+        Boolean enabled = call.getBoolean("enabled");
+        if (enabled == null) {
+            call.reject("请选择是否开启提醒");
+            return;
+        }
         try {
-            if (UpdateJob.configure(getContext(), enabled)) {
-                call.resolve();
-            } else {
-                call.reject("系统未能安排后台检查");
-            }
+            JSObject result = new JSObject();
+            putReminderState(result, schedule.setReminders(enabled));
+            call.resolve(result);
         } catch (RuntimeException error) {
             call.reject("请检查系统后台任务设置");
         }

@@ -14,7 +14,7 @@
   <img src="docs/screenshots/creation.png" width="31%" alt="自创一道，给同一组食材选两种菜系">
 </p>
 
-[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.26.0-40.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
+[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.26.1-41.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
 
 ## 从冰箱到餐桌
 
@@ -62,7 +62,7 @@
 
 ## 近期更新
 
-- **1.26.0**　点头像可以换照片，进入「我的账号」可以修改密码和联系手机号。新用户注册时需填写手机号，已有账号可跳过。
+- **1.26.1**　退出应用或重启手机后，后台更新提醒会保留你的选择。如果系统清理了检查任务，再次打开应用时会自动恢复。
 - **1.25.0**　「烹饪计划」可以安排两三道菜和一份主食，炖菜或米饭加时后会重新排好顺序。拍价签能区分单包价和整组价，买菜入库时还可以记下实购重量和实付金额。
 - **1.24.1**　长昵称会在顶栏缓慢滚动。「换一道」可以从全库随机挑菜。设置里新增了问题反馈入口，访客和登录用户都能使用。
 

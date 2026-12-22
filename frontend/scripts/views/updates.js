@@ -6,6 +6,13 @@ function createUpdateView() {
   var reminderDelay = 24 * 60 * 60 * 1000;
   var laterKey = "dishpoise_update_later";
   var releasePage = "https://github.com/Windy-Field/DishPoise/releases/latest";
+  // 系统暂时限制提醒时说明原因，保留用户主动选择的开关状态
+  var reminderIssues = {
+    NOTIFICATIONS_BLOCKED: "系统通知已关闭，请允许应用更新通知",
+    RESTRICTED: "后台运行受限，请在系统电池设置中允许饭事有谱后台运行",
+    UNAVAILABLE: "系统暂未安排后台检查，下次打开应用会重试"
+  };
+  var settingsRevision = 0;
   var startupPending = true;
   var retryPending = false;
   var retryAfter = 0;
@@ -26,6 +33,7 @@ function createUpdateView() {
       updateProgress: 0,
       automaticUpdates: true,
       backgroundUpdates: false,
+      reminderIssue: "",
       changingUpdates: false,
       installPermissionNeeded: false,
       releasePage: releasePage,
@@ -60,20 +68,32 @@ function createUpdateView() {
     }
   }
 
-  /* 启动时检查一次。普通切回前台只读取本机状态，点更新通知时才再次检查 */
+  /* 开关只显示用户选择，系统限制在开关下方单独说明 */
+  function showReminderState(info) {
+    this.backgroundUpdates = this.automaticUpdates && info.background === true;
+    this.reminderIssue = "";
+    if (this.backgroundUpdates) {
+      this.reminderIssue = reminderIssues[info.reminderState] || "";
+    }
+  }
+
+  /* 启动时检查版本，普通切回前台只恢复任务和读取本机状态 */
   async function resumeUpdates() {
     if (document.hidden || stopped || !plugin) {
       return;
     }
     try {
+      // 从系统授权页回来时，旧请求可能比保存开关的请求更晚返回
+      var revision = settingsRevision;
+      var readingDuringChange = this.changingUpdates;
       var info = await plugin.status();
       if (stopped) {
         return;
       }
       this.installedVersion = info.version;
-      if (!this.changingUpdates) {
+      if (!readingDuringChange && !this.changingUpdates && revision === settingsRevision) {
         this.automaticUpdates = info.automatic !== false;
-        this.backgroundUpdates = this.automaticUpdates && info.background;
+        showReminderState.call(this, info);
       }
       this.installPermissionNeeded = info.needsPermission;
       var retryDue = retryPending && Date.now() >= retryAfter && navigator.onLine !== false;
@@ -190,12 +210,14 @@ function createUpdateView() {
     if (this.changingUpdates || this.automaticUpdates === enabled) {
       return;
     }
+    settingsRevision = settingsRevision + 1;
     this.changingUpdates = true;
     try {
       await plugin.setAutomatic({ enabled: enabled });
       this.automaticUpdates = enabled;
       if (!enabled) {
         this.backgroundUpdates = false;
+        this.reminderIssue = "";
         retryPending = false;
         this.updateMessage = "";
       } else if (!this.updateRelease) {
@@ -213,6 +235,7 @@ function createUpdateView() {
     if (this.changingUpdates || !this.automaticUpdates) {
       return;
     }
+    settingsRevision = settingsRevision + 1;
     this.changingUpdates = true;
     try {
       if (enabled) {
@@ -223,15 +246,17 @@ function createUpdateView() {
         }
         var allowed = await allowNotifications("updates", true);
         if (!allowed) {
-          vant.showToast("未开启后台提醒，仍可手动检查更新");
+          vant.showToast("未获得通知权限，仍可手动检查更新");
           return;
         }
       }
-      await plugin.reminders({ enabled: enabled });
-      var actual = await plugin.status();
-      this.backgroundUpdates = actual.background === true;
-      if (enabled && !this.backgroundUpdates) {
-        vant.showToast("后台任务未生效，请检查通知和后台运行设置");
+      var saved = await plugin.reminders({ enabled: enabled });
+      if (!saved || typeof saved.background !== "boolean") {
+        saved = await plugin.status();
+      }
+      showReminderState.call(this, saved);
+      if (enabled !== this.backgroundUpdates) {
+        vant.showToast("未能保存后台提醒设置，请重试");
       }
     } catch (error) {
       vant.showToast("后台提醒设置失败，请检查系统通知设置");
