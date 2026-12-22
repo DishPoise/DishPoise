@@ -13,6 +13,7 @@
   <link rel="icon" href="assets/icons/rice.svg">
   <link rel="preload" href="assets/fonts/KitchenBrush.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="libs/vant.min.css?v=20261130c">
+  <link rel="stylesheet" href="styles/account.css?v=1.26.0">
   <link rel="stylesheet" href="styles/vant_theme.css?v=20261212m">
   <link rel="stylesheet" href="styles/app_custom.css?v=1.24.1">
   <link rel="stylesheet" href="styles/page_details.css?v=1.24.1">
@@ -1041,7 +1042,10 @@
         <div class="profile-main-view" :inert="profileContent !== 'main'">
           <div class="profile-hero-card">
             <div class="profile-hero-top">
-              <div class="account-avatar" :style="accountAvatarStyle">{{ accountAvatarChar }}</div>
+              <button class="account-avatar" type="button" :style="accountAvatarStyle" aria-label="编辑头像和资料" @click="handleOpenProfileSettings">
+                <img v-if="accountState.avatarPhoto" :src="accountState.avatarPhoto" alt="">
+                <template v-else>{{ accountAvatarChar }}</template>
+              </button>
               <div class="profile-summary">
                 <div class="profile-hero-name-row">
                   <span class="profile-hero-name"><md-text inline :text="accountState.nickname"></md-text></span>
@@ -1161,7 +1165,7 @@
         <button type="button" v-if="showSettingsBack" class="nav-back-trigger" aria-label="返回设置"
           @click="backProfilePanel"><van-icon name="arrow-left"></van-icon></button>
         <h2>{{ panelHeading }}</h2>
-        <button v-if="profileContent === 'settings'" class="nav-save-pill" :disabled="savingProfile || authBusy || locatingRegion"
+        <button v-if="profileContent === 'settings'" class="nav-save-pill" :disabled="savingProfile || authBusy || locatingRegion || readingAvatar"
           @click="handleSaveProfileSettings">保存</button>
         <button class="sheet-exit" type="button" aria-label="关闭个人弹窗"
           @click="handleCloseProfileSettings"><van-icon name="cross"></van-icon></button>
@@ -1211,6 +1215,19 @@
               <div class="profile-section-title">个人资料</div>
             </div>
 
+            <div class="avatar-editor">
+              <span class="account-avatar" :style="accountAvatarStyle">
+                <img v-if="profileDraft.avatarPhoto" :src="profileDraft.avatarPhoto" alt="头像预览">
+                <template v-else>{{ accountAvatarChar }}</template>
+              </span>
+              <input ref="avatarFile" type="file" hidden accept="image/jpeg,image/png,image/webp" @change="chooseAvatar">
+              <button type="button" :disabled="readingAvatar || authBusy || offlineKitchenOpen || detailStatus === 'loading'"
+                @click="$refs.avatarFile.click()">
+                <span v-if="readingAvatar">正在处理</span><span v-else>更换头像</span>
+              </button>
+              <button v-if="profileDraft.avatarPhoto" type="button" class="avatar-remove" :disabled="readingAvatar || offlineKitchenOpen"
+                @click="handleSelectProfileOption('avatarPhoto', '')">移除照片</button>
+            </div>
             <van-cell-group inset class="settings-group">
               <van-field v-model="profileDraft.nickname" :disabled="authBusy || savingProfile" label="厨房昵称"
                 :maxlength="profileLimits.nickname" placeholder="给自己起个好听的昵称"></van-field>
@@ -1220,7 +1237,7 @@
               <md-text preview inline :text="profileDraft.bio"></md-text>
             </van-cell-group>
 
-            <div>
+            <div v-if="!profileDraft.avatarPhoto">
               <div class="profile-field-label">头像底色</div>
               <div class="profile-swatch-row">
                 <button v-for="theme in profileAvatarThemes" :key="theme.id" type="button" class="profile-swatch-btn"
@@ -1399,7 +1416,7 @@
               </van-cell>
             </van-cell-group>
 
-            <van-button type="primary" block round size="small" :loading="savingProfile" :disabled="authBusy"
+            <van-button type="primary" block round size="small" :loading="savingProfile" :disabled="authBusy || readingAvatar"
               @click="handleSaveProfileSettings">
               保存个人设置
             </van-button>
@@ -1422,14 +1439,16 @@
                   placeholder="3 至 15 位，可用中文"></van-field>
                 <van-field v-if="authTabMode === 'register'" v-model="authForm.nickname" label="昵称"
                   :maxlength="profileLimits.nickname" placeholder="给自己起个厨房昵称"></van-field>
-                <md-text preview inline :text="authForm.nickname"></md-text>
+                <md-text v-if="authTabMode === 'register'" preview inline :text="authForm.nickname"></md-text>
+                <van-field v-if="authTabMode === 'register'" v-model="authForm.phone" label="手机号" type="tel"
+                  autocomplete="tel" required placeholder="11 位中国大陆手机号"></van-field>
                 <van-field v-model="authForm.password" :autocomplete="passwordAutocomplete" label="密码" type="password"
                   :maxlength="profileLimits.maxPasswordLength"
                   :placeholder="'至少 ' + profileLimits.minPasswordLength + ' 个字符'"></van-field>
               </van-cell-group>
 
               <p v-if="authTabMode === 'register'" class="profile-inline-note signup-note">
-                暂不支持找回密码，请妥善保存
+                手机号仅供联系，暂不支持找回密码
               </p>
               <div class="login-actions">
                 <van-button type="primary" block round size="small" :loading="authBusy" :disabled="savingProfile"
@@ -1449,6 +1468,39 @@
               </van-button>
             </div>
 
+            <div v-if="accountState.isLoggedIn && !offlineKitchenOpen" class="account-security">
+              <button type="button" class="settings-item" @click="openSecurity('phone')" :disabled="authBusy"
+                :aria-expanded="securityPanel === 'phone'">
+                <van-icon name="phone-o"></van-icon><span>联系手机号</span>
+                <span v-if="detailStatus === 'loading'">读取中</span>
+                <span v-else-if="detailStatus === 'failed'">未能读取</span>
+                <span v-else-if="phoneTail">尾号 {{ phoneTail }}</span>
+                <span v-else>选填</span>
+                <van-icon name="arrow"></van-icon>
+              </button>
+              <div v-if="securityPanel === 'phone'" class="account-edit">
+                <van-field v-model="contactDraft" type="tel" autocomplete="tel" :disabled="authBusy"
+                  label="手机号" placeholder="11 位中国大陆手机号"></van-field>
+                <p class="profile-inline-note">仅供联系，登录仍用用户名和密码</p>
+                <van-button type="primary" block size="small" :loading="authBusy"
+                  :disabled="detailStatus === 'loading'" @click="saveContact">保存手机号</van-button>
+              </div>
+              <button type="button" class="settings-item" @click="openSecurity('password')" :disabled="authBusy"
+                :aria-expanded="securityPanel === 'password'">
+                <van-icon name="lock"></van-icon><span>修改密码</span><van-icon name="arrow"></van-icon>
+              </button>
+              <div v-if="securityPanel === 'password'" class="account-edit">
+                <van-field v-model="currentPassword" label="当前密码" type="password" autocomplete="current-password"
+                  :disabled="authBusy" placeholder="请输入当前密码"></van-field>
+                <van-field v-model="newPassword" label="新密码" type="password" autocomplete="new-password"
+                  :disabled="authBusy" :placeholder="'至少 ' + profileLimits.minPasswordLength + ' 个字符'"></van-field>
+                <van-field v-model="repeatPassword" label="确认密码" type="password" autocomplete="new-password"
+                  :disabled="authBusy" placeholder="再输入一次新密码"></van-field>
+                <van-button type="primary" block size="small" :loading="authBusy" @click="savePassword">确认修改</van-button>
+              </div>
+              <button v-if="detailStatus === 'failed'" class="account-retry" @click="loadDetails">重新加载头像和手机号</button>
+            </div>
+            <p v-if="offlineKitchenOpen" class="profile-inline-note">联网后可修改手机号和密码</p>
             <details class="account-maintenance">
               <summary>恢复与重置</summary>
               <van-button plain block round size="small" @click="handleRestoreDefaultRecipes">
@@ -2449,10 +2501,12 @@
   <script src="scripts/services/market_service.js?v=1.24.0"></script>
   <script src="scripts/services/api_client.js?v=1.24.0"></script>
   <script src="scripts/services/feedback_service.js?v=1.24.1"></script>
-  <script src="scripts/services/cloud_account.js?v=1.24.1"></script>
+  <script src="scripts/services/avatar.js?v=1.26.0"></script>
+  <script src="scripts/services/account_details.js?v=1.26.0"></script>
+  <script src="scripts/services/cloud_account.js?v=1.26.0"></script>
   <script src="scripts/services/ai_recipe_resolver.js?v=1.24.0"></script>
   <script src="data/china_regions.js?v=20261212m"></script>
-  <script src="scripts/services/storage_service.js?v=1.22.1"></script>
+  <script src="scripts/services/storage_service.js?v=1.26.0"></script>
   <script src="scripts/services/kitchen_extra_schema.js?v=1.15.0"></script>
   <script src="scripts/services/kitchen_extras.js?v=1.24.0"></script>
   <script src="scripts/services/kitchen_merge.js?v=1.18.0"></script>
@@ -2497,12 +2551,13 @@
   <script src="scripts/views/kitchen_extras.js?v=1.16.2"></script>
   <script src="scripts/views/kitchen_cloud.js?v=1.24.0"></script>
   <script src="scripts/views/feedback.js?v=1.24.1"></script>
-  <script src="scripts/views/account.js?v=1.24.1"></script>
-  <script src="scripts/views/profile.js?v=1.24.1"></script>
+  <script src="scripts/views/security.js?v=1.26.0"></script>
+  <script src="scripts/views/account.js?v=1.26.0"></script>
+  <script src="scripts/views/profile.js?v=1.26.0"></script>
   <script src="scripts/views/region.js?v=1.24.0"></script>
   <script src="scripts/views/editor.js?v=1.24.0"></script>
   <script src="scripts/views/sheet_motion.js?v=1.22.2"></script>
-  <script src="scripts/app.js?v=1.25.0"></script>
+  <script src="scripts/app.js?v=1.26.0"></script>
 </body>
 
 </html>

@@ -1,5 +1,6 @@
 /* 在隔离浏览器中检查账号界面，所有请求都由本地测试响应 */
 const assert = require("node:assert/strict");
+const verifyAccountDetails = require("./verify_account_details");
 
 /* 第一次读取遇到临时故障，第二次恢复，写操作始终返回失败 */
 async function checkRetries() {
@@ -37,6 +38,7 @@ async function checkRetries() {
 async function alreadyRegistered(route) {
   var body = route.request().postDataJSON();
   assert.equal(body.username, "烧饭abc");
+  assert.equal(body.phone, "13800001234");
   assert.equal(Array.from(body.password).length, 6);
   await route.fulfill({ status: 409, json: { error: "taken" } });
 }
@@ -81,6 +83,13 @@ async function checkCloud(page) {
   await submit.click();
   assert.match(await message.innerText(), /密码太长/);
   await password.fill("六个测试字符");
+  await submit.click();
+  assert.match(await message.innerText(), /11 位中国大陆手机号/);
+  const phone = page.getByPlaceholder("11 位中国大陆手机号");
+  await phone.fill("12345678901");
+  await submit.click();
+  assert.match(await message.innerText(), /11 位中国大陆手机号/);
+  await phone.fill("+86 138-0000-1234");
   await page.context().setOffline(true);
   await submit.click();
   assert.match(await message.innerText(), /当前离线/);
@@ -89,6 +98,7 @@ async function checkCloud(page) {
   await message.filter({ hasText: "用户名已被使用" }).waitFor();
   assert.equal(await password.inputValue(), "");
   await page.unroute("**/functions/v1/register-username", alreadyRegistered);
+  await verifyAccountDetails(page);
   await page.reload();
 }
 

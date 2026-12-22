@@ -97,6 +97,7 @@ var DEFAULT_ACCOUNT_STATE = {
   nickname: "厨房体验官",
   username: "",
   avatarColor: "terracotta",
+  avatarPhoto: "",
   bio: "",
   regionProvince: "北京市",
   regionCity: "北京市",
@@ -339,6 +340,9 @@ function normalizeUserAccountState(rawAccount) {
     var nickname = String(rawAccount.nickname).trim();
     result.nickname = nickname.slice(0, PROFILE_LIMITS.nickname);
   }
+  if (!rawAccount.isLoggedIn) {
+    result.avatarPhoto = validAvatar(rawAccount.avatarPhoto);
+  }
   result.avatarColor = profileOption(PROFILE_AVATAR_THEMES, rawAccount.avatarColor, result.avatarColor);
   if (typeof rawAccount.bio === "string") {
     result.bio = rawAccount.bio.slice(0, PROFILE_LIMITS.biography);
@@ -473,6 +477,7 @@ function saveUserAccountState(account) {
     if (guest && !guest.isLoggedIn && !guest.phone) {
       preferences.nickname = guest.nickname || DEFAULT_ACCOUNT_STATE.nickname;
       preferences.bio = guest.bio || "";
+      preferences.avatarPhoto = validAvatar(guest.avatarPhoto);
     }
   }
   return writeStoredJson(STORAGE_KEYS.account, preferences);

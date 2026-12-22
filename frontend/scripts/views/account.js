@@ -41,6 +41,7 @@ function createAccountView() {
     } else {
       this.joinKitchen(info.id, cloud.kitchen);
     }
+    this.connectDetails(cloud.details, info.id);
     this.authForm.username = "";
     this.authForm.nickname = "";
     reconnect = false;
@@ -95,6 +96,7 @@ function createAccountView() {
       return false;
     }
     this.offlineKitchenOpen = true;
+    this.accountState.avatarPhoto = "";
     this.joinKitchen(info.id, cloud.kitchen);
     if (!this.kitchenEnabled) {
       this.offlineKitchenOpen = false;
@@ -112,6 +114,7 @@ function createAccountView() {
   function showGuest() {
     this.leaveKitchen();
     this.offlineKitchenOpen = false;
+    this.connectDetails(null, "");
     this.accountState = loadUserAccountState();
     this.currentServings = this.accountState.defaultServings;
     reconnect = false;
@@ -165,18 +168,18 @@ function createAccountView() {
       vant.showToast("用户名用 3 至 15 个汉字、英文字母、数字或下划线");
       return;
     }
-    var size = new TextEncoder().encode(password).length;
-    // 表情等字符可能占两个编码单元，按实际字符数检查下限
-    if (Array.from(password).length < PROFILE_LIMITS.minPasswordLength || !password.trim()) {
-      vant.showToast("密码至少需要 " + PROFILE_LIMITS.minPasswordLength + " 个字符");
-      return;
-    }
-    if (size > CLOUD_ACCOUNT.maxPasswordBytes) {
-      vant.showToast("密码太长，请缩短后重试");
+    var problem = passwordProblem(password);
+    if (problem) {
+      vant.showToast(problem);
       return;
     }
     if (this.authTabMode === "register" && !name) {
       vant.showToast("请填写厨房昵称");
+      return;
+    }
+    var phone = contactNumber(this.authForm.phone);
+    if (this.authTabMode === "register" && !phone) {
+      vant.showToast(CONTACT_NUMBER.invalid);
       return;
     }
     if (navigator.onLine === false) {
@@ -185,14 +188,22 @@ function createAccountView() {
     }
     this.authBusy = true;
     var registered = false;
+    var contactSaved = true;
     try {
       var body = { username: username, password: password, nickname: name };
       if (this.authTabMode === "register") {
-        await registerUsername(body);
+        body.phone = phone;
+        contactSaved = await registerUsername(body);
         registered = true;
       }
       var info = await cloud.login(body);
       this.useAccount(info);
+      if (!contactSaved) {
+        this.securityPanel = "phone";
+        this.contactDraft = phone;
+        vant.showToast("注册成功，请再保存一次联系手机号");
+        return;
+      }
       this.handleCloseProfileSettings();
       vant.showToast("欢迎，" + info.nickname);
     } catch (error) {
@@ -204,6 +215,9 @@ function createAccountView() {
       vant.showToast(message);
     } finally {
       this.authForm.password = "";
+      if (registered) {
+        this.authForm.phone = "";
+      }
       this.authBusy = false;
     }
   }
@@ -218,9 +232,7 @@ function createAccountView() {
       await cloud.save(details);
     } catch (error) {
       if (error.status === 401) {
-        this.leaveKitchen();
-        this.accountState.isLoggedIn = false;
-        this.accountState.username = "";
+        showGuest.call(this);
         throw new Error("登录已过期，请重新登录");
       }
       throw error;
@@ -248,6 +260,7 @@ function createAccountView() {
 
   /* 离开设置页时释放未提交的密码 */
   function clearPassword() {
+    this.authForm.phone = "";
     this.authForm.password = "";
   }
 

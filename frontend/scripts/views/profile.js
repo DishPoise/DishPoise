@@ -19,11 +19,13 @@ function createProfileView() {
       profileHouseholdOptions: PROFILE_HOUSEHOLD_OPTIONS,
       profileSkillOptions: PROFILE_SKILL_OPTIONS,
       profileDietaryGoalOptions: PROFILE_DIETARY_GOAL_OPTIONS,
+      readingAvatar: false,
       savingProfile: false,
       authTabMode: "login",
       authForm: {
         username: "",
         nickname: "",
+        phone: "",
         password: ""
       }
     };
@@ -266,6 +268,17 @@ function createProfileView() {
     }
   }
 
+  /* 登录后头像可能稍晚到达，同时更新未编辑的草稿，避免误判成主动修改 */
+  function receiveAvatar(photo) {
+    this.accountState.avatarPhoto = photo;
+    if (originalProfile && originalProfile.username === this.accountState.username) {
+      if (this.profileDraft.avatarPhoto === originalProfile.avatarPhoto) {
+        this.profileDraft.avatarPhoto = photo;
+      }
+      originalProfile.avatarPhoto = photo;
+    }
+  }
+
   /* 表单选项和输入框都只修改草稿 */
   function methodSelectProfileOption(fieldKey, fieldValue) {
     this.profileDraft[fieldKey] = fieldValue;
@@ -273,7 +286,7 @@ function createProfileView() {
 
   /* 仅合并用户改动的字段，保留编辑过程中另一个设备同步来的其他设置 */
   async function methodSaveProfileSettings() {
-    if (this.savingProfile || this.authBusy || this.locatingRegion || !originalProfile) {
+    if (this.readingAvatar || this.savingProfile || this.authBusy || this.locatingRegion || !originalProfile) {
       return;
     }
     if (this.accountState.username !== originalProfile.username) {
@@ -297,6 +310,9 @@ function createProfileView() {
         if (next.username !== this.accountState.username) {
           return;
         }
+      }
+      if (next.isLoggedIn && next.avatarPhoto !== this.accountState.avatarPhoto) {
+        await this.saveAvatar(next.avatarPhoto);
       }
       if (!saveUserAccountState(next)) {
         throw new Error("本机设置保存失败，请检查可用空间");
@@ -330,6 +346,7 @@ function createProfileView() {
       if (keepLogin) {
         fresh.nickname = page.accountState.nickname;
         fresh.bio = page.accountState.bio;
+        fresh.avatarPhoto = page.accountState.avatarPhoto;
       }
       fresh.allowAnonymousStats = page.accountState.allowAnonymousStats;
       if (!saveUserAccountState(fresh)) {
@@ -370,6 +387,8 @@ function createProfileView() {
       authSubmitButtonText: computeAuthSubmitButtonText
     },
     methods: {
+      receiveAvatar: receiveAvatar,
+      chooseAvatar: chooseAvatar,
       handleOpenProfilePage: methodOpenProfilePage,
       openProfilePanel: openProfilePanel,
       scrollPanelTop: scrollPanelTop,

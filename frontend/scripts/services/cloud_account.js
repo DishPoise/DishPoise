@@ -142,6 +142,9 @@ async function registerUsername(body) {
   } catch (error) {
     throw new Error("未收到注册结果，请先尝试登录");
   }
+  if (response.status === 400) {
+    throw new Error("请检查手机号和注册资料");
+  }
   if (response.status === 409) {
     throw new Error("用户名已被使用，请换一个");
   }
@@ -151,6 +154,8 @@ async function registerUsername(body) {
   if (response.status !== 201) {
     throw new Error("注册失败，请稍后重试");
   }
+  var result = await response.json();
+  return result.contactSaved === true;
 }
 
 /* 一个页面共用一个 Supabase 客户端，按需恢复和续期本机会话 */
@@ -236,6 +241,7 @@ function createCloudAccount() {
     save: save,
     logout: logout,
     createDish: createDish,
+    details: createAccountDetails(client),
     feedback: createFeedbackApi(client),
     kitchen: createKitchenApi(client)
   };

@@ -1,0 +1,41 @@
+/* 头像使用相同的圆形裁切，表单里也能预览保存后的大小 */
+button.account-avatar { padding: 0; }
+.account-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.avatar-editor {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0;
+}
+.avatar-editor button,
+.account-retry {
+  border: 0;
+  padding: 10px 0;
+  background: transparent;
+  color: var(--van-primary-color);
+  font-size: 15px;
+}
+.avatar-editor .avatar-remove { color: var(--van-text-color-2); }
+.avatar-editor button:disabled { opacity: .55; }
+.account-security .settings-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.account-security .settings-item span:first-of-type {
+  margin-right: auto;
+}
+.account-security .settings-item span + span {
+  flex: none;
+  font-size: 14px;
+  color: var(--van-text-color-2);
+}
+.account-security [aria-expanded="true"] .van-icon-arrow { transform: rotate(90deg); }
+.account-edit { padding: 0 4px 14px; }
+.account-edit .van-field { padding-inline: 0; }
+.account-edit .van-button { margin-top: 12px; }

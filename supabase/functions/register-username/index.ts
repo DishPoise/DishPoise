@@ -2,6 +2,8 @@ import * as api from "jsr:@supabase/server@^1";
 
 // 登录名与昵称按字符计，密码还要检查编码后的字节数
 const usernamePattern = /^[a-z0-9_一-龥]{3,15}$/;
+// 只收大陆联系号码，不把未验证的号码当成登录凭据
+const phonePattern = /^1[3-9][0-9]{9}$/;
 const maxNicknameChars = 12;
 const minPasswordLength = 6;
 const maxPasswordBytes = 72;
@@ -33,7 +35,18 @@ function permitted(request: Request) {
   return count < maxRequests;
 }
 
-// 只接收用户名、密码和昵称，账号权限由 Supabase 管理
+// 注册成功后单独保存联系方式，避免把号码写进登录令牌
+async function saveContact(context: api.SupabaseContext, id: string, phone: string) {
+  try {
+    const table = context.supabaseAdmin.from("account_details");
+    const result = await table.insert({ user_id: id, contact_phone: phone });
+    return !result.error;
+  } catch {
+    return false;
+  }
+}
+
+// 先核对全部资料再创建用户，已有账号继续走原登录接口
 async function register(request: Request, context: api.SupabaseContext) {
   if (request.method !== "POST") {
     return Response.json({ error: "method" }, { status: 405 });
@@ -43,6 +56,12 @@ async function register(request: Request, context: api.SupabaseContext) {
   }
   try {
     const data = await request.json();
+    if (!data || typeof data.phone !== "string" || !phonePattern.test(data.phone)) {
+      return Response.json({ error: "phone" }, { status: 400 });
+    }
+    if (typeof data.username !== "string" || typeof data.nickname !== "string") {
+      return Response.json({ error: "name" }, { status: 400 });
+    }
     const name = data.username.trim().normalize("NFKC").toLowerCase();
     const nickname = data.nickname.trim();
     const password = data.password;
@@ -69,7 +88,8 @@ async function register(request: Request, context: api.SupabaseContext) {
       }
       return Response.json({ error: code || "registration" }, { status: 422 });
     }
-    return Response.json({ created: true }, { status: 201 });
+    const saved = await saveContact(context, result.data.user.id, data.phone);
+    return Response.json({ created: true, contactSaved: saved }, { status: 201 });
   } catch {
     return Response.json({ error: "request" }, { status: 400 });
   }

@@ -60,6 +60,7 @@ var zaoweiAppConfig = {
     createKitchenSyncView(),
     createExtraSyncView(),
     createKitchenBackupView(),
+    createSecurityView(),
     createAccountView(),
     createFeedbackView(),
     createRegionView(),

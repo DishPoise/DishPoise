@@ -14,7 +14,7 @@
   <img src="docs/screenshots/creation.png" width="31%" alt="自创一道，给同一组食材选两种菜系">
 </p>
 
-[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.25.0-39.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
+[下载 Android 测试版](https://github.com/Windy-Field/DishPoise/releases/latest) · [备用下载](https://bnhxopdzwpsdybhayqbt.supabase.co/storage/v1/object/public/dishpoise-updates/DishPoise-v1.26.0-40.apk) · [看做菜演示](docs/cooking_demo.mp4) · [翻阅 441 道家用菜谱](docs/beginner_recipes.md) · [在浏览器里试用](#快速预览)
 
 ## 从冰箱到餐桌
 
@@ -62,9 +62,10 @@
 
 ## 近期更新
 
+- **1.26.0**　点头像可以换照片，进入「我的账号」可以修改密码和联系手机号。新用户注册时需填写手机号，已有账号可跳过。
 - **1.25.0**　「烹饪计划」可以安排两三道菜和一份主食，炖菜或米饭加时后会重新排好顺序。拍价签能区分单包价和整组价，买菜入库时还可以记下实购重量和实付金额。
 - **1.24.1**　长昵称会在顶栏缓慢滚动。「换一道」可以从全库随机挑菜。设置里新增了问题反馈入口，访客和登录用户都能使用。
-- **1.23.0**　菜价新增苏州、烟台的零售报价，支持按食材查价。营养表扩充到 305 条，熟米饭和生大米分开计算。
+
 
 [查看完整更新日志](CHANGELOG.md)
 
