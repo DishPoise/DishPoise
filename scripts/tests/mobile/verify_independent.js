@@ -49,13 +49,14 @@ async function verifyPersonalShopping(page, panel, loaded) {
 
 /* 没有菜单时也能按耗时倒推，还可以把临时选的菜转入菜单 */
 async function verifyTemporarySchedule(page, panel, loaded) {
-  await page.locator(".kitchen-tools").getByText("开饭时间").click();
+  await page.locator(".kitchen-tools").getByText("烹饪计划").click();
   await panel.locator(".week-dates button").nth(1).click();
+  await panel.getByText("定点提醒", { exact: true }).click();
   await panel.getByLabel("开饭时间", { exact: true }).fill("18:30");
   await panel.getByText("填耗时", { exact: true }).click();
   await panel.getByLabel("任务名称").fill("煮饭");
   await panel.getByLabel("预计分钟").fill("35");
-  await panel.getByText("排时间").click();
+  await panel.locator("form.tool-entry").getByText("添加", { exact: true }).click();
   await panel.getByText("17:55").waitFor();
   await panel.getByText("提醒", { exact: true }).click();
   await panel.getByText("＋ 选菜").click();
@@ -67,8 +68,9 @@ async function verifyTemporarySchedule(page, panel, loaded) {
   assert.equal(before.timers, 1);
   await page.reload();
   await page.waitForFunction(loaded);
-  await page.locator(".kitchen-tools").getByText("开饭时间").click();
+  await page.locator(".kitchen-tools").getByText("烹饪计划").click();
   await panel.locator(".week-dates button").nth(1).click();
+  await panel.getByText("定点提醒", { exact: true }).click();
   await panel.getByText("取消提醒").waitFor();
   await panel.locator(".task-group").filter({ hasText: "煮饭" }).getByText("移除").click();
   assert.equal((await page.evaluate(inspectKitchen)).timers, 0);

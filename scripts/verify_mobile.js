@@ -8,6 +8,7 @@ const verifyCreation = require("./tests/mobile/verify_creation");
 const verifyJournal = require("./tests/mobile/verify_journal");
 const verifyMarkdown = require("./tests/mobile/verify_markdown");
 const verifyKitchenSync = require("./tests/mobile/verify_kitchen_sync");
+const verifyCookingPlanMobile = require("./tests/mobile/verify_cooking_plan");
 const verifyKitchenFlow = require("./tests/mobile/verify_kitchen_flow");
 const verifyIndependent = require("./tests/mobile/verify_independent");
 const verifyInbox = require("./tests/mobile/verify_inbox");
@@ -708,6 +709,7 @@ async function verifyMobile() {
     await checkHeaderClock(browser);
     await verifyKitchenFlow(browser, serveLocal, loaded);
     await verifyIndependent(browser, serveLocal, loaded);
+    await verifyCookingPlanMobile(browser, serveLocal, loaded);
     await checkDishPreferences(browser);
     await checkHeaderNavigation(page, 320);
     await checkHeaderNavigation(page, 440);
